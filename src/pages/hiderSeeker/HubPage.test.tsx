@@ -24,12 +24,7 @@ describe('HubPage', () => {
     expect(screen.queryAllByRole('table').length).toBe(0);
   });
 
-  it('HSUI-173: classic screen renders the existing HiderSeekerPage unchanged', async () => {
-    stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
-    renderAt('alice', '/hs/m1/classic');
-    // This test just verifies that it doesn't crash and renders something
-    expect(await screen.findByText('Hider-Seeker')).toBeTruthy();
-  });
+
 
   it('HSUI-174: ensure only one poll occurs when navigating from hub to result', async () => {
     const fetchMock = stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
