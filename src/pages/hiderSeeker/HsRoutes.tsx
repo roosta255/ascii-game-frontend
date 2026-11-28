@@ -57,7 +57,7 @@ export function HsMatchRoutes() {
         <Route path="player" element={<PlayerPage />} />
         <Route path="team" element={<TeamPage />} />
         <Route path="events" element={<EventsPage />} />
-        {/* <Route path="classic" element={<HiderSeekerPage />} /> */}
+
         <Route path="*" element={<p>No such page.</p>} />
       </Route>
     </Routes>
