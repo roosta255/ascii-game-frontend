@@ -49,8 +49,6 @@ export function HsMenu() {
           <Link to={`/hs/${matchId}/events`}>Events</Link> | 
         </>
       )}
-      {" "}
-      <Link to={`/hs/${matchId}/classic`}>Classic</Link>
     </nav>
   );
 }
