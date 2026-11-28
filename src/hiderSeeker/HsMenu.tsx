@@ -18,13 +18,11 @@ export function HsMenu() {
   // - Player (/hs/<matchId>/player)
   // - Team (/hs/<matchId>/team)
   // - Events (/hs/<matchId>/events)
-  // - Classic (/hs/<matchId>/classic).
   // For a spectator the links are exactly:
   // - Hub (/hs/<matchId>)
   // - Player (/hs/<matchId>/player) - labeled "Hiders"
   // - Team (/hs/<matchId>/team) - labeled "Hiders"
   // - Events (/hs/<matchId>/events)
-  // - Classic (/hs/<matchId>/classic).
   
   return (
     <nav>
@@ -49,8 +47,6 @@ export function HsMenu() {
           <Link to={`/hs/${matchId}/events`}>Events</Link> | 
         </>
       )}
-      {" "}
-      <Link to={`/hs/${matchId}/classic`}>Classic</Link>
     </nav>
   );
 }

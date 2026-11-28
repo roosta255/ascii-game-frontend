@@ -12,24 +12,21 @@ describe('HubPage', () => {
     expect(screen.queryAllByRole('table').length).toBe(0);
   });
 
-  it('HSUI-172: lobby remains unchanged for both hub and rack routes when phase is LOBBY', async () => {
+  it('HSUI-172: lobby remains unchanged for hub route when phase is LOBBY', async () => {
     stubFetch({ '/matches/m1': { ...MATCH, phase: 'LOBBY' } });
     renderAt('alice', '/hs/m1');
     expect(await screen.findByText('Match m1, lobby')).toBeTruthy();
     expect(screen.queryAllByRole('table').length).toBe(0);
-    
-    // Test the rack route too
+  });
+
+  it('HSUI-172: lobby remains unchanged for rack route when phase is LOBBY', async () => {
+    stubFetch({ '/matches/m1': { ...MATCH, phase: 'LOBBY' } });
     renderAt('alice', '/hs/m1/rack');
     expect(await screen.findByText('Match m1, lobby')).toBeTruthy();
     expect(screen.queryAllByRole('table').length).toBe(0);
   });
 
-  it('HSUI-173: classic screen renders the existing HiderSeekerPage unchanged', async () => {
-    stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
-    renderAt('alice', '/hs/m1/classic');
-    // This test just verifies that it doesn't crash and renders something
-    expect(await screen.findByText('Hider-Seeker')).toBeTruthy();
-  });
+
 
   it('HSUI-174: ensure only one poll occurs when navigating from hub to result', async () => {
     const fetchMock = stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });

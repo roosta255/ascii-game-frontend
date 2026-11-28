@@ -1,7 +1,6 @@
 import { Routes, Route, Link } from "react-router-dom";
 import { HsMatchProvider } from "../../hiderSeeker/HsMatchContext";
 import { HubPage } from "./HubPage";
-import HiderSeekerPage from "../HiderSeekerPage";
 import { HsLayout } from "./HsLayout";
 import { useHsMatch } from "../../hiderSeeker/HsMatchContext";
 import { RackPage } from "./RackPage";
@@ -58,7 +57,7 @@ export function HsMatchRoutes() {
         <Route path="player" element={<PlayerPage />} />
         <Route path="team" element={<TeamPage />} />
         <Route path="events" element={<EventsPage />} />
-        <Route path="classic" element={<HiderSeekerPage />} />
+
         <Route path="*" element={<p>No such page.</p>} />
       </Route>
     </Routes>
