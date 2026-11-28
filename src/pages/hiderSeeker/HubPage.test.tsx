@@ -12,13 +12,15 @@ describe('HubPage', () => {
     expect(screen.queryAllByRole('table').length).toBe(0);
   });
 
-  it('HSUI-172: lobby remains unchanged for both hub and rack routes when phase is LOBBY', async () => {
+  it('HSUI-172: lobby remains unchanged for hub route when phase is LOBBY', async () => {
     stubFetch({ '/matches/m1': { ...MATCH, phase: 'LOBBY' } });
     renderAt('alice', '/hs/m1');
     expect(await screen.findByText('Match m1, lobby')).toBeTruthy();
     expect(screen.queryAllByRole('table').length).toBe(0);
-    
-    // Test the rack route too
+  });
+
+  it('HSUI-172: lobby remains unchanged for rack route when phase is LOBBY', async () => {
+    stubFetch({ '/matches/m1': { ...MATCH, phase: 'LOBBY' } });
     renderAt('alice', '/hs/m1/rack');
     expect(await screen.findByText('Match m1, lobby')).toBeTruthy();
     expect(screen.queryAllByRole('table').length).toBe(0);
