@@ -1,7 +1,7 @@
 import { useHsMatch } from "../../hiderSeeker/HsMatchContext";
 
 export function HsLobby() {
-  const { match, account, client } = useHsMatch();
+  const { match, account, client, act, error } = useHsMatch();
   
   if (!match) {
     return null;
@@ -20,24 +20,18 @@ export function HsLobby() {
       </ul>
       
       {!isJoined && (
-        <button onClick={async () => {
-          const response = await client.joinMatch(match.match_id, account, match.revision);
-          // We can't call handle here since it's not in the context - we'll just refresh
-          window.location.reload();
-        }}>
+        <button onClick={() => act(() => client.joinMatch(match.match_id, account, match.revision))}>
           Join
         </button>
       )}
       
       {match.host === account && (
-        <button onClick={async () => {
-          const response = await client.startMatch(match.match_id, account, match.revision);
-          // We can't call handle here since it's not in the context - we'll just refresh
-          window.location.reload();
-        }}>
+        <button onClick={() => act(() => client.startMatch(match.match_id, account, match.revision))}>
           Start
         </button>
       )}
+      
+      {error && <p style={{ color: "red" }}>{error}</p>}
     </div>
   );
 }

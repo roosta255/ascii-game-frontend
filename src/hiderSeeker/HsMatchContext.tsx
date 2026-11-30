@@ -19,6 +19,7 @@ interface HsMatchContextType {
   resultLines: string[];
   resultFrom: string | null;
   run: (request: () => Promise<HsResponse>, from: string) => void;
+  act: (request: () => Promise<HsResponse>) => Promise<void>;
   client: any;
 }
 
@@ -117,6 +118,11 @@ export function HsMatchProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const act = async (request: () => Promise<HsResponse>) => {
+    const response = await request();
+    await handle(response);
+  };
+
   useEffect(() => {
     if (!matchId || !account) {
       return;
@@ -141,6 +147,7 @@ export function HsMatchProvider({ children }: { children: React.ReactNode }) {
     resultLines,
     resultFrom,
     run,
+    act,
     client
   };
 
