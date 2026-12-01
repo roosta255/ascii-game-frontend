@@ -15,6 +15,7 @@ describe('ServerActionsPage', () => {
     const boost = rows[3];
     expect(boost.textContent).toContain('Boost CPU');
     expect(boost.textContent).toContain('cpu +15');
+    expect(screen.queryAllByRole('button', { name: 'Queue' }).length).toBe(0);
     fireEvent.click(within(boost).getByRole('button', { name: 'Play' }));
     expect(await screen.findByText('APPLIED: 0 ticks advanced, now tick 17.')).toBeTruthy();
     const calls = fetchFn.mock.calls as unknown as [string, RequestInit | undefined][];

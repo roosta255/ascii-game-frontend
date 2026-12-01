@@ -16,8 +16,8 @@ function RemoveServer() {
   
   const goals = goalsNeedingServer(view, n);
   const blocked = moveBlockedReason(view);
-  const send = (playMode: "PLAY" | "QUEUE") =>
-    run(() => client.submitMove(view.match_id, view.self.account, view.revision, playMode,
+  const send = () =>
+    run(() => client.submitMove(view.match_id, view.self.account, view.revision, "PLAY",
       { type: "REMOVE_SERVER", server_id: n }), `servers/${n}/remove`);
   
   return (
@@ -28,10 +28,7 @@ function RemoveServer() {
       {goals.length > 0 && <p>Goals {goals.join(", ")} are cancelled.</p>}
       <p>{previewMove(view, "REMOVE_SERVER", "PLAY").summary}</p>
       {blocked ? <p>{blocked}</p> : (
-        <>
-          <button disabled={view.self.loa < 1} onClick={() => send("PLAY")}>Play</button>
-          <button disabled={view.self.loa < 1} onClick={() => send("QUEUE")}>Queue</button>
-        </>
+        <button disabled={view.self.loa < 1} onClick={send}>Play</button>
       )}
       <Link to={`/hs/${view.match_id}/servers/${n}`}>Back</Link>
     </div>

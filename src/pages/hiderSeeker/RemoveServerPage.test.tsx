@@ -19,13 +19,13 @@ describe('RemoveServerPage', () => {
     expect(JSON.parse(String(post[1]!.body)).intent).toEqual({ type: 'REMOVE_SERVER', server_id: 0 });
   });
 
-  it('HSUI-184: Play and Queue are disabled with no LOA', async () => {
+  it('HSUI-184: Play is disabled with no LOA', async () => {
     const noLoa = { ...HIDER_VIEW, self: { ...HIDER_VIEW.self, loa: 0 } };
     stubFetch({ '/views/hider/latest': noLoa, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/servers/0/remove');
     expect(await screen.findByRole('heading', { name: 'Remove server 0?' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Play' }).hasAttribute('disabled')).toBe(true);
-    expect(screen.getByRole('button', { name: 'Queue' }).hasAttribute('disabled')).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Queue' })).toBeNull();
   });
 
   it('HSUI-184: a spectator sees the hider-only line', async () => {

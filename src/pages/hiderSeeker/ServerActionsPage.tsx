@@ -58,18 +58,11 @@ function ServerActionsPageInner() {
                 {blockedReason ? (
                   <p>{blockedReason}</p>
                 ) : (
-                  <>
-                    <button 
-                      onClick={() => run(() => client.submitMove(matchId, account, view.revision, "PLAY", { type }), `servers/${n}/actions`)}
-                    >
-                      Play
-                    </button>
-                    <button 
-                      onClick={() => run(() => client.submitMove(matchId, account, view.revision, "QUEUE", { type }), `servers/${n}/actions`)}
-                    >
-                      Queue
-                    </button>
-                  </>
+                  <button 
+                    onClick={() => run(() => client.submitMove(matchId, account, view.revision, "PLAY", { type }), `servers/${n}/actions`)}
+                  >
+                    Play
+                  </button>
                 )}
               </td>
             </tr>
