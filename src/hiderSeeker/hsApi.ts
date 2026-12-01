@@ -12,10 +12,10 @@ export interface HsResponse {
   etag: string | null;
 }
 
-export type PlayMode = "PLAY" | "QUEUE";
+export type PlayMode = "PLAY";
 
 export interface HsClient {
-  createMatch(account: string, hiderCount: number, npcHiders: number, seed: number): Promise<HsResponse>;
+  createMatch(account: string, hiderCount: number, seed: number): Promise<HsResponse>;
   getMatch(matchId: string): Promise<HsResponse>;
   joinMatch(matchId: string, account: string, expectedRevision: number): Promise<HsResponse>;
   startMatch(matchId: string, account: string, expectedRevision: number): Promise<HsResponse>;
@@ -23,7 +23,6 @@ export interface HsClient {
   getPublicView(matchId: string, etag: string | null): Promise<HsResponse>;
   submitMove(matchId: string, account: string, expectedRevision: number, playMode: PlayMode, intent: object): Promise<HsResponse>;
   passTicks(matchId: string, account: string, expectedRevision: number, ticks: number): Promise<HsResponse>;
-  cancelMove(matchId: string, account: string, expectedRevision: number, intentId: string): Promise<HsResponse>;
 }
 
 // Reads a fetch Response into an HsResponse.
@@ -41,9 +40,9 @@ async function toHsResponse(response: Response): Promise<HsResponse> {
  */
 export function createHsClient(apiBase: string, fetchFn: FetchFn, newKey: () => string): HsClient {
   const client: HsClient = {
-    async createMatch(account, hiderCount, npcHiders, seed) {
+    async createMatch(account, hiderCount, seed) {
       const url = `${apiBase}/api/v1/matches`;
-      const payload = { account, hider_count: hiderCount, npc_hiders: npcHiders, seed };
+      const payload = { account, hider_count: hiderCount, seed };
       const init: RequestInit = {
         method: 'POST',
         headers: { "Content-Type": "application/json" },
@@ -130,22 +129,6 @@ export function createHsClient(apiBase: string, fetchFn: FetchFn, newKey: () => 
       };
       const init: RequestInit = {
         method: 'POST',
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      };
-      return toHsResponse(await fetchFn(url, init));
-    },
-
-    async cancelMove(matchId, account, expectedRevision, intentId) {
-      const url = `${apiBase}/api/v1/matches/${encodeURIComponent(matchId)}/intents/${encodeURIComponent(intentId)}`;
-      const idempotencyKey = newKey();
-      const payload = { 
-        account, 
-        expected_revision: expectedRevision, 
-        idempotency_key: idempotencyKey
-      };
-      const init: RequestInit = {
-        method: 'DELETE',
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
       };

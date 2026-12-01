@@ -13,7 +13,6 @@ export function HsMenu() {
   // - Goals (/hs/<matchId>/goals)
   // - Last result (/hs/<matchId>/result)
   // - Rack (/hs/<matchId>/rack)
-  // - Move queue (/hs/<matchId>/queue)
   // - Pass time (/hs/<matchId>/pass)
   // - Player (/hs/<matchId>/player)
   // - Team (/hs/<matchId>/team)
@@ -32,7 +31,6 @@ export function HsMenu() {
           {" "}
           <Link to={`/hs/${matchId}/goals`}>Goals</Link> | 
           <Link to={`/hs/${matchId}/rack`}>Rack</Link> | 
-          <Link to={`/hs/${matchId}/queue`}>Move queue</Link> | 
           <Link to={`/hs/${matchId}/pass`}>Pass time</Link> | 
           <Link to={`/hs/${matchId}/player`}>Player</Link> | 
           <Link to={`/hs/${matchId}/team`}>Team</Link> | 
