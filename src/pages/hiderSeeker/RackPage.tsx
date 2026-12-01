@@ -75,18 +75,11 @@ export function RackPage() {
     return (
       <>
         {table}
-        <button>
+        <button disabled={currentView.self.loa < 1}
+                onClick={() => run(() => client.submitMove(currentView.match_id, currentView.self.account, currentView.revision, "PLAY", { type: "ADD_SERVER" }), "rack")}>
           Add server (1 LOA)
         </button>
         <p>{previewMove(currentView, "ADD_SERVER", "PLAY").summary}</p>
-        <button disabled={currentView.self.loa < 1}
-                onClick={() => run(() => client.submitMove(currentView.match_id, currentView.self.account, currentView.revision, "PLAY", { type: "ADD_SERVER" }), "rack")}>
-          Play
-        </button>
-        <button disabled={currentView.self.loa < 1}
-                onClick={() => run(() => client.submitMove(currentView.match_id, currentView.self.account, currentView.revision, "QUEUE", { type: "ADD_SERVER" }), "rack")}>
-          Queue
-        </button>
       </>
     );
   }
