@@ -46,7 +46,7 @@ function ServerActionsPageInner() {
         {SERVER_ACTION_ROWS.map((type) => {
           const ap = apCost(view, type);
           const effect = effectText(view, type);
-          const preview = previewMove(view, type, "PLAY").summary;
+          const preview = previewMove(view, type).summary;
           
           return (
             <tr key={type}>

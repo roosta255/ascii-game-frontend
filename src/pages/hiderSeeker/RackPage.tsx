@@ -79,7 +79,7 @@ export function RackPage() {
                 onClick={() => run(() => client.submitMove(currentView.match_id, currentView.self.account, currentView.revision, "PLAY", { type: "ADD_SERVER" }), "rack")}>
           Add server (1 LOA)
         </button>
-        <p>{previewMove(currentView, "ADD_SERVER", "PLAY").summary}</p>
+        <p>{previewMove(currentView, "ADD_SERVER").summary}</p>
       </>
     );
   }

@@ -1,15 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { buildMoveOptions, ownPendingMoves, goalText } from './moveOptions';
+import { buildMoveOptions, goalText } from './moveOptions';
 
 // A hider view with hider 0 on `serverId` (null: disconnected) and servers 0 and 1 active.
 function viewOn(serverId: number | null) {
   return {
     self: { hider_id: 0, server_id: serverId },
     servers: [{ server_id: 0 }, { server_id: 1 }],
-    pending: [
-      { intent_id: 'mv-3', hider_id: 0, action: 'PAY_GOAL' },
-      { intent_id: 'mv-4', hider_id: 1, action: 'BOOST_CPU' },
-    ],
   };
 }
 
@@ -44,13 +40,6 @@ describe('moveOptions', () => {
       
       expect(result[0].label).toBe('Disconnect from server 1');
       expect(result[3].label).toBe('Boost CPU on server 1');
-    });
-  });
-
-  describe('ownPendingMoves', () => {
-    it('HSUI-022 (own pending): returns correct moves', () => {
-      const result = ownPendingMoves(viewOn(null));
-      expect(result.map((move: any) => move.intent_id)).toEqual(['mv-3']);
     });
   });
 

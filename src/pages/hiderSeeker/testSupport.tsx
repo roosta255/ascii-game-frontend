@@ -31,10 +31,6 @@ export const HIDER_VIEW = {
       history: Array.from({ length: 16 }, (_, i) => frame(i)) },
     { server_id: 3, lights: off, metrics: null, history: null },
   ],
-  pending: [
-    { intent_id: 'mv-1', hider_id: 1, account: 'bob', action: 'BOOST_CPU', server_id: null, queue_position: 0 },
-    { intent_id: 'mv-2', hider_id: 0, account: 'alice', action: 'REMOVE_SERVER', server_id: 3, queue_position: 1 },
-  ],
   team_connections: 4, team_connections_total: 9,
   goals: [
     { goal_id: 0, status: 'OPEN', reward_amount: 1, requirements: [{ type: 'SERVER_METRIC_THRESHOLD', server_id: 0, metric: 'CPU', threshold: 40 }] },

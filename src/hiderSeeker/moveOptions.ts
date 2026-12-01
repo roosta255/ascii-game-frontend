@@ -1,7 +1,6 @@
 // What the hider page lists from one hider view: the moves the player can
-// pick, their own cancellable pending moves, and each goal as text. Only a
-// move's shape comes from here; the backend decides whether it is legal.
-// Nothing here ranks servers or suggests targets (design doc section 3.5).
+// pick and each goal as text. Only a move's shape comes from here; the
+// backend decides whether it is legal.
 
 import { actionName } from "./viewText";
 
@@ -58,11 +57,6 @@ export function buildMoveOptions(view: any): MoveOption[] {
   }
   
   return options;
-}
-
-// The view's pending moves whose hider_id is the viewing hider's.
-export function ownPendingMoves(view: any): any[] {
-  return view.pending.filter((move: any) => move.hider_id === view.self.hider_id);
 }
 
 // "Goal <id> (<status>, reward <amount>): <requirement>; <requirement>"
