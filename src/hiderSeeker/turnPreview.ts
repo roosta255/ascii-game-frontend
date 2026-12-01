@@ -60,10 +60,9 @@ export interface MovePreview {
  * 
  * @param view - The hider view object
  * @param intentType - Type of intent to preview
- * @param playMode - Whether the move is being played or queued
  * @returns Move preview with ticks and summary
  */
-export function previewMove(view: any, intentType: string, playMode: "PLAY" | "QUEUE"): MovePreview {
+export function previewMove(view: any, intentType: string): MovePreview {
   // Determine cost from the view's rules, defaulting to 0 if not found
   const cost = view.rules.action_ap_costs[intentType] ?? 0;
   
@@ -75,7 +74,7 @@ export function previewMove(view: any, intentType: string, playMode: "PLAY" | "Q
     ticks = ticksToAfford(view.self.action_points, cost, view.rules);
   }
   
-  // Build summary based on ticks and play mode
+  // Build summary based on ticks
   if (ticks === null) {
     return {
       ticks: null,
@@ -87,18 +86,10 @@ export function previewMove(view: any, intentType: string, playMode: "PLAY" | "Q
       summary: 'Applies now. No ticks pass.'
     };
   } else {
-    const tickString = tickCount(ticks);
-    if (playMode === 'PLAY') {
-      return {
-        ticks,
-        summary: `Advances ${tickString}, then applies. The seeker acts each tick.`
-      };
-    } else { // QUEUE
-      return {
-        ticks,
-        summary: `Queued. Applies after about ${tickString}, once a player advances time.`
-      };
-    }
+    return {
+      ticks,
+      summary: `Advances ${tickCount(ticks)}, then applies. The seeker acts each tick.`
+    };
   }
 }
 
@@ -116,9 +107,9 @@ export function previewPass(ticks: number): MovePreview {
 }
 
 /**
- * Describes the result of a move or cancel operation.
+ * Describes the result of a move or pass.
  * 
- * @param body - The move/cancel response body
+ * @param body - The move response body
  * @returns Array of human-readable strings describing the result
  */
 export function describeMoveResult(body: any): string[] {
@@ -131,18 +122,6 @@ export function describeMoveResult(body: any): string[] {
   if (body.status === 'REJECTED' || 
       (body.status === 'CANCELLED' && body.rule_outcome !== 'ACCEPTED')) {
     result.push(`Reason: ${body.rule_outcome}.`);
-  }
-  
-  // Add pending applied intents
-  if (body.pending_applied && body.pending_applied.length > 0) {
-    result.push(`Pending applied: ${body.pending_applied.join(', ')}.`);
-  }
-  
-  // Add pending cancelled intents
-  if (body.pending_cancelled_reasons && body.pending_cancelled_reasons.length > 0) {
-    for (const cancelled of body.pending_cancelled_reasons) {
-      result.push(`Pending cancelled: ${cancelled.intent_id} (${cancelled.reason}).`);
-    }
   }
   
   return result;
