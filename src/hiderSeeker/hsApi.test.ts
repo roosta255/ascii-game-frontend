@@ -22,14 +22,13 @@ describe('hsApi', () => {
     it('posts to the matches endpoint with the correct JSON body and parses the response into an HsResponse', async () => {
       const { calls, fetchFn } = fakeFetch(201, '{"match_id":"m1","revision":0,"phase":"LOBBY"}');
       
-      const result = await client(fetchFn).createMatch('host', 2, 1, 42);
+      const result = await client(fetchFn).createMatch('host', 2, 42);
       
       expect(calls[0].url).toBe('http://api/api/v1/matches');
       expect(calls[0].init?.method).toBe('POST');
       expect(JSON.parse(calls[0].init?.body as string)).toEqual({
         account: 'host',
         hider_count: 2,
-        npc_hiders: 1,
         seed: 42
       });
       expect(result).toEqual({
@@ -88,7 +87,7 @@ describe('hsApi', () => {
     it('submitMove sends the correct JSON payload and HTTP method', async () => {
       const { calls, fetchFn } = fakeFetch(200, '{}');
       
-      await client(fetchFn).submitMove('m1', 'alice', 4, 'QUEUE', { type: 'CONNECT', server_id: 0 });
+      await client(fetchFn).submitMove('m1', 'alice', 4, 'PLAY', { type: 'CONNECT', server_id: 0 });
       
       expect(calls[0].url).toBe('http://api/api/v1/matches/m1/intents');
       expect(calls[0].init?.method).toBe('POST');
@@ -96,7 +95,7 @@ describe('hsApi', () => {
         account: 'alice',
         expected_revision: 4,
         idempotency_key: 'key-1',
-        play_mode: 'QUEUE',
+        play_mode: 'PLAY',
         intent: { type: 'CONNECT', server_id: 0 }
       });
     });
@@ -115,20 +114,6 @@ describe('hsApi', () => {
         play_mode: 'PASS',
         intent: { type: 'PASS' },
         ticks: 3
-      });
-    });
-
-    it('cancelMove sends the correct JSON payload and HTTP method', async () => {
-      const { calls, fetchFn } = fakeFetch(200, '{}');
-      
-      await client(fetchFn).cancelMove('m1', 'alice', 6, 'mv-3');
-      
-      expect(calls[0].url).toBe('http://api/api/v1/matches/m1/intents/mv-3');
-      expect(calls[0].init?.method).toBe('DELETE');
-      expect(JSON.parse(calls[0].init?.body as string)).toEqual({
-        account: 'alice',
-        expected_revision: 6,
-        idempotency_key: 'key-1'
       });
     });
   });
@@ -200,25 +185,16 @@ describe('hsApi', () => {
       // Test account encoding in query parameter
       await client(fetchFn).getHiderView('m1', 'alice with spaces', null);
       expect(calls[1].url).toBe('http://api/api/v1/matches/m1/views/hider/latest?account=alice%20with%20spaces');
-      
-      // Test intent ID encoding
-      await client(fetchFn).cancelMove('m1', 'alice', 6, 'intent/with/slashes');
-      expect(calls[2].url).toBe('http://api/api/v1/matches/m1/intents/intent%2Fwith%2Fslashes');
     });
   });
 
   describe('Content-Type header and JSON body', () => {
-    it('includes Content-Type header for POST and DELETE requests with JSON stringified body', async () => {
+    it('includes Content-Type header for POST requests with JSON stringified body', async () => {
       const { calls, fetchFn } = fakeFetch(200, '{}');
       
-      await client(fetchFn).createMatch('host', 2, 1, 42);
+      await client(fetchFn).createMatch('host', 2, 42);
       expect(calls[0].init?.headers).toHaveProperty('Content-Type', 'application/json');
       expect(typeof calls[0].init?.body).toBe('string');
-      
-      const { calls: calls2, fetchFn: fetchFn2 } = fakeFetch(200, '{}');
-      await client(fetchFn2).cancelMove('m1', 'alice', 6, 'mv-3');
-      expect(calls2[0].init?.headers).toHaveProperty('Content-Type', 'application/json');
-      expect(typeof calls2[0].init?.body).toBe('string');
     });
   });
 });

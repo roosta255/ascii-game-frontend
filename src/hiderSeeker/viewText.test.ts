@@ -7,7 +7,6 @@ import {
   matchSummary,
   selfSummary,
   teammateSummary,
-  pendingSummary,
   publicHiderSummary,
   eventText,
   eventDescription
@@ -60,11 +59,6 @@ describe('viewText', () => {
   it('teammateSummary returns correct teammate summaries', () => {
     expect(teammateSummary({ hider_id: 1, account: 'npc_1', status: 'ACTIVE', server_id: null })).toBe('Hider 1 (npc_1), ACTIVE, disconnected');
     expect(teammateSummary({ hider_id: 2, account: null, status: 'ACTIVE', server_id: 3 })).toBe('Hider 2 (open), ACTIVE, on server 3');
-  });
-
-  it('pendingSummary returns correct pending move summaries', () => {
-    expect(pendingSummary({ intent_id: 'mv-5', hider_id: 1, action: 'PAY_GOAL', server_id: null, queue_position: 0 }, 0)).toBe('#1 Pay goal, hider 1, mv-5');
-    expect(pendingSummary({ intent_id: 'mv-6', hider_id: 0, action: 'REMOVE_SERVER', server_id: 2, queue_position: 1 }, 0)).toBe('#2 Remove server 2, hider 0 (you), mv-6');
   });
 
   it('publicHiderSummary returns correct public hider summaries', () => {

@@ -12,13 +12,19 @@ describe('AllPages', () => {
     '/hs/m1/servers/1/actions',
     '/hs/m1/result',
     '/hs/m1/pass',
-    '/hs/m1/queue',
     '/hs/m1/player',
     '/hs/m1/team',
     '/hs/m1/goals',
     '/hs/m1/goals/1',
     '/hs/m1/events'
   ];
+
+  it('HSUI-221: there is no Move queue page or menu link', async () => {
+    stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/queue');
+    expect(await screen.findByText('No such page.')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Move queue' })).toBeNull();
+  });
 
   it('classic route is unreachable', async () => {
     stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });

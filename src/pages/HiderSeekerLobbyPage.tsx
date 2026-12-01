@@ -8,7 +8,6 @@ const client = createHsClient(API_BASE, (url, init) => fetch(url, init), () => c
 // /hs: create a hider-seeker match, or open one by its id.
 export default function HiderSeekerLobbyPage() {
   const [hiderCount, setHiderCount] = useState<number>(2);
-  const [npcHiders, setNpcHiders] = useState<number>(1);
   const [matchId, setMatchId] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
@@ -16,7 +15,7 @@ export default function HiderSeekerLobbyPage() {
 
   const handleCreate = async () => {
     const seed = Math.floor(Math.random() * 1000000);
-    const response = await client.createMatch(account!, hiderCount, npcHiders, seed);
+    const response = await client.createMatch(account!, hiderCount, seed);
     
     if (response.status === 201) {
       navigate(`/hs/${response.body.match_id}`);
@@ -46,19 +45,6 @@ export default function HiderSeekerLobbyPage() {
               max={4}
               value={hiderCount}
               onChange={(e) => setHiderCount(parseInt(e.target.value) || 1)}
-            />
-          </label>
-        </div>
-        
-        <div>
-          <label>
-            NPC Hiders: 
-            <input
-              type="number"
-              min={0}
-              max={hiderCount - 1}
-              value={npcHiders}
-              onChange={(e) => setNpcHiders(parseInt(e.target.value) || 0)}
             />
           </label>
         </div>

@@ -9,7 +9,6 @@ import { RemoveServerPage } from "./RemoveServerPage";
 import { ServerActionsPage } from "./ServerActionsPage";
 import { ResultPage } from "./ResultPage";
 import { PassPage } from "./PassPage";
-import { QueuePage } from "./QueuePage";
 import { GoalsPage } from "./GoalsPage";
 import { GoalPage } from "./GoalPage";
 import { PlayerPage } from "./PlayerPage";
@@ -50,7 +49,6 @@ export function HsMatchRoutes() {
         <Route path="servers/:serverId/remove" element={<RemoveServerPage />} />
         <Route path="servers/:serverId/actions" element={<ServerActionsPage />} />
         <Route path="pass" element={<PassPage />} />
-        <Route path="queue" element={<QueuePage />} />
         <Route path="goals" element={<GoalsPage />} />
         <Route path="goals/:goalId" element={<GoalPage />} />
         <Route path="result" element={<HsResultRoute />} />
