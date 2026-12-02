@@ -16,7 +16,8 @@ describe('AllPages', () => {
     '/hs/m1/team',
     '/hs/m1/goals',
     '/hs/m1/goals/1',
-    '/hs/m1/events'
+    '/hs/m1/events',
+    '/hs/m1/json'
   ];
 
   it('HSUI-221: there is no Move queue page or menu link', async () => {
