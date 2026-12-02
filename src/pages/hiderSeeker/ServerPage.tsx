@@ -135,24 +135,14 @@ export function ServerPage() {
         </>
       )}
       
-      {isHider && view && access === "ELSEWHERE" && (
-        <>
-          <p>You're connected to server {view.self.server_id}.</p>
-          <Link to={`/hs/${matchId}/servers/${view.self.server_id}`}>Go to server {view.self.server_id}</Link>
-          <button onClick={() => run(() => client.submitMove(view.match_id, view.self.account, view.revision, "PLAY", { type: "DISCONNECT" }), `servers/${n}`)}>
-            Disconnect
-          </button>
-        </>
-      )}
-      
       {isHider && view && access === "HERE" && (
         <>
-          <Link to={`servers/${n}/actions`}>Act on this server</Link>
+          <Link to={`/hs/${matchId}/servers/${n}/actions`}>Act on this server</Link>
         </>
       )}
       
       {isHider && view && (
-        <Link to={`servers/${n}/remove`}>Remove server (1 LOA)</Link>
+        <Link to={`/hs/${matchId}/servers/${n}/remove`}>Remove server (1 LOA)</Link>
       )}
     </>
   );

@@ -19,11 +19,31 @@ describe('ServerPage', () => {
     expect(screen.getByText('HEAT ■ ERR · SEEK ·')).toBeTruthy();
     expect(screen.queryAllByRole('table').length).toBe(0);
     expect(screen.getByText("Connect to see this server's metrics.")).toBeTruthy();
-    expect(screen.getByText("You're connected to server 1.")).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Disconnect' })).toBeTruthy();
     expect(screen.getByText('On it: hider 1')).toBeTruthy();
     expect(screen.getByRole('link', { name: '#0' }).getAttribute('href')).toBe('/hs/m1/goals/0');
-    expect(screen.getByRole('link', { name: 'Go to server 1' }).getAttribute('href')).toBe('/hs/m1/servers/1');
+    // HSUI-240: nothing about the server alice is on, and no connection buttons
+    expect(screen.queryByText(/connected to server/)).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Go to server 1' })).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Act on this server' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Remove server (1 LOA)' }).getAttribute('href')).toBe('/hs/m1/servers/0/remove');
+  });
+
+  it('HSUI-241: links on the connected server go to its own pages', async () => {
+    stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/servers/1');
+    expect(await screen.findByRole('heading', { name: 'Server 1' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Act on this server' }).getAttribute('href')).toBe('/hs/m1/servers/1/actions');
+    expect(screen.getByRole('link', { name: 'Remove server (1 LOA)' }).getAttribute('href')).toBe('/hs/m1/servers/1/remove');
+  });
+
+  it('HSUI-242: after a move, Back returns to the server page', async () => {
+    const notConnected = { ...HIDER_VIEW, self: { ...HIDER_VIEW.self, server_id: null } };
+    stubFetch({ '/intents': { status: 'APPLIED' }, '/views/hider/latest': notConnected, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/servers/0');
+    fireEvent.click(await screen.findByRole('button', { name: 'Connect (uses 1 of 4 team connections)' }));
+    const back = await screen.findByRole('link', { name: 'Back' });
+    expect(back.getAttribute('href')).toBe('/hs/m1/servers/0');
   });
 
   it('HSUI-182: Connect when not connected', async () => {
