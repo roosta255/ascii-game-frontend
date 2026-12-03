@@ -15,7 +15,7 @@ export interface HsResponse {
 export type PlayMode = "PLAY";
 
 export interface HsClient {
-  createMatch(account: string, hiderCount: number, seed: number): Promise<HsResponse>;
+  createMatch(account: string, hiderCount: number, seed: number, modifiers?: string[]): Promise<HsResponse>;
   getMatch(matchId: string): Promise<HsResponse>;
   joinMatch(matchId: string, account: string, expectedRevision: number): Promise<HsResponse>;
   startMatch(matchId: string, account: string, expectedRevision: number): Promise<HsResponse>;
@@ -26,6 +26,7 @@ export interface HsClient {
   listMatches(account: string): Promise<HsResponse>;
   leaveMatch(matchId: string, account: string, expectedRevision: number): Promise<HsResponse>;
   autoTick(matchId: string, account: string): Promise<HsResponse>;
+  listModifierPresets(): Promise<HsResponse>;
 }
 
 export interface MatchRow {
@@ -54,9 +55,12 @@ async function toHsResponse(response: Response): Promise<HsResponse> {
  */
 export function createHsClient(apiBase: string, fetchFn: FetchFn, newKey: () => string): HsClient {
   const client: HsClient = {
-    async createMatch(account, hiderCount, seed) {
+    async createMatch(account, hiderCount, seed, modifiers) {
       const url = `${apiBase}/api/v1/matches`;
-      const payload = { account, hider_count: hiderCount, seed };
+      // Modifier preset names are sent only when some are picked.
+      const payload = modifiers && modifiers.length > 0
+        ? { account, hider_count: hiderCount, seed, modifiers }
+        : { account, hider_count: hiderCount, seed };
       const init: RequestInit = {
         method: 'POST',
         headers: { "Content-Type": "application/json" },
@@ -176,6 +180,11 @@ export function createHsClient(apiBase: string, fetchFn: FetchFn, newKey: () => 
         body: JSON.stringify({ account })
       };
       return toHsResponse(await fetchFn(url, init));
+    },
+
+    // The modifier preset catalog: { modifiers: [{ name, title, trigger, effects }], max_modifiers }.
+    async listModifierPresets() {
+      return toHsResponse(await fetchFn(`${apiBase}/api/v1/modifiers`));
     }
   };
 

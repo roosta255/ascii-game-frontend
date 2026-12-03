@@ -17,12 +17,14 @@ export function HsMenu() {
   // - Team (/hs/<matchId>/team)
   // - Events (/hs/<matchId>/events)
   // - JSON (/hs/<matchId>/json)
+  // - Modifiers (/hs/<matchId>/modifiers)
   // For a spectator the links are exactly:
   // - Hub (/hs/<matchId>)
   // - Player (/hs/<matchId>/player) - labeled "Hiders"
   // - Team (/hs/<matchId>/team) - labeled "Hiders"
   // - Events (/hs/<matchId>/events)
   // - JSON (/hs/<matchId>/json)
+  // - Modifiers (/hs/<matchId>/modifiers)
   
   return (
     <nav>
@@ -37,6 +39,7 @@ export function HsMenu() {
           <Link to={`/hs/${matchId}/result`}>Last result</Link> | 
           <Link to={`/hs/${matchId}/events`}>Events</Link> | 
           <Link to={`/hs/${matchId}/json`}>JSON</Link> | 
+          <Link to={`/hs/${matchId}/modifiers`}>Modifiers</Link> | 
         </>
       ) : (
         <>
@@ -45,6 +48,7 @@ export function HsMenu() {
           <Link to={`/hs/${matchId}/team`}>Hiders</Link> | 
           <Link to={`/hs/${matchId}/events`}>Events</Link> | 
           <Link to={`/hs/${matchId}/json`}>JSON</Link> | 
+          <Link to={`/hs/${matchId}/modifiers`}>Modifiers</Link> | 
         </>
       )}
     </nav>

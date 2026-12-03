@@ -10,6 +10,8 @@ export default function HiderSeekerLobbyPage() {
   const [hiderCount, setHiderCount] = useState<number>(2);
   const [matches, setMatches] = useState<any[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [presets, setPresets] = useState<any[] | null>(null);
+  const [picked, setPicked] = useState<string[]>([]);
   const navigate = useNavigate();
   const { account } = useAuth();
 
@@ -28,9 +30,23 @@ export default function HiderSeekerLobbyPage() {
     }
   }, [account, loadMatches]);
 
+  useEffect(() => {
+    client.listModifierPresets().then((response) => {
+      // Anything but a list of presets (an error, an older backend) means none to offer.
+      const list = response.status === 200 ? response.body?.modifiers : null;
+      setPresets(Array.isArray(list) ? list : []);
+    });
+  }, []);
+
+  const togglePreset = (name: string) => {
+    setPicked((current) => current.includes(name) ? current.filter((n) => n !== name) : [...current, name]);
+  };
+
   const handleCreate = async () => {
     const seed = Math.floor(Math.random() * 1000000);
-    const response = await client.createMatch(account!, hiderCount, seed);
+    // Picked presets go in catalog order.
+    const modifiers = (presets ?? []).map((preset) => preset.name).filter((name) => picked.includes(name));
+    const response = await client.createMatch(account!, hiderCount, seed, modifiers);
     
     if (response.status === 201) {
       navigate(`/hs/${response.body.match_id}`);
@@ -77,6 +93,32 @@ export default function HiderSeekerLobbyPage() {
           </label>
         </div>
         
+        <fieldset>
+          <legend>Modifiers</legend>
+          {presets === null ? (
+            <p>Loading modifiers...</p>
+          ) : presets.length === 0 ? (
+            <p>No modifiers available.</p>
+          ) : (
+            presets.map((preset) => (
+              <div key={preset.name}>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={picked.includes(preset.name)}
+                    onChange={() => togglePreset(preset.name)}
+                  />
+                  {" "}{preset.title}
+                </label>
+                <div>{preset.trigger}</div>
+                {preset.effects.map((text: string, index: number) => (
+                  <div key={index}>{text}</div>
+                ))}
+              </div>
+            ))
+          )}
+        </fieldset>
+
         <button onClick={handleCreate}>Create</button>
       </div>
       
