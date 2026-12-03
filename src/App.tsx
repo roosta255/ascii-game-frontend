@@ -10,6 +10,7 @@ import JoinMatchPage from "./pages/JoinMatchPage";
 import HiderSeekerLobbyPage from "./pages/HiderSeekerLobbyPage";
 import { HsMatchRoutes } from "./pages/hiderSeeker/HsRoutes";
 import type { JSX } from "react";
+import { useBackGoesUp } from "./navigation/useBackGoesUp";
 
 function ProtectedRoute({ children }: { children: JSX.Element }) {
   const { account } = useAuth();
@@ -17,6 +18,7 @@ function ProtectedRoute({ children }: { children: JSX.Element }) {
 }
 
 export default function App() {
+  useBackGoesUp();
   return (
     <Routes>
       <Route path="/login" element={<LoginPageWrapper />} />
