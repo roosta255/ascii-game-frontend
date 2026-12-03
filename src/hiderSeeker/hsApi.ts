@@ -23,6 +23,19 @@ export interface HsClient {
   getPublicView(matchId: string, etag: string | null): Promise<HsResponse>;
   submitMove(matchId: string, account: string, expectedRevision: number, playMode: PlayMode, intent: object): Promise<HsResponse>;
   passTicks(matchId: string, account: string, expectedRevision: number, ticks: number): Promise<HsResponse>;
+  listMatches(account: string): Promise<HsResponse>;
+  leaveMatch(matchId: string, account: string, expectedRevision: number): Promise<HsResponse>;
+}
+
+export interface MatchRow {
+  match_id: string;
+  host: string;
+  phase: string;
+  revision: number;
+  hider_count: number;
+  players: number;
+  open_slots: number;
+  joined: boolean;
 }
 
 // Reads a fetch Response into an HsResponse.
@@ -133,10 +146,38 @@ export function createHsClient(apiBase: string, fetchFn: FetchFn, newKey: () => 
         body: JSON.stringify(payload)
       };
       return toHsResponse(await fetchFn(url, init));
+    },
+
+    async listMatches(account: string) {
+      const url = `${apiBase}/api/v1/matches?account=${encodeURIComponent(account)}`;
+      return toHsResponse(await fetchFn(url));
+    },
+
+    async leaveMatch(matchId: string, account: string, expectedRevision: number) {
+      const url = `${apiBase}/api/v1/matches/${encodeURIComponent(matchId)}/leave`;
+      const idempotencyKey = newKey();
+      const payload = { account, expected_revision: expectedRevision, idempotency_key: idempotencyKey };
+      const init: RequestInit = {
+        method: 'POST',
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      };
+      return toHsResponse(await fetchFn(url, init));
     }
   };
 
   return client;
+}
+
+export interface MatchRow {
+  match_id: string;
+  host: string;
+  phase: string;
+  revision: number;
+  hider_count: number;
+  players: number;
+  open_slots: number;
+  joined: boolean;
 }
 
 /**
