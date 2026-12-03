@@ -1,5 +1,11 @@
 import { useHsMatch } from "./HsMatchContext";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+
+// Back to the /hs match list, the hider-seeker main menu (milestone 27).
+export function MainMenuButton() {
+  const navigate = useNavigate();
+  return <button onClick={() => navigate("/hs")}>Main menu</button>;
+}
 
 export function HsMenu() {
   const { matchId, mode } = useHsMatch();
@@ -28,6 +34,7 @@ export function HsMenu() {
   
   return (
     <nav>
+      <MainMenuButton />{" "}
       <Link to={`/hs/${matchId}`}>Hub</Link> | 
       {mode === "PLAY" ? (
         <>

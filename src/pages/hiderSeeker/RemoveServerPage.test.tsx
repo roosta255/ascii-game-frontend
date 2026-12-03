@@ -33,6 +33,7 @@ describe('RemoveServerPage', () => {
     renderAt('dave', '/hs/m1/servers/0/remove');
     expect(await screen.findByText('T17 ACTIVE │ WATCHING')).toBeTruthy();
     expect(screen.getByText('Only hiders in this match can see this page.')).toBeTruthy();
-    expect(screen.queryByRole('button')).toBeNull();
+    // Only the Main menu button (milestone 27): no move buttons
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Main menu']);
   });
 });

@@ -1,7 +1,7 @@
 import { useHsMatch } from "../../hiderSeeker/HsMatchContext";
 import { Outlet, Link } from "react-router-dom";
 import { hiderStatusLine, spectatorStatusLine } from "../../hiderSeeker/statusLine";
-import { HsMenu } from "../../hiderSeeker/HsMenu";
+import { HsMenu, MainMenuButton } from "../../hiderSeeker/HsMenu";
 import { HsLobby } from "./HsLobby";
 import { HsMatchProvider } from "../../hiderSeeker/HsMatchContext";
 
@@ -18,13 +18,19 @@ function LayoutContent() {
   const { match, mode, error, view, publicView } = useHsMatch();
   
   if (match === null) {
-    return <div style={{ padding: 16 }}>{error ?? "Loading..."}</div>;
+    return (
+      <div style={{ padding: 16 }}>
+        <div>{error ?? "Loading..."}</div>
+        <MainMenuButton />
+      </div>
+    );
   }
   
   if (mode === "LOBBY") {
     return (
       <div style={{ padding: 16 }}>
         <HsLobby />
+        <MainMenuButton />
       </div>
     );
   }
@@ -34,7 +40,12 @@ function LayoutContent() {
   
   // If the selected view is null, render loading placeholder
   if (selectedView === null) {
-    return <div style={{ padding: 16 }}>Loading...</div>;
+    return (
+      <div style={{ padding: 16 }}>
+        <div>Loading...</div>
+        <MainMenuButton />
+      </div>
+    );
   }
   
   // Render status line based on mode and view
