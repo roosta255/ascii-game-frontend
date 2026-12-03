@@ -1,7 +1,6 @@
 import { useHsMatch } from "../../hiderSeeker/HsMatchContext";
 import { Link, useNavigate } from "react-router-dom";
 import { rackSlots, serverAccess } from "../../hiderSeeker/rack";
-import { previewMove } from "../../hiderSeeker/turnPreview";
 import { moveBlockedReason } from "../../hiderSeeker/statusLine";
 
 export function RackPage() {
@@ -20,10 +19,20 @@ export function RackPage() {
   
   const tableRows = slots.map((slot, index) => {
     if (!slot.server) {
-      // Empty slot row
+      // Empty slot row: a hider who may move can build a server here
       return (
         <tr key={index}>
-          <td>Server {index}: empty</td>
+          <td>
+            <div>Server {index}: empty</div>
+            {canMove && (
+              <div>
+                <button disabled={currentView.self.loa < 1}
+                        onClick={() => run(() => client.submitMove(currentView.match_id, currentView.self.account, currentView.revision, "PLAY", { type: "ADD_SERVER", server_id: index }), "rack")}>
+                  Build (1 LOA)
+                </button>
+              </div>
+            )}
+          </td>
         </tr>
       );
     }
@@ -75,7 +84,7 @@ export function RackPage() {
     );
   });
   
-  const table = (
+  return (
     <table>
       <thead>
         <tr>
@@ -85,20 +94,4 @@ export function RackPage() {
       <tbody>{tableRows}</tbody>
     </table>
   );
-  
-  // For hiders, we need to show the add server button and preview
-  if (isHider && currentView.phase !== 'COMPLETE') {
-    return (
-      <>
-        {table}
-        <button disabled={currentView.self.loa < 1}
-                onClick={() => run(() => client.submitMove(currentView.match_id, currentView.self.account, currentView.revision, "PLAY", { type: "ADD_SERVER" }), "rack")}>
-          Add server (1 LOA)
-        </button>
-        <p>{previewMove(currentView, "ADD_SERVER").summary}</p>
-      </>
-    );
-  }
-  
-  return table;
 }

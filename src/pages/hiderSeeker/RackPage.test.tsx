@@ -36,31 +36,38 @@ describe('RackPage', () => {
     const server0Link = within(server0Row).getByRole('link');
     expect(server0Link.getAttribute('href')).toBe('/hs/m1/servers/0');
     
-    // One Add server button; no separate Play or Queue buttons
-    const addButton = screen.getByRole('button', { name: 'Add server (1 LOA)' });
-    expect(addButton.hasAttribute('disabled')).toBe(false);
+    // HSUI-290: no Add server button; each empty slot has its own Build button
+    expect(screen.queryByRole('button', { name: 'Add server (1 LOA)' })).toBeNull();
+    expect(screen.getAllByRole('button', { name: 'Build (1 LOA)' }).length).toBe(13);
+    const buildButton = within(emptySlotRow).getByRole('button', { name: 'Build (1 LOA)' });
+    expect(buildButton.hasAttribute('disabled')).toBe(false);
     expect(screen.queryByRole('button', { name: 'Play' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Queue' })).toBeNull();
   });
 
-  it('HSUI-220: Add server plays the move and shows the result', async () => {
+  it('HSUI-291: Build builds a server in that empty slot and shows the result', async () => {
     const fetchFn = stubFetch({ '/views/hider/latest': HIDER_VIEW, '/intents': MOVE_RESULT, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/rack');
-    fireEvent.click(await screen.findByRole('button', { name: 'Add server (1 LOA)' }));
+    await screen.findByText('Server 1');
+    const slot2 = within(screen.getByRole('table')).getAllByRole('row')[3];
+    fireEvent.click(within(slot2).getByRole('button', { name: 'Build (1 LOA)' }));
     expect(await screen.findByText('APPLIED: 0 ticks advanced, now tick 17.')).toBeTruthy();
     const calls = fetchFn.mock.calls as unknown as [string, RequestInit | undefined][];
     const post = calls.find(([, init]) => init?.method === 'POST')!;
     expect(post[0]).toContain('/api/v1/matches/m1/intents');
     const body = JSON.parse(String(post[1]!.body));
-    expect(body.intent).toEqual({ type: 'ADD_SERVER' });
+    expect(body.intent).toEqual({ type: 'ADD_SERVER', server_id: 2 });
     expect(body.play_mode).toBe('PLAY');
   });
 
-  it('HSUI-220: Add server is disabled with no LOA', async () => {
+  it('HSUI-291: Build is disabled with no LOA', async () => {
     const noLoa = { ...HIDER_VIEW, self: { ...HIDER_VIEW.self, loa: 0 } };
     stubFetch({ '/views/hider/latest': noLoa, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/rack');
-    expect((await screen.findByRole('button', { name: 'Add server (1 LOA)' })).hasAttribute('disabled')).toBe(true);
+    await screen.findByText('Server 1');
+    for (const button of screen.getAllByRole('button', { name: 'Build (1 LOA)' })) {
+      expect(button.hasAttribute('disabled')).toBe(true);
+    }
   });
 
   it('as a spectator', async () => {
@@ -90,9 +97,10 @@ describe('RackPage', () => {
     expect(server1Row.textContent).not.toContain('YOU');
     expect(server1Row.textContent).not.toContain('+1');
     
-    // Check no add server button
+    // Check no add server or Build button
     const addButton = screen.queryByText('Add server (1 LOA)');
     expect(addButton).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Build (1 LOA)' })).toBeNull();
   });
 
   it('shows match over state correctly', async () => {
@@ -110,6 +118,7 @@ describe('RackPage', () => {
     
     // No move buttons once the match is over
     expect(screen.queryByRole('button', { name: 'Add server (1 LOA)' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Build (1 LOA)' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Play' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Queue' })).toBeNull();
   });

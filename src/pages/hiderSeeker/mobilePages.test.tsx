@@ -36,7 +36,7 @@ describe('mobile-width pages', () => {
     }
     expect(rows[1].textContent).toBe('Server 0HEAT ■ ERR · SEEK ·');
     expect(rows[2].textContent).toBe('Server 1HEAT · ERR ■ SEEK ■OpenDisconnect');
-    expect(rows[3].textContent).toBe('Server 2: empty');
+    expect(rows[3].textContent).toBe('Server 2: emptyBuild (1 LOA)');
     expect(within(rows[1]).getByRole('link', { name: 'Server 0' }).getAttribute('href')).toBe('/hs/m1/servers/0');
     expect(rows[2].textContent).not.toContain('YOU');
     expect(rows[1].textContent).not.toContain('+1');
