@@ -23,7 +23,7 @@ function RemoveServer() {
   return (
     <div>
       <h2>Remove server {n}?</h2>
-      <p>Costs 1 LOA (you have {view.self.loa}).</p>
+      <p>Costs 1 LOA (the team has {view.self.loa}).</p>
       {occupancy(view, n) !== "" && <p>Everyone on it is moved to server {relocationTarget(view, n)}.</p>}
       {goals.length > 0 && <p>Goals {goals.join(", ")} are cancelled.</p>}
       <p>{previewMove(view, "REMOVE_SERVER").summary}</p>
