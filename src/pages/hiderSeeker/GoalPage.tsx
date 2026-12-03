@@ -37,6 +37,12 @@ export function GoalPage() {
       <p>Goal ID: {goal.goal_id}</p>
       <p>Status: {goal.status}</p>
       <p>Reward: {goal.reward_amount}</p>
+      {goal.reward_modifier && (
+        <p>
+          Completing it turns on the modifier{" "}
+          <Link to={`/hs/${matchId}/modifiers`}>{goal.reward_modifier.title}</Link>
+        </p>
+      )}
       
       {view.completable_goal_id !== null ? (
         <p>Pay goal now completes goal {view.completable_goal_id}</p>
