@@ -13,6 +13,7 @@ import { PlayerPage } from "./PlayerPage";
 import { TeamPage } from "./TeamPage";
 import { EventsPage } from "./EventsPage";
 import { JsonPage } from "./JsonPage";
+import { ModifiersPage } from "./ModifiersPage";
 
 export function HsMatchRoutes() {
   return (
@@ -30,6 +31,7 @@ export function HsMatchRoutes() {
         <Route path="team" element={<TeamPage />} />
         <Route path="events" element={<EventsPage />} />
         <Route path="json" element={<JsonPage />} />
+        <Route path="modifiers" element={<ModifiersPage />} />
 
         <Route path="*" element={<p>No such page.</p>} />
       </Route>

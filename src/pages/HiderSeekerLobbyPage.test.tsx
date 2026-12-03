@@ -93,7 +93,8 @@ describe('HiderSeekerLobbyPage', () => {
     fireEvent.click(within(rowOf('hs-open')).getByRole('button', { name: 'Join' }));
 
     await waitFor(() => expect(screen.queryByRole('link', { name: 'hs-full' })).toBeNull());
-    const [url, init] = fetchFn.mock.calls[1];
+    // The first POST (the catalog GET may come before it).
+    const [url, init] = fetchFn.mock.calls.find(([, call]) => call?.method === 'POST')!;
     expect(url).toContain('/api/v1/matches/hs-open/join');
     expect(init?.method).toBe('POST');
     expect(JSON.parse(init?.body as string)).toMatchObject({ account: 'alice', expected_revision: 4 });
@@ -109,7 +110,8 @@ describe('HiderSeekerLobbyPage', () => {
     fireEvent.click(within(rowOf('hs-mine-lobby')).getByRole('button', { name: 'Leave' }));
 
     await waitFor(() => expect(screen.queryByRole('link', { name: 'hs-open' })).toBeNull());
-    const [url, init] = fetchFn.mock.calls[1];
+    // The first POST (the catalog GET may come before it).
+    const [url, init] = fetchFn.mock.calls.find(([, call]) => call?.method === 'POST')!;
     expect(url).toContain('/api/v1/matches/hs-mine-lobby/leave');
     expect(init?.method).toBe('POST');
     expect(JSON.parse(init?.body as string)).toMatchObject({ account: 'alice', expected_revision: 4 });
