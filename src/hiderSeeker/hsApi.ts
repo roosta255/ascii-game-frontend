@@ -25,6 +25,7 @@ export interface HsClient {
   passTicks(matchId: string, account: string, expectedRevision: number, ticks: number): Promise<HsResponse>;
   listMatches(account: string): Promise<HsResponse>;
   leaveMatch(matchId: string, account: string, expectedRevision: number): Promise<HsResponse>;
+  autoTick(matchId: string, account: string): Promise<HsResponse>;
 }
 
 export interface MatchRow {
@@ -161,6 +162,18 @@ export function createHsClient(apiBase: string, fetchFn: FetchFn, newKey: () => 
         method: 'POST',
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
+      };
+      return toHsResponse(await fetchFn(url, init));
+    },
+
+    // Asks the server to advance 1 tick; it only does so when no hider acted
+    // in the last 10 seconds (body.advanced says which).
+    async autoTick(matchId: string, account: string) {
+      const url = `${apiBase}/api/v1/matches/${encodeURIComponent(matchId)}/auto-tick`;
+      const init: RequestInit = {
+        method: 'POST',
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ account })
       };
       return toHsResponse(await fetchFn(url, init));
     }
