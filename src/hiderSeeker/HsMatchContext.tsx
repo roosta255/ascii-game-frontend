@@ -7,6 +7,8 @@ import { describeMoveResult } from "./turnPreview";
 
 const client = createHsClient(API_BASE, (url, init) => fetch(url, init), () => crypto.randomUUID());
 const POLL_MS = 3000;
+// While auto-advance is on, this client asks for one tick this often.
+export const AUTO_TICK_MS = 10000;
 
 interface HsMatchContextType {
   matchId: string | null;
@@ -21,6 +23,8 @@ interface HsMatchContextType {
   run: (request: () => Promise<HsResponse>, from: string) => void;
   act: (request: () => Promise<HsResponse>) => Promise<void>;
   client: any;
+  autoTick: boolean;
+  setAutoTick: (on: boolean) => void;
 }
 
 const HsMatchContext = createContext<HsMatchContextType | undefined>(undefined);
@@ -47,6 +51,7 @@ export function HsMatchProvider({ children }: { children: React.ReactNode }) {
   const etag = useRef<string | null>(null);
   const publicEtag = useRef<string | null>(null);
   const [mode, setMode] = useState<string | null>(null);
+  const [autoTick, setAutoTick] = useState(false);
 
   const refresh = async () => {
     if (!matchId || !account) {
@@ -136,6 +141,35 @@ export function HsMatchProvider({ children }: { children: React.ReactNode }) {
     };
   }, [matchId, account]);
 
+  // Auto-advance: every AUTO_TICK_MS ask the server for one tick. It stays on
+  // across this match's pages, and turns itself off on any error answer
+  // (for example once the match is over).
+  useEffect(() => {
+    if (!autoTick || !matchId || !account) {
+      return;
+    }
+
+    const interval = setInterval(async () => {
+      try {
+        const response = await client.autoTick(matchId, account);
+        if (response.status !== 200) {
+          setAutoTick(false);
+          setError(response.body?.message ?? `Auto-advance stopped (${response.status})`);
+          return;
+        }
+        if (response.body?.advanced) {
+          await refresh();
+        }
+      } catch (err) {
+        // A network error skips this round; the next one tries again.
+      }
+    }, AUTO_TICK_MS);
+
+    return () => {
+      clearInterval(interval);
+    };
+  }, [autoTick, matchId, account]);
+
   const value = {
     matchId,
     account,
@@ -148,7 +182,9 @@ export function HsMatchProvider({ children }: { children: React.ReactNode }) {
     resultFrom,
     run,
     act,
-    client
+    client,
+    autoTick,
+    setAutoTick
   };
 
   return (

@@ -11,7 +11,6 @@ describe('AllPages', () => {
     '/hs/m1/servers/0/remove',
     '/hs/m1/servers/1/actions',
     '/hs/m1/result',
-    '/hs/m1/pass',
     '/hs/m1/player',
     '/hs/m1/team',
     '/hs/m1/goals',
