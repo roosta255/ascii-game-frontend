@@ -8,7 +8,7 @@ describe('RemoveServerPage', () => {
     renderAt('alice', '/hs/m1/servers/0/remove');
     expect(await screen.findByText('T17 ACTIVE │ AP 6/10 │ CONN 4 free · 2 in use │ LOA 1 │ ON S1')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Remove server 0?' })).toBeTruthy();
-    expect(screen.getByText('Costs 1 LOA (you have 1).')).toBeTruthy();
+    expect(screen.getByText('Costs 1 LOA (the team has 1).')).toBeTruthy();
     expect(screen.getByText('Everyone on it is moved to server 1.')).toBeTruthy();
     expect(screen.getByText('Goals 0 are cancelled.')).toBeTruthy();
     expect(screen.queryAllByRole('table').length).toBe(0);

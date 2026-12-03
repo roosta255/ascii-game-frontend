@@ -35,7 +35,7 @@ export function resourceRows(view: {
     {
       name: "LOA",
       value: view.self.loa.toString(),
-      limit: "personal, starts at 1, never regenerates",
+      limit: "shared by team, starts at 4, never regenerates",
       spentBy: "adding or removing a server"
     },
     {
