@@ -11,7 +11,6 @@ export function HsLobby() {
   
   return (
     <div>
-      <h2>Hider-Seeker</h2>
       <p>Match {match.match_id}, lobby</p>
       <ul>
         {match.hiders.map((hider: any, index: number) => (

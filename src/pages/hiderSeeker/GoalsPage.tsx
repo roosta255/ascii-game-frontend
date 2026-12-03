@@ -22,7 +22,19 @@ export function GoalsPage() {
     return <p>Loading...</p>;
   }
   
-  const goals = view.goals.slice(0, 16); // At most 16 goals
+  // Filter goals to only OPEN ones, and at most 16
+  const openGoals = view.goals
+    .filter((goal: any) => goal.status === 'OPEN')
+    .slice(0, 16);
+  
+  if (openGoals.length === 0) {
+    return (
+      <HiderOnly>
+        <p>Team reward {view.team_reward} / {view.reward_target}</p>
+        <p>No open goals.</p>
+      </HiderOnly>
+    );
+  }
   
   return (
     <HiderOnly>
@@ -31,26 +43,22 @@ export function GoalsPage() {
       <table>
         <thead>
           <tr>
-            <th>ID</th>
-            <th>Status</th>
-            <th>Reward</th>
             <th>Requirements</th>
             <th></th>
           </tr>
         </thead>
         <tbody>
-          {goals.map((goal: any) => (
+          {openGoals.map((goal: any) => (
             <tr key={goal.goal_id}>
-              <td><Link to={`/hs/${matchId}/goals/${goal.goal_id}`}>{goal.goal_id}</Link></td>
-              <td>{goal.status}</td>
-              <td>{goal.reward_amount}</td>
               <td>
-                {goal.requirements.map((req: any, index: number) => (
-                  <span key={index}>
-                    {index > 0 && '; '}
-                    {requirementText(req)}
-                  </span>
-                ))}
+                <Link to={`/hs/${matchId}/goals/${goal.goal_id}`}>
+                  {goal.requirements.map((req: any, index: number) => (
+                    <span key={index}>
+                      {index > 0 && '; '}
+                      {requirementText(req)}
+                    </span>
+                  ))}
+                </Link>
               </td>
               <td>{isReady(view, goal) && 'READY'}</td>
             </tr>

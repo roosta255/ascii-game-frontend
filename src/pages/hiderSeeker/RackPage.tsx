@@ -1,11 +1,12 @@
 import { useHsMatch } from "../../hiderSeeker/HsMatchContext";
-import { Link } from "react-router-dom";
-import { rackSlots, lightsLine, occupancy, serverAccess, goalsNeedingServer, relocationTarget } from "../../hiderSeeker/rack";
+import { Link, useNavigate } from "react-router-dom";
+import { rackSlots, serverAccess } from "../../hiderSeeker/rack";
 import { previewMove } from "../../hiderSeeker/turnPreview";
 import { moveBlockedReason } from "../../hiderSeeker/statusLine";
 
 export function RackPage() {
   const { mode, view, publicView, client, run } = useHsMatch();
+  const navigate = useNavigate();
   
   const currentView = mode === "PLAY" ? view : publicView;
   if (!currentView) {
@@ -14,58 +15,73 @@ export function RackPage() {
   
   const slots = rackSlots(currentView.servers);
   const isHider = mode === "PLAY";
+  // Connect and Disconnect are moves, so they show only while the hider may move
+  const canMove = isHider && moveBlockedReason(currentView) === null;
   
   const tableRows = slots.map((slot, index) => {
-    if (slot.server) {
-      // Active server row
-      const server = slot.server;
-      
-      return (
-        <tr key={index}>
-          <td>
-            <Link to={`/hs/${currentView.match_id}/servers/${server.server_id}`}>
-              S{server.server_id}
-            </Link>
-          </td>
-          <td aria-label={`server ${server.server_id} heat ${server.lights.heat ? 'on' : 'off'}`}>
-            HEAT {server.lights.heat ? "\u25A0" : "\xB7"}
-          </td>
-          <td aria-label={`server ${server.server_id} errors ${server.lights.errors ? 'on' : 'off'}`}>
-            ERR {server.lights.errors ? "\u25A0" : "\xB7"}
-          </td>
-          <td aria-label={`server ${server.server_id} seeker ${server.lights.seeker_connected ? 'connected' : 'disconnected'}`}>
-            SEEK {server.lights.seeker_connected ? "\u25A0" : "\xB7"}
-          </td>
-          {isHider && (
-            <td>{occupancy(currentView, server.server_id)}</td>
-          )}
-        </tr>
-      );
-    } else {
+    if (!slot.server) {
       // Empty slot row
-      const colspan = isHider ? 4 : 3;
       return (
         <tr key={index}>
-          <td>S{index}</td>
-          <td colSpan={colspan}>empty</td>
+          <td>Server {index}: empty</td>
         </tr>
       );
     }
+    
+    // Active server row: name, then lights, then buttons, each on its own line
+    const server = slot.server;
+    const id = server.server_id;
+    const access = isHider ? serverAccess(currentView, id) : null;
+    
+    return (
+      <tr key={index}>
+        <td>
+          <div>
+            <Link to={`/hs/${currentView.match_id}/servers/${id}`}>Server {id}</Link>
+          </div>
+          <div>
+            <span aria-label={`server ${id} heat ${server.lights.heat ? 'on' : 'off'}`}>
+              HEAT {server.lights.heat ? "■" : "\xB7"}
+            </span>{" "}
+            <span aria-label={`server ${id} errors ${server.lights.errors ? 'on' : 'off'}`}>
+              ERR {server.lights.errors ? "■" : "\xB7"}
+            </span>{" "}
+            <span aria-label={`server ${id} seeker ${server.lights.seeker_connected ? 'connected' : 'disconnected'}`}>
+              SEEK {server.lights.seeker_connected ? "■" : "\xB7"}
+            </span>
+          </div>
+          {isHider && (
+            <div>
+              {canMove && access === "DISCONNECTED" && (
+                <button disabled={currentView.team_connections === 0}
+                        onClick={() => run(() => client.submitMove(currentView.match_id, currentView.self.account, currentView.revision, "PLAY", { type: "CONNECT", server_id: id }), "rack")}>
+                  Connect
+                </button>
+              )}
+              {access === "HERE" && (
+                <button onClick={() => navigate(`/hs/${currentView.match_id}/servers/${id}`)}>
+                  Open
+                </button>
+              )}
+              {canMove && access === "HERE" && (
+                <button onClick={() => run(() => client.submitMove(currentView.match_id, currentView.self.account, currentView.revision, "PLAY", { type: "DISCONNECT" }), "rack")}>
+                  Disconnect
+                </button>
+              )}
+            </div>
+          )}
+        </td>
+      </tr>
+    );
   });
-  
-  const headerRow = (
-    <tr>
-      <th>Server</th>
-      <th>HEAT</th>
-      <th>ERR</th>
-      <th>SEEK</th>
-      {isHider && <th>Occupancy</th>}
-    </tr>
-  );
   
   const table = (
     <table>
-      <thead>{headerRow}</thead>
+      <thead>
+        <tr>
+          <th>Server</th>
+        </tr>
+      </thead>
       <tbody>{tableRows}</tbody>
     </table>
   );
