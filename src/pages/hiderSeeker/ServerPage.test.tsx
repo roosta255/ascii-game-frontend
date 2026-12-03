@@ -24,7 +24,8 @@ describe('ServerPage', () => {
     // HSUI-240: nothing about the server alice is on, and no connection buttons
     expect(screen.queryByText(/connected to server/)).toBeNull();
     expect(screen.queryByRole('link', { name: 'Go to server 1' })).toBeNull();
-    expect(screen.queryByRole('button')).toBeNull();
+    // Only the Main menu button (milestone 27): no move buttons
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Main menu']);
     expect(screen.queryByRole('link', { name: 'Act on this server' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Remove server (1 LOA)' }).getAttribute('href')).toBe('/hs/m1/servers/0/remove');
   });
@@ -69,7 +70,8 @@ describe('ServerPage', () => {
     expect(await screen.findByRole('heading', { name: 'Server 3' })).toBeTruthy();
     expect(screen.getByText('HEAT · ERR · SEEK ·')).toBeTruthy();
     expect(within(screen.getByRole('table')).getAllByRole('row').length).toBe(8);
-    expect(screen.queryByRole('button')).toBeNull();
+    // Only the Main menu button (milestone 27): no move buttons
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Main menu']);
     expect(screen.queryByRole('link', { name: 'Remove server (1 LOA)' })).toBeNull();
     expect(screen.queryByText('Only hiders in this match can see this page.')).toBeNull();
   });
@@ -80,6 +82,7 @@ describe('ServerPage', () => {
     renderAt('alice', '/hs/m1/servers/1');
     expect(await screen.findByRole('heading', { name: 'Server 1' })).toBeTruthy();
     expect(screen.getByText('No moves: the match is over.')).toBeTruthy();
-    expect(screen.queryByRole('button')).toBeNull();
+    // Only the Main menu button (milestone 27): no move buttons
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Main menu']);
   });
 });
