@@ -16,8 +16,6 @@ export function PlayerPage() {
           <tr>
             <th>Resource</th>
             <th>Value</th>
-            <th>Limit or regeneration</th>
-            <th>What spends it</th>
           </tr>
         </thead>
         <tbody>
@@ -25,8 +23,6 @@ export function PlayerPage() {
             <tr key={index}>
               <td>{row.name}</td>
               <td>{row.value}</td>
-              <td>{row.limit}</td>
-              <td>{row.spentBy}</td>
             </tr>
           ))}
         </tbody>

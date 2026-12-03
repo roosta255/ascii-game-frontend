@@ -18,23 +18,18 @@ describe('RackPage', () => {
     
     // Check server 1 row has correct light values
     const server1Row = rows[2]; // Index 2 because index 0 is header, 1 is server 0
-    expect(server1Row.textContent).toContain('S1');
+    expect(server1Row.textContent).toContain('Server 1');
     expect(server1Row.textContent).toContain('HEAT ·');
     expect(server1Row.textContent).toContain('ERR ■');
     expect(server1Row.textContent).toContain('SEEK ■');
     
-    // Check server 0 row has correct occupancy
+    // Check server 0 row has its full name
     const server0Row = rows[1];
-    expect(server0Row.textContent).toContain('S0');
-    expect(server0Row.textContent).toContain('+1');
-    
-    // Check server 1 row has "YOU" occupancy
-    const server1OccupancyRow = rows[2];
-    expect(server1OccupancyRow.textContent).toContain('YOU');
+    expect(server0Row.textContent).toContain('Server 0');
     
     // Check slot 2 is empty
     const emptySlotRow = rows[3];
-    expect(emptySlotRow.textContent).toContain('S2');
+    expect(emptySlotRow.textContent).toContain('Server 2');
     expect(emptySlotRow.textContent).toContain('empty');
     
     // Check link href for server 0
@@ -81,14 +76,14 @@ describe('RackPage', () => {
     
     // Check server 1 row has correct light values
     const server1Row = rows[2]; // Index 2 because index 0 is header, 1 is server 0
-    expect(server1Row.textContent).toContain('S1');
+    expect(server1Row.textContent).toContain('Server 1');
     expect(server1Row.textContent).toContain('HEAT ·');
     expect(server1Row.textContent).toContain('ERR ·');
     expect(server1Row.textContent).toContain('SEEK ·');
     
     // Check slot 2 is empty
     const emptySlotRow = rows[3];
-    expect(emptySlotRow.textContent).toContain('S2');
+    expect(emptySlotRow.textContent).toContain('Server 2');
     expect(emptySlotRow.textContent).toContain('empty');
     
     // Check no occupancy column

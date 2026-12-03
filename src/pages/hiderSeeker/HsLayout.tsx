@@ -44,7 +44,6 @@ function LayoutContent() {
   
   return (
     <div style={{ padding: 16 }}>
-      <h2>Hider-Seeker</h2>
       <p>{statusLine}</p>
       <Outlet />
       {error && <p style={{ color: "red" }}>{error}</p>}

@@ -20,8 +20,8 @@ describe('GoalsPage', () => {
     // Skip header row (index 0)
     for (let i = 1; i < rows.length; i++) {
       const row = rows[i];
-      // Match goal 1 with OPEN status exactly
-      if (row.textContent?.startsWith('1OPEN')) {
+      // Match goal 1 by its requirement
+      if (row.textContent?.startsWith('S1 NETWORK >= 3')) {
         // The READY text should be in the last cell of this row
         expect(row.textContent).toContain('READY');
         break;
