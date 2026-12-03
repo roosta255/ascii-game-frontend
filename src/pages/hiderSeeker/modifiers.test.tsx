@@ -64,35 +64,7 @@ describe('modifiers', () => {
     expect(JSON.parse(String(calls[3][1]!.body))).toEqual({ account: 'alice', hider_count: 2, seed: 7 });
   });
 
-  it('HSUI-301: the create form lists the presets; picked ones are sent in catalog order', async () => {
-    const fetchFn = vi.fn(async (url: string, init?: RequestInit) => {
-      if (url.includes('/api/v1/modifiers')) {
-        return new Response(JSON.stringify(CATALOG), { status: 200 });
-      }
-      if (init?.method === 'POST') {
-        return new Response(JSON.stringify({ match_id: 'hs-new', revision: 0, phase: 'LOBBY' }), { status: 201 });
-      }
-      return new Response(JSON.stringify({ matches: [] }), { status: 200 });
-    });
-    vi.stubGlobal('fetch', fetchFn);
-    renderLobby();
 
-    const group = within((await screen.findByText('Modifiers')).closest('fieldset') as HTMLElement);
-    await group.findByRole('checkbox', { name: 'Overclocked' });
-    expect(group.getByText('Every 15 CPU gained on any server.')).toBeTruthy();
-    expect(group.getByText('Increase HEAT by 5 per stack on the triggering server.')).toBeTruthy();
-    expect(group.getAllByRole('checkbox').length).toBe(3);
-
-    fireEvent.click(group.getByRole('checkbox', { name: 'Paperwork' }));
-    fireEvent.click(group.getByRole('checkbox', { name: 'Overclocked' }));
-    fireEvent.click(group.getByRole('checkbox', { name: 'Rush Hour' }));
-    fireEvent.click(group.getByRole('checkbox', { name: 'Rush Hour' })); // unpicked again
-    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
-
-    await screen.findByText('Match page');
-    const post = (fetchFn.mock.calls as unknown as Calls).find(([, init]) => init?.method === 'POST')!;
-    expect(JSON.parse(String(post[1]!.body)).modifiers).toEqual(['overclocked', 'paperwork']);
-  });
 
   it('HSUI-302: the Modifiers page shows the backend text, stacks, progress and activations', async () => {
     stubFetch({ '/views/hider/latest': { ...HIDER_VIEW, modifiers: MODIFIERS, modifier_chain_overflows: 0 }, '/matches/m1': MATCH });

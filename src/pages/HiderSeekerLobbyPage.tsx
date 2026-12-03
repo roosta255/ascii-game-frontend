@@ -5,13 +5,12 @@ import { useAuth } from "../AuthContext";
 
 const client = createHsClient(API_BASE, (url, init) => fetch(url, init), () => crypto.randomUUID());
 
-// /hs: create a hider-seeker match, or join, leave or open one from the table.
+// /hs: create a hider-seeker match (its creator joins it as the first hider),
+// or join, leave or open one from the table.
 export default function HiderSeekerLobbyPage() {
   const [hiderCount, setHiderCount] = useState<number>(2);
   const [matches, setMatches] = useState<any[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [presets, setPresets] = useState<any[] | null>(null);
-  const [picked, setPicked] = useState<string[]>([]);
   const navigate = useNavigate();
   const { account } = useAuth();
 
@@ -30,25 +29,14 @@ export default function HiderSeekerLobbyPage() {
     }
   }, [account, loadMatches]);
 
-  useEffect(() => {
-    client.listModifierPresets().then((response) => {
-      // Anything but a list of presets (an error, an older backend) means none to offer.
-      const list = response.status === 200 ? response.body?.modifiers : null;
-      setPresets(Array.isArray(list) ? list : []);
-    });
-  }, []);
-
-  const togglePreset = (name: string) => {
-    setPicked((current) => current.includes(name) ? current.filter((n) => n !== name) : [...current, name]);
-  };
-
   const handleCreate = async () => {
     const seed = Math.floor(Math.random() * 1000000);
-    // Picked presets go in catalog order.
-    const modifiers = (presets ?? []).map((preset) => preset.name).filter((name) => picked.includes(name));
-    const response = await client.createMatch(account!, hiderCount, seed, modifiers);
+    const response = await client.createMatch(account!, hiderCount, seed);
     
     if (response.status === 201) {
+      // A new match has no players: seat its creator as the first hider.
+      // If the join is refused, the match's lobby still offers Join.
+      await client.joinMatch(response.body.match_id, account!, response.body.revision);
       navigate(`/hs/${response.body.match_id}`);
     } else {
       setError(response.body?.message ?? `Create failed (${response.status})`);
@@ -93,32 +81,6 @@ export default function HiderSeekerLobbyPage() {
           </label>
         </div>
         
-        <fieldset>
-          <legend>Modifiers</legend>
-          {presets === null ? (
-            <p>Loading modifiers...</p>
-          ) : presets.length === 0 ? (
-            <p>No modifiers available.</p>
-          ) : (
-            presets.map((preset) => (
-              <div key={preset.name}>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={picked.includes(preset.name)}
-                    onChange={() => togglePreset(preset.name)}
-                  />
-                  {" "}{preset.title}
-                </label>
-                <div>{preset.trigger}</div>
-                {preset.effects.map((text: string, index: number) => (
-                  <div key={index}>{text}</div>
-                ))}
-              </div>
-            ))
-          )}
-        </fieldset>
-
         <button onClick={handleCreate}>Create</button>
       </div>
       
@@ -133,24 +95,21 @@ export default function HiderSeekerLobbyPage() {
             <thead>
               <tr>
                 <th>Match</th>
-                <th>Host</th>
-                <th>Phase</th>
-                <th>Hiders</th>
-                <th></th>
               </tr>
             </thead>
             <tbody>
               {matches.map((row) => (
+                // One tall entry per match, so the table fits a phone's width.
                 <tr key={row.match_id}>
-                  <td><Link to={`/hs/${row.match_id}`}>{row.match_id}</Link></td>
-                  <td>{row.host}</td>
-                  <td>{row.phase}</td>
-                  <td>{row.players}/{row.hider_count}</td>
                   <td>
+                    <div><Link to={`/hs/${row.match_id}`}>{row.match_id}</Link></div>
+                    <div>Host: <span>{row.host}</span></div>
+                    <div>Phase: <span>{row.phase}</span></div>
+                    <div>Hiders: <span>{row.players}/{row.hider_count}</span></div>
                     {row.joined && row.phase === "LOBBY" ? (
-                      <button onClick={() => handleLeave(row.match_id, account!, row.revision)}>Leave</button>
+                      <div><button onClick={() => handleLeave(row.match_id, account!, row.revision)}>Leave</button></div>
                     ) : !row.joined && row.open_slots > 0 ? (
-                      <button onClick={() => handleJoin(row.match_id, account!, row.revision)}>Join</button>
+                      <div><button onClick={() => handleJoin(row.match_id, account!, row.revision)}>Join</button></div>
                     ) : null}
                   </td>
                 </tr>
