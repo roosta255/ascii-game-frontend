@@ -16,4 +16,36 @@ describe('TeamPage', () => {
     expect(rows[2].textContent).toContain('disconnected');
     expect(within(rows[2]).queryByRole('link')).toBeNull();
   });
+
+  it('HSUI-202b: as alice, teammate with multiple connections shows multiple server links', async () => {
+    // Create a view where a teammate has connected_server_ids = [1,4]
+    const multiConnectionView = {
+      ...HIDER_VIEW,
+      team: [
+        {
+          ...HIDER_VIEW.team[0],
+          server_id: null, // legacy field (should be ignored)
+          connected_server_ids: [1, 4]
+        },
+        HIDER_VIEW.team[1]
+      ]
+    };
+    
+    stubFetch({ '/views/hider/latest': multiConnectionView, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/team');
+    
+    // Wait for the page to load and check that we can find the status line
+    const statusLine = await screen.findByText(/T17 ACTIVE │ AP 6\/10 │ CONN \d+ free · \d+ in use │ LOA \d+ │ ON S1/);
+    expect(statusLine).toBeTruthy();
+    
+    const rows = within(screen.getByRole('table')).getAllByRole('row');
+    expect(rows.length).toBe(3);
+    
+    // Check that the first teammate (with multiple connections) has two links
+    const firstTeammateRow = rows[1];
+    const serverLinks = within(firstTeammateRow).getAllByRole('link', { name: /^server/ });
+    expect(serverLinks.length).toBe(2);
+    expect(serverLinks[0].getAttribute('href')).toBe('/hs/m1/servers/1');
+    expect(serverLinks[1].getAttribute('href')).toBe('/hs/m1/servers/4');
+  });
 });

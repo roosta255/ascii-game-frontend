@@ -1,3 +1,4 @@
+import { connectedServerIds } from "./rack";
 // Text for the hider page, built from one hider view: display names for the
 // move API's intent types, the metric column order, and one-line summaries
 // of the match, the player and a teammate.
@@ -23,6 +24,12 @@ export function actionName(type: string): string {
   return ACTION_NAMES[type] ?? type;
 }
 
+// A hider's servers: "on server 2", "on servers 1, 4", or "disconnected".
+function serversText(hider: any): string {
+  const ids = connectedServerIds(hider);
+  return ids.length > 1 ? `on servers ${ids.join(', ')}` : serverText(ids.length === 1 ? ids[0] : null);
+}
+
 // "on server 2", or "disconnected" for a null server_id.
 export function serverText(serverId: number | null): string {
   return serverId === null ? 'disconnected' : `on server ${serverId}`;
@@ -33,14 +40,14 @@ export function matchSummary(view: any): string {
   return `${view.match_id}, ${view.phase}, tick ${view.tick}, revision ${view.revision}`;
 }
 
-// "Hider <id>, <status>, <AP> AP, <LOA> LOA, <server>"
+// "Hider <id>, <status>, <AP> AP, <LOA> LOA, <servers>" (HS-362).
 export function selfSummary(view: any): string {
-  return `Hider ${view.self.hider_id}, ${view.self.status}, ${view.self.action_points} AP, ${view.self.loa} LOA, ${serverText(view.self.server_id)}`;
+  return `Hider ${view.self.hider_id}, ${view.self.status}, ${view.self.action_points} AP, ${view.self.loa} LOA, ${serversText(view.self)}`;
 }
 
-// "Hider <id> (<account or open>), <status>, <server>"
+// "Hider <id> (<account or open>), <status>, <servers>"
 export function teammateSummary(mate: any): string {
-  return `Hider ${mate.hider_id} (${mate.account ?? "open"}), ${mate.status}, ${serverText(mate.server_id)}`;
+  return `Hider ${mate.hider_id} (${mate.account ?? "open"}), ${mate.status}, ${serversText(mate)}`;
 }
 
 // "Hider <id> (<account or open>), <status>", for one entry of a public view's hiders.

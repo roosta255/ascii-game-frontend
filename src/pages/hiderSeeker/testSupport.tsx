@@ -20,10 +20,10 @@ const off = { heat: false, errors: false, seeker_connected: false };
 export const HIDER_VIEW = {
   match_id: 'm1', audience: 'hider', view_version: 6, phase: 'ACTIVE', tick: 17, revision: 11, winner: null,
   hider_id: 0, hider_count: 3, server_count: 3,
-  self: { hider_id: 0, account: 'alice', status: 'ACTIVE', action_points: 6, server_id: 1, loa: 1, resources: [1, 0, 0, 0, 0, 0, 0, 0] },
+  self: { hider_id: 0, account: 'alice', status: 'ACTIVE', action_points: 6, server_id: 1, loa: 1, resources: [1, 0, 0, 0, 0, 0, 0, 0], connected_server_ids: [1] },
   team: [
-    { hider_id: 1, account: 'bob', status: 'ACTIVE', server_id: 0 },
-    { hider_id: 2, account: 'carol', status: 'CAPTURED', server_id: null },
+    { hider_id: 1, account: 'bob', status: 'ACTIVE', server_id: 0, connected_server_ids: [0] },
+    { hider_id: 2, account: 'carol', status: 'CAPTURED', server_id: null, connected_server_ids: [] },
   ],
   servers: [
     { server_id: 0, lights: { heat: true, errors: false, seeker_connected: false }, metrics: null, history: null },

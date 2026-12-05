@@ -1,6 +1,7 @@
 import { useHsMatch } from "../../hiderSeeker/HsMatchContext";
 import { Link } from "react-router-dom";
 import { HiderOnly } from "./HsLayout";
+import { connectedServerIds } from "../../hiderSeeker/rack";
 
 export function TeamPage() {
   const { view, publicView, mode } = useHsMatch();
@@ -31,8 +32,12 @@ export function TeamPage() {
               <td>{hider.account || "open"}</td>
               <td>{hider.status}</td>
               <td>
-                {hider.server_id !== null ? (
-                  <Link to={`/hs/m1/servers/${hider.server_id}`}>server {hider.server_id}</Link>
+                {connectedServerIds(hider).length > 0 ? (
+                  connectedServerIds(hider).map((serverId: number) => (
+                    <span key={serverId}>
+                      <Link to={`/hs/m1/servers/${serverId}`}>server {serverId}</Link>&nbsp;
+                    </span>
+                  ))
                 ) : (
                   "disconnected"
                 )}

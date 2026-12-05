@@ -28,7 +28,11 @@ describe('hiderStatusLine', () => {
   it('generates the correct status line for a disconnected hider', () => {
     const disconnectedView = {
       ...HIDER_VIEW,
-      self: { ...HIDER_VIEW.self, server_id: null },
+      self: { 
+        ...HIDER_VIEW.self, 
+        server_id: null,
+        connected_server_ids: [] // Add the new field
+      },
     };
 
     expect(hiderStatusLine(disconnectedView)).toBe('T17 ACTIVE │ AP 6/10 │ CONN 4 free · 1 in use │ LOA 1 │ OFF');
@@ -44,6 +48,25 @@ describe('hiderStatusLine', () => {
     };
 
     expect(hiderStatusLine(view)).toBe('T17 ACTIVE │ AP 6/10 │ CONN 4 free · 2 in use │ LOA 1 │ ON S1');
+  });
+
+  it('generates the correct status line for a hider with multiple connections', () => {
+    // Create a view where hider is connected to servers [1,4]
+    const multiConnectionView = {
+      ...HIDER_VIEW,
+      self: { 
+        ...HIDER_VIEW.self, 
+        server_id: 1, // legacy field (should be ignored)
+        connected_server_ids: [1, 4] 
+      },
+      team: HIDER_VIEW.team.map(t => ({
+        ...t,
+        server_id: null, // legacy field (should be ignored)
+        connected_server_ids: [] // Add the new field
+      }))
+    };
+
+    expect(hiderStatusLine(multiConnectionView)).toBe('T17 ACTIVE │ AP 6/10 │ CONN 4 free · 2 in use │ LOA 1 │ ON S1 S4');
   });
 });
 

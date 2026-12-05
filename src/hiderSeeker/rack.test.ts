@@ -87,7 +87,7 @@ describe('rack module', () => {
     expect(serverAccess(HIDER_VIEW, 0)).toBe("DISCONNECTED");
     
     // Player has no connection (null server_id)
-    const viewWithoutConnection = { ...HIDER_VIEW, self: { ...HIDER_VIEW.self, server_id: null } };
+    const viewWithoutConnection = { ...HIDER_VIEW, self: { ...HIDER_VIEW.self, server_id: null, connected_server_ids: [] } };
     expect(serverAccess(viewWithoutConnection, 0)).toBe("DISCONNECTED");
   });
 

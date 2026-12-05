@@ -1,7 +1,7 @@
 import { Link, useParams } from "react-router-dom";
 import { useHsMatch } from "../../hiderSeeker/HsMatchContext";
 import { HiderOnly } from "./HsLayout";
-import { occupancy, relocationTarget, goalsNeedingServer } from "../../hiderSeeker/rack";
+import { occupancy, goalsNeedingServer } from "../../hiderSeeker/rack";
 import { previewMove } from "../../hiderSeeker/turnPreview";
 import { moveBlockedReason } from "../../hiderSeeker/statusLine";
 
@@ -24,7 +24,7 @@ function RemoveServer() {
     <div>
       <h2>Remove server {n}?</h2>
       <p>Costs 1 LOA (the team has {view.self.loa}).</p>
-      {occupancy(view, n) !== "" && <p>Everyone on it is moved to server {relocationTarget(view, n)}.</p>}
+      {occupancy(view, n) !== "" && <p>Connections on it close and return to the team pool.</p>}
       {goals.length > 0 && <p>Goals {goals.join(", ")} are cancelled.</p>}
       <p>{previewMove(view, "REMOVE_SERVER").summary}</p>
       {blocked ? <p>{blocked}</p> : (
