@@ -34,7 +34,7 @@ describe('mobile-width pages', () => {
     for (const row of rows.slice(1)) {
       expect(within(row).getAllByRole('cell').length).toBe(1);
     }
-    expect(rows[1].textContent).toBe('Server 0HEAT ■ ERR · SEEK ·');
+    expect(rows[1].textContent).toBe('Server 0HEAT ■ ERR · SEEK ·Connect');
     expect(rows[2].textContent).toBe('Server 1HEAT · ERR ■ SEEK ■OpenDisconnect');
     expect(rows[3].textContent).toBe('Server 2: empty');
     expect(within(rows[1]).getByRole('link', { name: 'Server 0' }).getAttribute('href')).toBe('/hs/m1/servers/0');
@@ -42,11 +42,12 @@ describe('mobile-width pages', () => {
     expect(rows[1].textContent).not.toContain('+1');
   });
 
-  it('HSUI-272: Connect is shown only while the hider is disconnected', async () => {
+
+  it('HS-360: a connected hider can still Connect to the servers it is not on', async () => {
     stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/rack');
     await screen.findByText('Server 1');
-    expect(screen.queryAllByRole('button', { name: 'Connect' }).length).toBe(0);
+    expect(screen.queryAllByRole('button', { name: 'Connect' }).length).toBe(2);
     expect(screen.getAllByRole('button', { name: 'Open' }).length).toBe(1);
     expect(screen.getAllByRole('button', { name: 'Disconnect' }).length).toBe(1);
   });

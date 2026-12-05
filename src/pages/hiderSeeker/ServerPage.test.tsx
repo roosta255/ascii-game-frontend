@@ -24,8 +24,8 @@ describe('ServerPage', () => {
     // HSUI-240: nothing about the server alice is on, and no connection buttons
     expect(screen.queryByText(/connected to server/)).toBeNull();
     expect(screen.queryByRole('link', { name: 'Go to server 1' })).toBeNull();
-    // Only the Main menu button (milestone 27): no move buttons
-    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Main menu']);
+    // HS-360: a hider on another server can still connect to this one
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Connect (uses 1 of 4 team connections)', 'Main menu']);
     expect(screen.queryByRole('link', { name: 'Act on this server' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Remove server (1 LOA)' }).getAttribute('href')).toBe('/hs/m1/servers/0/remove');
   });
@@ -86,22 +86,13 @@ describe('ServerPage', () => {
     expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Main menu']);
   });
 
-  it('HS-361: Server page shows "you are here" and teammates based on connected_server_ids - server 3', async () => {
-    // Create a view with connected_server_ids [1, 3] 
-    const viewWithMultipleConnections = {
+  it('HS-361: the server page says "On it: You" on each server the hider is connected to', async () => {
+    const view = {
       ...HIDER_VIEW,
-      self: {
-        ...HIDER_VIEW.self,
-        connected_server_ids: [1, 3]
-      },
-      team: [
-        { hider_id: 1, account: 'bob', connected_server_ids: [3] }
-      ]
+      self: { ...HIDER_VIEW.self, connected_server_ids: [1, 3] },
+      team: [{ hider_id: 1, account: 'bob', status: 'ACTIVE', server_id: 3, connected_server_ids: [3] }]
     };
-    
-    stubFetch({ '/views/hider/latest': viewWithMultipleConnections, '/matches/m1': MATCH });
-    
-    // Test server 3 page - should show "On it: You" 
+    stubFetch({ '/views/hider/latest': view, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/servers/3');
     expect(await screen.findByRole('heading', { name: 'Server 3' })).toBeTruthy();
     expect(screen.getByText('On it: You')).toBeTruthy();
