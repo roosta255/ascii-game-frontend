@@ -1,10 +1,12 @@
 import { useHsMatch } from "../../hiderSeeker/HsMatchContext";
 import { HiderOnly } from "./HsLayout";
 import { requirementText, isReady } from "../../hiderSeeker/goals";
-import { Link } from "react-router-dom";
+import { rewardText } from "../../hiderSeeker/rewardText";
+import { apCost } from "../../hiderSeeker/actions";
+import { useState } from "react";
 
 export function GoalsPage() {
-  const { matchId, view, publicView } = useHsMatch();
+  const { matchId, view, publicView, client } = useHsMatch();
   
   if (!matchId) {
     return null;
@@ -36,6 +38,8 @@ export function GoalsPage() {
     );
   }
   
+  const canMove = view.phase === "ACTIVE";
+  
   return (
     <HiderOnly>
       <p>Team reward {view.team_reward} / {view.reward_target}</p>
@@ -44,6 +48,7 @@ export function GoalsPage() {
         <thead>
           <tr>
             <th>Requirements</th>
+            <th>Rewards</th>
             <th></th>
           </tr>
         </thead>
@@ -51,16 +56,27 @@ export function GoalsPage() {
           {openGoals.map((goal: any) => (
             <tr key={goal.goal_id}>
               <td>
-                <Link to={`/hs/${matchId}/goals/${goal.goal_id}`}>
-                  {goal.requirements.map((req: any, index: number) => (
-                    <span key={index}>
-                      {index > 0 && '; '}
-                      {requirementText(req)}
-                    </span>
-                  ))}
-                </Link>
+                {/* Requirement text without link */}
+                {goal.requirements.map((req: any, index: number) => (
+                  <span key={index}>
+                    {index > 0 && '; '}
+                    {requirementText(req)}
+                  </span>
+                ))}
               </td>
-              <td>{isReady(view, goal) && 'READY'}</td>
+              <td>{rewardText(goal)}</td>
+              <td>
+                <button 
+                  onClick={async () => {
+                    if (canMove && goal.ready && view.self.action_points >= apCost(view, "PAY_GOAL")) {
+                      await client.submitMove(matchId, view.self.account, view.revision, "PLAY", { type: "PAY_GOAL", goal_id: goal.goal_id });
+                    }
+                  }}
+                  disabled={!goal.ready || !canMove || view.self.action_points < apCost(view, "PAY_GOAL")}
+                >
+                  Complete
+                </button>
+              </td>
             </tr>
           ))}
         </tbody>

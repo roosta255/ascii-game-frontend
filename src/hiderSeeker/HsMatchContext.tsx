@@ -53,6 +53,31 @@ export function HsMatchProvider({ children }: { children: React.ReactNode }) {
   const [mode, setMode] = useState<string | null>(null);
   const [autoTick, setAutoTick] = useState(false);
 
+  // Load auto-tick setting from localStorage on mount
+  useEffect(() => {
+    if (matchId) {
+      const savedAutoTick = localStorage.getItem(`autoAdvance_${matchId}`);
+      if (savedAutoTick !== null) {
+        setAutoTick(savedAutoTick === 'true');
+      }
+    }
+  }, [matchId]);
+
+  // Update localStorage when autoTick changes
+  useEffect(() => {
+    if (matchId) {
+      localStorage.setItem(`autoAdvance_${matchId}`, autoTick.toString());
+    }
+  }, [autoTick, matchId]);
+
+  // Override setAutoTick to also save to localStorage
+  const setAutoTickWithStorage = (on: boolean) => {
+    setAutoTick(on);
+    if (matchId) {
+      localStorage.setItem(`autoAdvance_${matchId}`, on.toString());
+    }
+  };
+
   const refresh = async () => {
     if (!matchId || !account) {
       return;
@@ -184,7 +209,7 @@ export function HsMatchProvider({ children }: { children: React.ReactNode }) {
     act,
     client,
     autoTick,
-    setAutoTick
+    setAutoTick: setAutoTickWithStorage
   };
 
   return (

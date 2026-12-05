@@ -21,6 +21,8 @@ async function waitTicks(ms: number) {
 describe('auto-advance', () => {
   beforeEach(() => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
+    // Clear localStorage before each test
+    localStorage.clear();
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -114,5 +116,72 @@ describe('auto-advance', () => {
     renderAt('alice', '/hs/m1/pass');
     expect(await screen.findByText('No such page.')).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Pass time' })).toBeNull();
+  });
+
+  // FE-300 tests
+  it('FE-300: Auto-advance setting is saved in browser per match and persists across unmount/remount', async () => {
+    const fetchFn = stubFetch({ '/auto-tick': ADVANCED, '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
+    
+    // Turn ON auto-advance
+    renderAt('alice', '/hs/m1/player');
+    fireEvent.click(await screen.findByRole('button', { name: 'Auto-advance: OFF' }));
+    const onButton = screen.getByRole('button', { name: 'Auto-advance: ON' });
+    expect(onButton).toBeTruthy();
+    
+    // Unmount and remount for same match
+    const { unmount } = renderAt('alice', '/hs/m1/player');
+    await screen.findByRole('button', { name: 'Auto-advance: ON' });
+    const onButton2 = screen.getByRole('button', { name: 'Auto-advance: ON' });
+    expect(onButton2).toBeTruthy();
+    unmount();
+    
+    // Turn OFF auto-advance
+    renderAt('alice', '/hs/m1/player');
+    fireEvent.click(await screen.findByRole('button', { name: 'Auto-advance: ON' }));
+    const offButton = screen.getByRole('button', { name: 'Auto-advance: OFF' });
+    expect(offButton).toBeTruthy();
+    
+    // Unmount and remount for same match
+    const { unmount: unmount2 } = renderAt('alice', '/hs/m1/player');
+    await screen.findByRole('button', { name: 'Auto-advance: OFF' });
+    const offButton2 = screen.getByRole('button', { name: 'Auto-advance: OFF' });
+    expect(offButton2).toBeTruthy();
+    unmount2();
+    
+    // Load different match ID and assert it's OFF
+    renderAt('alice', '/hs/m2/player');
+    await screen.findByRole('button', { name: 'Auto-advance: OFF' });
+    const offButton3 = screen.getByRole('button', { name: 'Auto-advance: OFF' });
+    expect(offButton3).toBeTruthy();
+  });
+
+  it('FE-300: Auto-advance OFF is saved when turned off by error answer', async () => {
+    const fetchFn = vi.fn(async (url: string) => {
+      if (url.includes('/auto-tick')) {
+        return new Response(JSON.stringify({ error: 'MATCH_NOT_ACTIVE', message: 'The match is not active' }), { status: 409 });
+      }
+      const body = url.includes('/views/hider/latest') ? HIDER_VIEW : MATCH;
+      return new Response(JSON.stringify(body), { status: 200 });
+    });
+    vi.stubGlobal('fetch', fetchFn);
+    
+    // Turn ON auto-advance
+    renderAt('alice', '/hs/m1/player');
+    fireEvent.click(await screen.findByRole('button', { name: 'Auto-advance: OFF' }));
+    const onButton = screen.getByRole('button', { name: 'Auto-advance: ON' });
+    expect(onButton).toBeTruthy();
+    
+    // Trigger error to turn it off
+    await waitTicks(AUTO_TICK_MS);
+    expect(await screen.findByText('The match is not active')).toBeTruthy();
+    const offButton = screen.getByRole('button', { name: 'Auto-advance: OFF' });
+    expect(offButton).toBeTruthy();
+    
+    // Unmount and remount for same match - should still be OFF
+    const { unmount } = renderAt('alice', '/hs/m1/player');
+    await screen.findByRole('button', { name: 'Auto-advance: OFF' });
+    const offButton2 = screen.getByRole('button', { name: 'Auto-advance: OFF' });
+    expect(offButton2).toBeTruthy();
+    unmount();
   });
 });
