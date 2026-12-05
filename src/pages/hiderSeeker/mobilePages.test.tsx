@@ -115,7 +115,7 @@ describe('mobile-width pages', () => {
     await screen.findByText('Team reward 1 / 3');
     const rows = rackRows();
     expect(rows.map((row) => row.textContent)).toEqual([
-      'RequirementsRewards', 'S0 CPU >= 401Complete', 'S1 NETWORK >= 31Complete',
+      'RequirementsRewards', 'S0 CPU >= 401 reward pointComplete', 'S1 NETWORK >= 31 reward pointComplete',
     ]);
     expect(screen.queryByText('ID')).toBeNull();
     expect(screen.queryByText('Status')).toBeNull();
