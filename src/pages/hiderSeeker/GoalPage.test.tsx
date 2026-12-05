@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { screen } from '@testing-library/react';
 import { renderAt, stubFetch, MATCH, HIDER_VIEW, PUBLIC_VIEW } from './testSupport';
+import { rewardText } from '../../hiderSeeker/rewardText';
 
 describe('GoalPage', () => {
   it('as alice (hider) for goal 0', async () => {
@@ -24,6 +25,16 @@ describe('GoalPage', () => {
       }
     }
     expect(foundUnknownRow).toBe(true);
+  });
+
+  it('as alice (hider) for goal 1 - FE-303: lists the same rewards as the Goals table', async () => {
+    const goal = { ...HIDER_VIEW.goals[1], ready: true, reward_modifier: null,
+      resource_rewards: [{ resource: 'CASH', distribution: 'COMPLETER', amount: 20 }] };
+    const view = { ...HIDER_VIEW, goals: [HIDER_VIEW.goals[0], goal, HIDER_VIEW.goals[2]] };
+    stubFetch({ '/views/hider/latest': view, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/goals/1');
+    expect(await screen.findByText(`Rewards: ${rewardText(goal)}`)).toBeTruthy();
+    expect(rewardText(goal)).toBe('1 reward point; Cash 20 to the player who completes it');
   });
 
   it('as a spectator', async () => {

@@ -37,6 +37,30 @@ export function useHsMatch() {
   return context;
 }
 
+const autoTickKey = (matchId: string) => `hs.autoAdvance.${matchId}`;
+
+function readAutoTick(matchId: string | null): boolean {
+  if (!matchId) {
+    return false;
+  }
+  try {
+    return localStorage.getItem(autoTickKey(matchId)) === "true";
+  } catch {
+    return false;
+  }
+}
+
+function saveAutoTick(matchId: string | null, on: boolean) {
+  if (!matchId) {
+    return;
+  }
+  try {
+    localStorage.setItem(autoTickKey(matchId), on ? "true" : "false");
+  } catch {
+    // Storage may be unavailable (private mode); the setting then lasts until a refresh.
+  }
+}
+
 export function HsMatchProvider({ children }: { children: React.ReactNode }) {
   const params = useParams<{ matchId: string }>();
   const matchId = params.matchId || null;
@@ -51,7 +75,17 @@ export function HsMatchProvider({ children }: { children: React.ReactNode }) {
   const etag = useRef<string | null>(null);
   const publicEtag = useRef<string | null>(null);
   const [mode, setMode] = useState<string | null>(null);
-  const [autoTick, setAutoTick] = useState(false);
+  // FE-300: Auto-advance is remembered per match in the browser, so a page
+  // refresh keeps it. Every change, including the error answer turning it
+  // off, goes through setAutoTick and is saved.
+  const [autoTick, setAutoTickState] = useState(() => readAutoTick(matchId));
+  useEffect(() => {
+    setAutoTickState(readAutoTick(matchId));
+  }, [matchId]);
+  const setAutoTick = (on: boolean) => {
+    setAutoTickState(on);
+    saveAutoTick(matchId, on);
+  };
 
   const refresh = async () => {
     if (!matchId || !account) {

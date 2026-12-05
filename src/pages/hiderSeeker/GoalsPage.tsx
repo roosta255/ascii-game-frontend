@@ -1,10 +1,12 @@
 import { useHsMatch } from "../../hiderSeeker/HsMatchContext";
 import { HiderOnly } from "./HsLayout";
-import { requirementText, isReady } from "../../hiderSeeker/goals";
-import { Link } from "react-router-dom";
+import { requirementText } from "../../hiderSeeker/goals";
+import { rewardText } from "../../hiderSeeker/rewardText";
+import { apCost } from "../../hiderSeeker/actions";
+import { moveBlockedReason } from "../../hiderSeeker/statusLine";
 
 export function GoalsPage() {
-  const { matchId, view, publicView } = useHsMatch();
+  const { matchId, view, publicView, client, run } = useHsMatch();
   
   if (!matchId) {
     return null;
@@ -36,6 +38,10 @@ export function GoalsPage() {
     );
   }
   
+  // FE-301: Complete works only on a ready goal, while the viewer may move
+  // and can pay PAY_GOAL's AP.
+  const canPay = moveBlockedReason(view) === null && view.self.action_points >= apCost(view, "PAY_GOAL");
+  
   return (
     <HiderOnly>
       <p>Team reward {view.team_reward} / {view.reward_target}</p>
@@ -44,6 +50,7 @@ export function GoalsPage() {
         <thead>
           <tr>
             <th>Requirements</th>
+            <th>Rewards</th>
             <th></th>
           </tr>
         </thead>
@@ -51,16 +58,24 @@ export function GoalsPage() {
           {openGoals.map((goal: any) => (
             <tr key={goal.goal_id}>
               <td>
-                <Link to={`/hs/${matchId}/goals/${goal.goal_id}`}>
-                  {goal.requirements.map((req: any, index: number) => (
-                    <span key={index}>
-                      {index > 0 && '; '}
-                      {requirementText(req)}
-                    </span>
-                  ))}
-                </Link>
+                {/* Requirement text without link */}
+                {goal.requirements.map((req: any, index: number) => (
+                  <span key={index}>
+                    {index > 0 && '; '}
+                    {requirementText(req)}
+                  </span>
+                ))}
               </td>
-              <td>{isReady(view, goal) && 'READY'}</td>
+              <td>{rewardText(goal)}</td>
+              <td>
+                <button
+                  disabled={!goal.ready || !canPay}
+                  onClick={() => run(() => client.submitMove(matchId, view.self.account, view.revision, "PLAY",
+                    { type: "PAY_GOAL", goal_id: goal.goal_id }), "goals")}
+                >
+                  Complete
+                </button>
+              </td>
             </tr>
           ))}
         </tbody>

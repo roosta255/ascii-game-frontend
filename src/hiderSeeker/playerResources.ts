@@ -1,7 +1,7 @@
 import { connectionCounts } from "./statusLine";
 
 export function resourceRows(view: {
-  self: { action_points: number; loa: number; server_id: number | null; connected_server_ids: number[] };
+  self: { action_points: number; loa: number; server_id: number | null; connected_server_ids: number[]; resources_by_name?: Record<string, number> };
   team_connections: number;
   team_connections_total: number;
   rules: { ap_cap: number; ap_regen_per_tick: number };
@@ -25,7 +25,8 @@ export function resourceRows(view: {
   // Team reward
   const teamReward = `${view.team_reward} / ${view.reward_target}`;
   
-  return [
+  // Build the basic rows
+  let rows = [
     {
       name: "Action points",
       value: ap.toString(),
@@ -69,4 +70,16 @@ export function resourceRows(view: {
       spentBy: "goal completion"
     }
   ];
+  
+  // Add Cash row if it exists
+  if (view.self.resources_by_name && view.self.resources_by_name.CASH !== undefined) {
+    rows.push({
+      name: "Cash",
+      value: view.self.resources_by_name.CASH.toString(),
+      limit: "earned from goals and other sources",
+      spentBy: "spending on actions"
+    });
+  }
+  
+  return rows;
 }

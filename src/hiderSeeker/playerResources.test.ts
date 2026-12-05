@@ -21,4 +21,43 @@ describe('resourceRows', () => {
     // Check that connections lost is never negative (it should be 3 in this case)
     expect(parseInt(rows[4].value)).toBeGreaterThanOrEqual(0);
   });
+
+  it('includes Cash row when self.resources_by_name.CASH exists', () => {
+    const viewWithCash = {
+      ...HIDER_VIEW,
+      self: {
+        ...HIDER_VIEW.self,
+        resources_by_name: {
+          CASH: 150
+        }
+      }
+    };
+    
+    const rows = resourceRows(viewWithCash);
+    
+    // Should have 8 rows now (7 + Cash)
+    expect(rows).toHaveLength(8);
+    
+    // Check that the last row is Cash
+    expect(rows[7].name).toBe("Cash");
+    expect(rows[7].value).toBe("150");
+  });
+
+  it('does not include Cash row when self.resources_by_name.CASH does not exist', () => {
+    const viewWithoutCash = {
+      ...HIDER_VIEW,
+      self: {
+        ...HIDER_VIEW.self,
+        resources_by_name: {}
+      }
+    };
+    
+    const rows = resourceRows(viewWithoutCash);
+    
+    // Should still have 7 rows
+    expect(rows).toHaveLength(7);
+    
+    // Check that the last row is not Cash
+    expect(rows[6].name).toBe("Team reward");
+  });
 });

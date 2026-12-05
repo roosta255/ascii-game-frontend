@@ -2,6 +2,7 @@ import { useHsMatch } from "../../hiderSeeker/HsMatchContext";
 import { HiderOnly } from "./HsLayout";
 import { requirementText, requirementStatus } from "../../hiderSeeker/goals";
 import { useParams, Link } from "react-router-dom";
+import { rewardText } from "../../hiderSeeker/rewardText";
 
 export function GoalPage() {
   const { matchId, view, publicView } = useHsMatch();
@@ -36,7 +37,7 @@ export function GoalPage() {
     <HiderOnly>
       <p>Goal ID: {goal.goal_id}</p>
       <p>Status: {goal.status}</p>
-      <p>Reward: {goal.reward_amount}</p>
+      <p>Rewards: {rewardText(goal)}</p>
       {goal.reward_modifier && (
         <p>
           Completing it turns on the modifier{" "}
