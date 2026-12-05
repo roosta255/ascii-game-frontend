@@ -70,7 +70,7 @@ describe('viewText', () => {
         connected_server_ids: [1, 4]
       }
     };
-    expect(selfSummary(multiConnectionView)).toBe('Hider 0, ACTIVE, 6 AP, 1 LOA, S1 S4');
+    expect(selfSummary(multiConnectionView)).toBe('Hider 0, ACTIVE, 6 AP, 1 LOA, on servers 1, 4');
   });
 
   it('teammateSummary returns correct teammate summaries for multiple connections', () => {
@@ -81,7 +81,7 @@ describe('viewText', () => {
       server_id: null, // legacy field (should be ignored)
       connected_server_ids: [1, 4]
     };
-    expect(teammateSummary(multiConnectionTeammate)).toBe('Hider 1 (npc_1), ACTIVE, S1 S4');
+    expect(teammateSummary(multiConnectionTeammate)).toBe('Hider 1 (npc_1), ACTIVE, on servers 1, 4');
   });
 
   it('publicHiderSummary returns correct public hider summaries', () => {
