@@ -9,7 +9,8 @@ describe('RemoveServerPage', () => {
     expect(await screen.findByText('T17 ACTIVE │ AP 6/10 │ CONN 4 free · 2 in use │ LOA 1 │ ON S1')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Remove server 0?' })).toBeTruthy();
     expect(screen.getByText('Costs 1 LOA (the team has 1).')).toBeTruthy();
-    expect(screen.getByText('Everyone on it is moved to server 1.')).toBeTruthy();
+    // Updated text for new behavior - connections close and return to pool, no relocation
+    expect(screen.getByText('Connections on it close and return to the team pool.')).toBeTruthy();
     expect(screen.getByText('Goals 0 are cancelled.')).toBeTruthy();
     expect(screen.queryAllByRole('table').length).toBe(0);
     fireEvent.click(screen.getByRole('button', { name: 'Play' }));
@@ -54,7 +55,7 @@ describe('RemoveServerPage', () => {
     // Should contain the new text about connections closing
     expect(screen.getByText('Connections on it close and return to the team pool.')).toBeTruthy();
     
-    // Should NOT contain relocation text
+    // Should NOT contain relocation text (which was removed)
     expect(screen.queryByText('Everyone on it is moved to server')).toBeNull();
   });
 });
