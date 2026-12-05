@@ -120,4 +120,86 @@ describe('RackPage', () => {
     expect(screen.queryByRole('button', { name: 'Play' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Queue' })).toBeNull();
   });
+
+  it('HS-360: shows correct buttons for multiple connections', async () => {
+    // Create a view with connected_server_ids [0, 2] and three active servers (ids 0, 1, 2)
+    const viewWithMultipleConnections = {
+      ...HIDER_VIEW,
+      self: {
+        ...HIDER_VIEW.self,
+        connected_server_ids: [0, 2]
+      },
+      servers: [
+        { server_id: 0, lights: { heat: true, errors: false, seeker_connected: false }, metrics: null, history: [] },
+        { server_id: 1, lights: { heat: false, errors: true, seeker_connected: true }, metrics: null, history: [] },
+        { server_id: 2, lights: { heat: false, errors: false, seeker_connected: false }, metrics: null, history: [] }
+      ]
+    };
+    
+    stubFetch({ '/views/hider/latest': viewWithMultipleConnections, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/rack');
+    
+    // Wait for the table to be rendered
+    await screen.findByRole('table');
+    
+    const table = screen.getByRole('table');
+    const rows = within(table).getAllByRole('row');
+    
+    // Check that row 0 (server 0) shows Open and Disconnect buttons
+    const server0Row = rows[1]; // Index 1 because index 0 is header
+    expect(server0Row.textContent).toContain('Server 0');
+    const openButton0 = within(server0Row).getByRole('button', { name: 'Open' });
+    const disconnectButton0 = within(server0Row).getByRole('button', { name: 'Disconnect' });
+    expect(openButton0).toBeTruthy();
+    expect(disconnectButton0).toBeTruthy();
+    
+    // Check that row 1 (server 1) shows Connect button
+    const server1Row = rows[2];
+    expect(server1Row.textContent).toContain('Server 1');
+    const connectButton1 = within(server1Row).getByRole('button', { name: 'Connect' });
+    expect(connectButton1).toBeTruthy();
+    
+    // Check that row 2 (server 2) shows Open and Disconnect buttons
+    const server2Row = rows[3];
+    expect(server2Row.textContent).toContain('Server 2');
+    const openButton2 = within(server2Row).getByRole('button', { name: 'Open' });
+    const disconnectButton2 = within(server2Row).getByRole('button', { name: 'Disconnect' });
+    expect(openButton2).toBeTruthy();
+    expect(disconnectButton2).toBeTruthy();
+  });
+
+  it('HS-360: Disconnect sends correct server_id in request body', async () => {
+    // Create a view with connected_server_ids [0, 2] and three active servers (ids 0, 1, 2)
+    const viewWithMultipleConnections = {
+      ...HIDER_VIEW,
+      self: {
+        ...HIDER_VIEW.self,
+        connected_server_ids: [0, 2]
+      },
+      servers: [
+        { server_id: 0, lights: { heat: true, errors: false, seeker_connected: false }, metrics: null, history: [] },
+        { server_id: 1, lights: { heat: false, errors: true, seeker_connected: true }, metrics: null, history: [] },
+        { server_id: 2, lights: { heat: false, errors: false, seeker_connected: false }, metrics: null, history: [] }
+      ]
+    };
+    
+    const fetchFn = stubFetch({ '/views/hider/latest': viewWithMultipleConnections, '/intents': MOVE_RESULT, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/rack');
+    
+    // Wait for the table to be rendered
+    await screen.findByRole('table');
+    
+    const table = screen.getByRole('table');
+    const rows = within(table).getAllByRole('row');
+    
+    // Click Disconnect button on server 2 (row 3)
+    const disconnectButton = within(rows[3]).getByRole('button', { name: 'Disconnect' });
+    fireEvent.click(disconnectButton);
+    
+    // Check that the request body contains the correct server_id
+    const calls = fetchFn.mock.calls as unknown as [string, RequestInit | undefined][];
+    const post = calls.find(([, init]) => init?.method === 'POST')!;
+    const body = JSON.parse(String(post[1]!.body));
+    expect(body.intent).toEqual({ type: "DISCONNECT", server_id: 2 });
+  });
 });

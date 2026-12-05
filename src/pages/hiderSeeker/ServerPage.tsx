@@ -1,6 +1,6 @@
 import { useParams } from 'react-router-dom';
 import { useHsMatch } from '../../hiderSeeker/HsMatchContext';
-import { lightsLine, goalsNeedingServer, serverAccess } from '../../hiderSeeker/rack';
+import { lightsLine, goalsNeedingServer, serverAccess, connectedServerIds } from '../../hiderSeeker/rack';
 import { moveBlockedReason } from '../../hiderSeeker/statusLine';
 import { Link } from 'react-router-dom';
 import Sparkline from '../../hiderSeeker/Sparkline';
@@ -72,10 +72,11 @@ export function ServerPage() {
   // Hider-only content
   let onItLine = null;
   if (isHider && view) {
-    if (view.self.server_id === n) {
+    // Check if the hider is connected to this server
+    if (connectedServerIds(view.self).includes(n)) {
       onItLine = <p>On it: You</p>;
     } else {
-      const teammatesOnServer = view.team.filter((t: any) => t.server_id === n);
+      const teammatesOnServer = view.team.filter((t: any) => connectedServerIds(t).includes(n));
       if (teammatesOnServer.length > 0) {
         const teammateNames = teammatesOnServer.map((t: any) => `hider ${t.hider_id}`).join(', ');
         onItLine = <p>On it: {teammateNames}</p>;
