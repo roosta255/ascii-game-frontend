@@ -1,12 +1,12 @@
 import { useHsMatch } from "../../hiderSeeker/HsMatchContext";
 import { HiderOnly } from "./HsLayout";
-import { requirementText, isReady } from "../../hiderSeeker/goals";
+import { requirementText } from "../../hiderSeeker/goals";
 import { rewardText } from "../../hiderSeeker/rewardText";
 import { apCost } from "../../hiderSeeker/actions";
-import { useState } from "react";
+import { moveBlockedReason } from "../../hiderSeeker/statusLine";
 
 export function GoalsPage() {
-  const { matchId, view, publicView, client } = useHsMatch();
+  const { matchId, view, publicView, client, run } = useHsMatch();
   
   if (!matchId) {
     return null;
@@ -38,7 +38,9 @@ export function GoalsPage() {
     );
   }
   
-  const canMove = view.phase === "ACTIVE";
+  // FE-301: Complete works only on a ready goal, while the viewer may move
+  // and can pay PAY_GOAL's AP.
+  const canPay = moveBlockedReason(view) === null && view.self.action_points >= apCost(view, "PAY_GOAL");
   
   return (
     <HiderOnly>
@@ -66,13 +68,10 @@ export function GoalsPage() {
               </td>
               <td>{rewardText(goal)}</td>
               <td>
-                <button 
-                  onClick={async () => {
-                    if (canMove && goal.ready && view.self.action_points >= apCost(view, "PAY_GOAL")) {
-                      await client.submitMove(matchId, view.self.account, view.revision, "PLAY", { type: "PAY_GOAL", goal_id: goal.goal_id });
-                    }
-                  }}
-                  disabled={!goal.ready || !canMove || view.self.action_points < apCost(view, "PAY_GOAL")}
+                <button
+                  disabled={!goal.ready || !canPay}
+                  onClick={() => run(() => client.submitMove(matchId, view.self.account, view.revision, "PLAY",
+                    { type: "PAY_GOAL", goal_id: goal.goal_id }), "goals")}
                 >
                   Complete
                 </button>

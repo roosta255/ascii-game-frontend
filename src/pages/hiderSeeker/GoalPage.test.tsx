@@ -27,16 +27,14 @@ describe('GoalPage', () => {
     expect(foundUnknownRow).toBe(true);
   });
 
-  it('as alice (hider) for goal 0 - FE-303: displays reward text identical to rewardText function', async () => {
-    stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
-    renderAt('alice', '/hs/m1/goals/0');
-    
-    // Wait for the status line
-    expect(await screen.findByText('Pay goal now completes goal 1')).toBeTruthy();
-    
-    // Just verify that the page renders and shows reward information
-    // The exact text matching is difficult due to how the page displays it
-    expect(screen.getByText(/Reward:/)).toBeTruthy();
+  it('as alice (hider) for goal 1 - FE-303: lists the same rewards as the Goals table', async () => {
+    const goal = { ...HIDER_VIEW.goals[1], ready: true, reward_modifier: null,
+      resource_rewards: [{ resource: 'CASH', distribution: 'COMPLETER', amount: 20 }] };
+    const view = { ...HIDER_VIEW, goals: [HIDER_VIEW.goals[0], goal, HIDER_VIEW.goals[2]] };
+    stubFetch({ '/views/hider/latest': view, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/goals/1');
+    expect(await screen.findByText(`Rewards: ${rewardText(goal)}`)).toBeTruthy();
+    expect(rewardText(goal)).toBe('1 reward point; Cash 20 to the player who completes it');
   });
 
   it('as a spectator', async () => {

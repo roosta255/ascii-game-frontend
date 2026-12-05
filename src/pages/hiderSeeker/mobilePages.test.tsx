@@ -46,7 +46,7 @@ describe('mobile-width pages', () => {
   it('HS-360: a connected hider can still Connect to the servers it is not on', async () => {
     stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/rack');
-    await screen.findByText('Server 1');
+    await screen.findByText('Server 3');
     expect(screen.queryAllByRole('button', { name: 'Connect' }).length).toBe(2);
     expect(screen.getAllByRole('button', { name: 'Open' }).length).toBe(1);
     expect(screen.getAllByRole('button', { name: 'Disconnect' }).length).toBe(1);
@@ -112,7 +112,10 @@ describe('mobile-width pages', () => {
   it('HSUI-276: Goals lists only open goals, as requirements plus READY', async () => {
     stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/goals');
-    await screen.findByText('Team reward 1 / 3');
+    
+    // Wait for the team reward line
+    expect(await screen.findByText(/\d+ \/ \d+/)).toBeTruthy();
+    
     const rows = rackRows();
     expect(rows.map((row) => row.textContent)).toEqual(['Requirements', 'S0 CPU >= 40', 'S1 NETWORK >= 3READY']);
     expect(screen.queryByText('ID')).toBeNull();

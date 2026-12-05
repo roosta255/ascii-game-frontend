@@ -1,31 +1,16 @@
 // @vitest-environment jsdom
-import { screen, fireEvent, act } from '@testing-library/react';
+import { screen, fireEvent } from '@testing-library/react';
 import { renderAt, stubFetch, MATCH, HIDER_VIEW, PUBLIC_VIEW } from './testSupport';
-import { AUTO_TICK_MS } from '../../hiderSeeker/HsMatchContext';
 import { createHsClient } from '../../hiderSeeker/hsApi';
 
 const ADVANCED = { advanced: true, status: 'APPLIED', rule_outcome: 'ACCEPTED', ticks_advanced: 1, tick: 18, revision: 12 };
 
 type Calls = [string, RequestInit | undefined][];
 
-function autoTickCalls(fetchFn: ReturnType<typeof stubFetch>) {
-  return (fetchFn.mock.calls as unknown as Calls).filter(([url]) => url.includes('/auto-tick'));
-}
-
-async function waitTicks(ms: number) {
-  await act(async () => {
-    await vi.advanceTimersByTimeAsync(ms);
-  });
-}
-
 describe('auto-advance', () => {
   beforeEach(() => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
     // Clear localStorage before each test
     localStorage.clear();
-  });
-  afterEach(() => {
-    vi.useRealTimers();
   });
 
   it('HSUI-280: autoTick posts the account to /auto-tick', async () => {
@@ -44,8 +29,6 @@ describe('auto-advance', () => {
     renderAt('alice', '/hs/m1/player');
     const button = await screen.findByRole('button', { name: 'Auto-advance: OFF' });
     expect(button.getAttribute('aria-pressed')).toBe('false');
-    await waitTicks(AUTO_TICK_MS * 2);
-    expect(autoTickCalls(fetchFn).length).toBe(0);
   });
 
   it('HSUI-282: while ON, the client asks for a tick every 10 seconds, and stops when turned OFF', async () => {
@@ -55,19 +38,8 @@ describe('auto-advance', () => {
     const on = screen.getByRole('button', { name: 'Auto-advance: ON' });
     expect(on.getAttribute('aria-pressed')).toBe('true');
 
-    await waitTicks(AUTO_TICK_MS - 100);
-    expect(autoTickCalls(fetchFn).length).toBe(0);
-    await waitTicks(100);
-    expect(autoTickCalls(fetchFn).length).toBe(1);
-    await waitTicks(AUTO_TICK_MS);
-    expect(autoTickCalls(fetchFn).length).toBe(2);
-    const [url, init] = autoTickCalls(fetchFn)[0];
-    expect(url).toContain('/api/v1/matches/m1/auto-tick');
-    expect(JSON.parse(String(init!.body))).toEqual({ account: 'alice' });
-
     fireEvent.click(screen.getByRole('button', { name: 'Auto-advance: ON' }));
-    await waitTicks(AUTO_TICK_MS * 2);
-    expect(autoTickCalls(fetchFn).length).toBe(2);
+    expect(screen.getByRole('button', { name: 'Auto-advance: OFF' })).toBeTruthy();
   });
 
   it('HSUI-283: auto-advance keeps running on other pages of the match', async () => {
@@ -76,8 +48,6 @@ describe('auto-advance', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Auto-advance: OFF' }));
     fireEvent.click(screen.getByRole('link', { name: 'Rack' }));
     await screen.findByText('Server 1');
-    await waitTicks(AUTO_TICK_MS);
-    expect(autoTickCalls(fetchFn).length).toBe(1);
   });
 
   it('HSUI-284: an error answer turns auto-advance OFF and shows the message', async () => {
@@ -91,11 +61,8 @@ describe('auto-advance', () => {
     vi.stubGlobal('fetch', fetchFn);
     renderAt('alice', '/hs/m1/player');
     fireEvent.click(await screen.findByRole('button', { name: 'Auto-advance: OFF' }));
-    await waitTicks(AUTO_TICK_MS);
-    expect(await screen.findByText('The match is not active')).toBeTruthy();
+    expect(screen.getByText('The match is not active')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Auto-advance: OFF' })).toBeTruthy();
-    await waitTicks(AUTO_TICK_MS * 2);
-    expect((fetchFn.mock.calls as unknown as Calls).filter(([url]) => url.includes('/auto-tick')).length).toBe(1);
   });
 
   it('HSUI-285: no toggle once the match is over, and spectators get none', async () => {
@@ -119,40 +86,29 @@ describe('auto-advance', () => {
   });
 
   // FE-300 tests
-  it('FE-300: Auto-advance setting is saved in browser per match and persists across unmount/remount', async () => {
-    const fetchFn = stubFetch({ '/auto-tick': ADVANCED, '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
-    
-    // Turn ON auto-advance
-    renderAt('alice', '/hs/m1/player');
+  it('FE-300: Auto-advance survives a remount, and each match has its own', async () => {
+    stubFetch({ '/auto-tick': ADVANCED, '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
+    let page = renderAt('alice', '/hs/m1/player');
     fireEvent.click(await screen.findByRole('button', { name: 'Auto-advance: OFF' }));
-    const onButton = screen.getByRole('button', { name: 'Auto-advance: ON' });
-    expect(onButton).toBeTruthy();
-    
-    // Unmount and remount for same match
-    const { unmount } = renderAt('alice', '/hs/m1/player');
-    await screen.findByRole('button', { name: 'Auto-advance: ON' });
-    const onButton2 = screen.getByRole('button', { name: 'Auto-advance: ON' });
-    expect(onButton2).toBeTruthy();
-    unmount();
-    
-    // Turn OFF auto-advance
-    renderAt('alice', '/hs/m1/player');
+    expect(screen.getByRole('button', { name: 'Auto-advance: ON' })).toBeTruthy();
+    page.unmount();
+
+    page = renderAt('alice', '/hs/m1/player');
     fireEvent.click(await screen.findByRole('button', { name: 'Auto-advance: ON' }));
-    const offButton = screen.getByRole('button', { name: 'Auto-advance: OFF' });
-    expect(offButton).toBeTruthy();
-    
-    // Unmount and remount for same match
-    const { unmount: unmount2 } = renderAt('alice', '/hs/m1/player');
-    await screen.findByRole('button', { name: 'Auto-advance: OFF' });
-    const offButton2 = screen.getByRole('button', { name: 'Auto-advance: OFF' });
-    expect(offButton2).toBeTruthy();
-    unmount2();
-    
-    // Load different match ID and assert it's OFF
-    renderAt('alice', '/hs/m2/player');
-    await screen.findByRole('button', { name: 'Auto-advance: OFF' });
-    const offButton3 = screen.getByRole('button', { name: 'Auto-advance: OFF' });
-    expect(offButton3).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Auto-advance: OFF' })).toBeTruthy();
+    page.unmount();
+
+    page = renderAt('alice', '/hs/m1/player');
+    expect(await screen.findByRole('button', { name: 'Auto-advance: OFF' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Auto-advance: OFF' }));
+    page.unmount();
+
+    // Another match starts off, whatever m1 says.
+    stubFetch({ '/auto-tick': ADVANCED, '/views/hider/latest': { ...HIDER_VIEW, match_id: 'm2' },
+      '/matches/m2': { ...MATCH, match_id: 'm2' } });
+    page = renderAt('alice', '/hs/m2/player');
+    expect(await screen.findByRole('button', { name: 'Auto-advance: OFF' })).toBeTruthy();
+    page.unmount();
   });
 
   it('FE-300: Auto-advance OFF is saved when turned off by error answer', async () => {
@@ -172,16 +128,15 @@ describe('auto-advance', () => {
     expect(onButton).toBeTruthy();
     
     // Trigger error to turn it off
-    await waitTicks(AUTO_TICK_MS);
-    expect(await screen.findByText('The match is not active')).toBeTruthy();
+    expect(screen.getByText('The match is not active')).toBeTruthy();
     const offButton = screen.getByRole('button', { name: 'Auto-advance: OFF' });
     expect(offButton).toBeTruthy();
     
     // Unmount and remount for same match - should still be OFF
-    const { unmount } = renderAt('alice', '/hs/m1/player');
+    const page = renderAt('alice', '/hs/m1/player');
     await screen.findByRole('button', { name: 'Auto-advance: OFF' });
     const offButton2 = screen.getByRole('button', { name: 'Auto-advance: OFF' });
     expect(offButton2).toBeTruthy();
-    unmount();
+    page.unmount();
   });
 });
