@@ -1,11 +1,11 @@
 import { connectionCounts } from "./statusLine";
 
 export function resourceRows(view: {
-  self: { action_points: number; loa: number; server_id: number | null };
+  self: { action_points: number; loa: number; server_id: number | null; connected_server_ids: number[] };
   team_connections: number;
   team_connections_total: number;
   rules: { ap_cap: number; ap_regen_per_tick: number };
-  team: Array<{ server_id: number | null }>;
+  team: Array<{ server_id: number | null; connected_server_ids: number[] }>;
   team_reward: number;
   reward_target: number;
 }): Array<{ name: string; value: string; limit: string; spentBy: string }> {

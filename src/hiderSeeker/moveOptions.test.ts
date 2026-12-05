@@ -4,8 +4,24 @@ import { buildMoveOptions, goalText } from './moveOptions';
 // A hider view with hider 0 on `serverId` (null: disconnected) and servers 0 and 1 active.
 function viewOn(serverId: number | null) {
   return {
-    self: { hider_id: 0, server_id: serverId },
+    self: { 
+      hider_id: 0, 
+      server_id: serverId,
+      connected_server_ids: serverId !== null ? [serverId] : []
+    },
     servers: [{ server_id: 0 }, { server_id: 1 }],
+  };
+}
+
+// A hider view with multiple connections
+function viewWithMultipleConnections(connectedServers: number[]) {
+  return {
+    self: { 
+      hider_id: 0, 
+      server_id: null, // legacy field (should be ignored)
+      connected_server_ids: connectedServers
+    },
+    servers: [{ server_id: 0 }, { server_id: 1 }, { server_id: 3 }, { server_id: 4 }],
   };
 }
 
@@ -27,12 +43,12 @@ describe('moveOptions', () => {
       const intents = result.map(option => option.intent);
       
       expect(intents).toEqual([
-        { type: 'DISCONNECT' },
-        { type: 'CONFIGURE_SERVER' },
-        { type: 'SUPPRESS_ERROR' },
-        { type: 'BOOST_CPU' },
-        { type: 'ROTATE_ROUTE' },
-        { type: 'PAY_GOAL' },
+        { type: 'DISCONNECT', server_id: 1 },
+        { type: 'CONFIGURE_SERVER', server_id: 1 },
+        { type: 'SUPPRESS_ERROR', server_id: 1 },
+        { type: 'BOOST_CPU', server_id: 1 },
+        { type: 'ROTATE_ROUTE', server_id: 1 },
+        { type: 'PAY_GOAL', server_id: 1 },
         { type: 'ADD_SERVER' },
         { type: 'REMOVE_SERVER', server_id: 0 },
         { type: 'REMOVE_SERVER', server_id: 1 }
@@ -40,6 +56,33 @@ describe('moveOptions', () => {
       
       expect(result[0].label).toBe('Disconnect from server 1');
       expect(result[3].label).toBe('Boost CPU on server 1');
+    });
+
+    it('HSUI-021 (connected with multiple connections): returns correct options when connected to multiple servers', () => {
+      // Create a view where hider is connected to servers [1,4] and active servers are 0,1,3,4
+      const result = buildMoveOptions(viewWithMultipleConnections([1, 4]));
+      
+      // Should have disconnect options for each connected server (in order they appear in connected_server_ids)
+      expect(result[0].label).toBe('Disconnect from server 1');
+      expect(result[0].intent).toEqual({ type: 'DISCONNECT', server_id: 1 });
+      
+      expect(result[1].label).toBe('Disconnect from server 4');
+      expect(result[1].intent).toEqual({ type: 'DISCONNECT', server_id: 4 });
+      
+      // Should have action options for each connected server
+      const actionsForServer1 = result.slice(2, 7); // 5 actions for server 1
+      expect(actionsForServer1[0].label).toBe('Configure server on server 1');
+      expect(actionsForServer1[0].intent).toEqual({ type: 'CONFIGURE_SERVER', server_id: 1 });
+      
+      const actionsForServer4 = result.slice(7, 12); // 5 actions for server 4
+      expect(actionsForServer4[0].label).toBe('Configure server on server 4');
+      expect(actionsForServer4[0].intent).toEqual({ type: 'CONFIGURE_SERVER', server_id: 4 });
+      
+      // Should have connect options for servers not connected to (0, 3)
+      const connectOptions = result.filter(option => option.intent.type === 'CONNECT');
+      expect(connectOptions.length).toBe(2);
+      expect(connectOptions[0].intent.server_id).toBe(0);
+      expect(connectOptions[1].intent.server_id).toBe(3);
     });
   });
 

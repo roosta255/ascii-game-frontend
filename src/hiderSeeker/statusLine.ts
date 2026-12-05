@@ -1,11 +1,12 @@
 export function connectionCounts(view: {
   team_connections: number;
   team_connections_total: number;
-  self: { server_id: number | null };
-  team: Array<{ server_id: number | null }>;
+  self: { server_id: number | null; connected_server_ids: number[] };
+  team: Array<{ server_id: number | null; connected_server_ids: number[] }>;
 }): { available: number; inUse: number; lost: number; total: number } {
   const available = view.team_connections;
-  const inUse = [view.self, ...view.team].filter((hider) => hider.server_id !== null).length;
+  // Count connections in use as the sum of connected_server_ids.length for all hiders
+  const inUse = [view.self, ...view.team].reduce((sum, hider) => sum + (hider.connected_server_ids ? hider.connected_server_ids.length : 0), 0);
   const total = view.team_connections_total;
   const lost = Math.max(0, total - available - inUse);
   
@@ -15,11 +16,11 @@ export function connectionCounts(view: {
 export function hiderStatusLine(view: {
   phase: string;
   tick: number;
-  self: { server_id: number | null; action_points: number; status: string; loa: number };
+  self: { server_id: number | null; connected_server_ids: number[]; action_points: number; status: string; loa: number };
   rules: { ap_cap: number };
   team_connections: number;
   team_connections_total: number;
-  team: Array<{ server_id: number | null }>;
+  team: Array<{ server_id: number | null; connected_server_ids: number[] }>;
 }): string {
   const ap = view.self.action_points;
   const cap = view.rules.ap_cap;
@@ -30,8 +31,9 @@ export function hiderStatusLine(view: {
   const inUse = counts.inUse;
   
   let status = 'OFF';
-  if (view.self.server_id !== null) {
-    status = `ON S${view.self.server_id}`;
+  const connectedServerIds = view.self.connected_server_ids || [];
+  if (connectedServerIds.length > 0) {
+    status = `ON ${connectedServerIds.map(id => `S${id}`).join(' ')}`;
   }
   
   return `T${view.tick} ${view.phase} │ AP ${ap}/${cap} │ CONN ${available} free · ${inUse} in use │ LOA ${loa} │ ${status}`;

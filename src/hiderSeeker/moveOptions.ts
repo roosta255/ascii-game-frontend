@@ -3,6 +3,7 @@
 // backend decides whether it is legal.
 
 import { actionName } from "./viewText";
+import { connectedServerIds } from "./rack";
 
 export interface MoveOption {
   label: string;
@@ -17,7 +18,10 @@ export const SERVER_ACTIONS = ["CONFIGURE_SERVER", "SUPPRESS_ERROR", "BOOST_CPU"
 export function buildMoveOptions(view: any): MoveOption[] {
   const options: MoveOption[] = [];
   
-  if (view.self.server_id === null) {
+  // Get the hider's connected servers
+  const connectedServers = connectedServerIds(view.self);
+  
+  if (connectedServers.length === 0) {
     // When disconnected: connect options for each server
     for (const server of view.servers) {
       options.push({
@@ -26,19 +30,20 @@ export function buildMoveOptions(view: any): MoveOption[] {
       });
     }
   } else {
-    // When connected: disconnect option first
-    const s = view.self.server_id;
-    options.push({
-      label: `Disconnect from server ${s}`,
-      intent: { type: "DISCONNECT" }
-    });
-    
-    // Then server actions in SERVER_ACTIONS order
-    for (const type of SERVER_ACTIONS) {
+    // When connected: disconnect option for each connected server
+    for (const serverId of connectedServers) {
       options.push({
-        label: `${actionName(type)} on server ${s}`,
-        intent: { type }
+        label: `Disconnect from server ${serverId}`,
+        intent: { type: "DISCONNECT", server_id: serverId }
       });
+      
+      // Then server actions in SERVER_ACTIONS order for this server
+      for (const type of SERVER_ACTIONS) {
+        options.push({
+          label: `${actionName(type)} on server ${serverId}`,
+          intent: { type, server_id: serverId }
+        });
+      }
     }
   }
   

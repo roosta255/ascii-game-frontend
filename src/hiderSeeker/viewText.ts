@@ -35,11 +35,19 @@ export function matchSummary(view: any): string {
 
 // "Hider <id>, <status>, <AP> AP, <LOA> LOA, <server>"
 export function selfSummary(view: any): string {
+  const connectedServerIds = view.self.connected_server_ids || [];
+  if (connectedServerIds.length > 0) {
+    return `Hider ${view.self.hider_id}, ${view.self.status}, ${view.self.action_points} AP, ${view.self.loa} LOA, ${connectedServerIds.map((id: number) => `S${id}`).join(' ')}`;
+  }
   return `Hider ${view.self.hider_id}, ${view.self.status}, ${view.self.action_points} AP, ${view.self.loa} LOA, ${serverText(view.self.server_id)}`;
 }
 
 // "Hider <id> (<account or open>), <status>, <server>"
 export function teammateSummary(mate: any): string {
+  const connectedServerIds = mate.connected_server_ids || [];
+  if (connectedServerIds.length > 0) {
+    return `Hider ${mate.hider_id} (${mate.account ?? "open"}), ${mate.status}, ${connectedServerIds.map((id: number) => `S${id}`).join(' ')}`;
+  }
   return `Hider ${mate.hider_id} (${mate.account ?? "open"}), ${mate.status}, ${serverText(mate.server_id)}`;
 }
 
