@@ -87,7 +87,7 @@ describe('mobile-width pages', () => {
     renderAt('alice', '/hs/m1/rack');
     fireEvent.click(await screen.findByRole('button', { name: 'Disconnect' }));
     expect(await screen.findByText('APPLIED: 0 ticks advanced, now tick 17.')).toBeTruthy();
-    expect(postedIntent(fetchFn)).toEqual({ type: 'DISCONNECT' });
+    expect(postedIntent(fetchFn)).toEqual({ type: 'DISCONNECT', server_id: 1 });
   });
 
   it('HSUI-275: a hider who cannot move gets no Connect or Disconnect, but can still Open', async () => {

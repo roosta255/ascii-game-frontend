@@ -33,12 +33,27 @@ export function lightsLine(lights: { heat: boolean, errors: boolean, seeker_conn
   return `HEAT ${glyphs.heat} ERR ${glyphs.errors} SEEK ${glyphs.seeker}`;
 }
 
+export function connectedServerIds(hider: any): number[] {
+  if (Array.isArray(hider.connected_server_ids)) {
+    return hider.connected_server_ids;
+  }
+  
+  // Fallback to legacy server_id field
+  if (hider.server_id !== null && hider.server_id !== undefined) {
+    return [hider.server_id];
+  }
+  
+  return [];
+}
+
 export function occupancy(view: any, serverId: number) {
-  if (view.self.server_id === serverId) {
+  // Check if the hider is connected to this server
+  if (connectedServerIds(view.self).includes(serverId)) {
     return "YOU";
   }
   
-  const teammates = view.team.filter((t: any) => t.server_id === serverId);
+  // Count teammates connected to this server
+  const teammates = view.team.filter((t: any) => connectedServerIds(t).includes(serverId));
   if (teammates.length > 0) {
     return `+${teammates.length}`;
   }
@@ -63,13 +78,11 @@ export function relocationTarget(view: any, serverId: number) {
 }
 
 export function serverAccess(view: any, serverId: number) {
-  if (view.self.server_id === serverId) {
+  // Check if the hider is connected to this server
+  if (connectedServerIds(view.self).includes(serverId)) {
     return "HERE";
   }
   
-  if (view.self.server_id !== null && view.self.server_id !== serverId) {
-    return "ELSEWHERE";
-  }
-  
+  // If not connected, it's disconnected (no ELSEWHERE case)
   return "DISCONNECTED";
 }

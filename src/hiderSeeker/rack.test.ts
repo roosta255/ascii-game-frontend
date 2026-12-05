@@ -10,7 +10,8 @@ import {
   occupancy,
   goalsNeedingServer,
   relocationTarget,
-  serverAccess
+  serverAccess,
+  connectedServerIds
 } from './rack';
 import { HIDER_VIEW, PUBLIC_VIEW } from '../pages/hiderSeeker/testSupport';
 
@@ -83,10 +84,84 @@ describe('rack module', () => {
     expect(serverAccess(HIDER_VIEW, 1)).toBe("HERE");
     
     // Player is not on server 0 but connected to server 1
-    expect(serverAccess(HIDER_VIEW, 0)).toBe("ELSEWHERE");
+    expect(serverAccess(HIDER_VIEW, 0)).toBe("DISCONNECTED");
     
     // Player has no connection (null server_id)
     const viewWithoutConnection = { ...HIDER_VIEW, self: { ...HIDER_VIEW.self, server_id: null } };
     expect(serverAccess(viewWithoutConnection, 0)).toBe("DISCONNECTED");
+  });
+
+  it('connectedServerIds returns correct values', () => {
+    // With connected_server_ids array
+    const viewWithConnected = { 
+      ...HIDER_VIEW, 
+      self: { 
+        ...HIDER_VIEW.self, 
+        connected_server_ids: [0, 2] 
+      } 
+    };
+    expect(connectedServerIds(viewWithConnected.self)).toEqual([0, 2]);
+    
+    // With legacy server_id field
+    const viewWithLegacy = { 
+      ...HIDER_VIEW, 
+      self: { 
+        ...HIDER_VIEW.self, 
+        connected_server_ids: null,
+        server_id: 1
+      } 
+    };
+    expect(connectedServerIds(viewWithLegacy.self)).toEqual([1]);
+    
+    // With no connection
+    const viewWithoutConnection = { 
+      ...HIDER_VIEW, 
+      self: { 
+        ...HIDER_VIEW.self, 
+        connected_server_ids: null,
+        server_id: null
+      } 
+    };
+    expect(connectedServerIds(viewWithoutConnection.self)).toEqual([]);
+  });
+
+  it('occupancy works with connected_server_ids', () => {
+    // With connected_server_ids array [0, 2]
+    const viewWithConnected = { 
+      ...HIDER_VIEW, 
+      self: { 
+        ...HIDER_VIEW.self, 
+        connected_server_ids: [0, 2] 
+      } 
+    };
+    
+    // Server 0 - player is connected to it
+    expect(occupancy(viewWithConnected, 0)).toBe("YOU");
+    
+    // Server 1 - no teammates connected to it
+    expect(occupancy(viewWithConnected, 1)).toBe("");
+    
+    // Server 2 - player is connected to it
+    expect(occupancy(viewWithConnected, 2)).toBe("YOU");
+  });
+
+  it('serverAccess works with connected_server_ids', () => {
+    // With connected_server_ids array [0, 2]
+    const viewWithConnected = { 
+      ...HIDER_VIEW, 
+      self: { 
+        ...HIDER_VIEW.self, 
+        connected_server_ids: [0, 2] 
+      } 
+    };
+    
+    // Server 0 - player is connected to it
+    expect(serverAccess(viewWithConnected, 0)).toBe("HERE");
+    
+    // Server 1 - player is not connected to it
+    expect(serverAccess(viewWithConnected, 1)).toBe("DISCONNECTED");
+    
+    // Server 2 - player is connected to it
+    expect(serverAccess(viewWithConnected, 2)).toBe("HERE");
   });
 });

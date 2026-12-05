@@ -1,6 +1,6 @@
 import { useHsMatch } from "../../hiderSeeker/HsMatchContext";
 import { Link, useNavigate } from "react-router-dom";
-import { rackSlots, serverAccess } from "../../hiderSeeker/rack";
+import { rackSlots, serverAccess, connectedServerIds } from "../../hiderSeeker/rack";
 import { moveBlockedReason } from "../../hiderSeeker/statusLine";
 import { previewMove } from "../../hiderSeeker/turnPreview";
 
@@ -63,7 +63,7 @@ export function RackPage() {
                 </button>
               )}
               {canMove && access === "HERE" && (
-                <button onClick={() => run(() => client.submitMove(currentView.match_id, currentView.self.account, currentView.revision, "PLAY", { type: "DISCONNECT" }), "rack")}>
+                <button onClick={() => run(() => client.submitMove(currentView.match_id, currentView.self.account, currentView.revision, "PLAY", { type: "DISCONNECT", server_id: id }), "rack")}>
                   Disconnect
                 </button>
               )}

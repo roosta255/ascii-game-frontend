@@ -1,6 +1,6 @@
 import { useHsMatch } from "../../hiderSeeker/HsMatchContext";
 import { HiderOnly } from "./HsLayout";
-import { serverAccess } from "../../hiderSeeker/rack";
+import { serverAccess, connectedServerIds } from "../../hiderSeeker/rack";
 import { apCost, effectText, SERVER_ACTION_ROWS } from "../../hiderSeeker/actions";
 import { previewMove } from "../../hiderSeeker/turnPreview";
 import { moveBlockedReason } from "../../hiderSeeker/statusLine";
@@ -20,6 +20,7 @@ function ServerActionsPageInner() {
   // Check if the hider is connected to this server
   const access = serverAccess(view, n);
   
+  // If not connected, show message and exit early
   if (access !== "HERE") {
     return (
       <>
@@ -59,7 +60,7 @@ function ServerActionsPageInner() {
                   <p>{blockedReason}</p>
                 ) : (
                   <button 
-                    onClick={() => run(() => client.submitMove(matchId, account, view.revision, "PLAY", { type }), `servers/${n}/actions`)}
+                    onClick={() => run(() => client.submitMove(matchId, account, view.revision, "PLAY", { type, server_id: n }), `servers/${n}/actions`)}
                   >
                     Play
                   </button>
