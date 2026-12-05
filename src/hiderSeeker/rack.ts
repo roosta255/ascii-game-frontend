@@ -78,11 +78,11 @@ export function relocationTarget(view: any, serverId: number) {
 }
 
 export function serverAccess(view: any, serverId: number) {
-  // Check if the hider is connected to this server
+  // Check if the hider is connected to this server using new logic
   if (connectedServerIds(view.self).includes(serverId)) {
     return "HERE";
   }
   
-  // If not connected, it's disconnected (no ELSEWHERE case)
+  // If not connected, it's disconnected
   return "DISCONNECTED";
 }
