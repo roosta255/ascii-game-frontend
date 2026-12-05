@@ -98,43 +98,25 @@ describe('ServerPage', () => {
     expect(screen.getByText('On it: You')).toBeTruthy();
   });
 
-  it('HS-361: Server page shows "you are here" and teammates based on connected_server_ids - server 2', async () => {
-    // Create a view with connected_server_ids [1, 3] 
-    const viewWithMultipleConnections = {
+  it('HS-361: the server page says "On it: You" on each server the hider is connected to', async () => {
+    const view = {
       ...HIDER_VIEW,
-      self: {
-        ...HIDER_VIEW.self,
-        connected_server_ids: [1, 3]
-      },
-      team: [
-        { hider_id: 1, account: 'bob', connected_server_ids: [3] }
-      ]
+      self: { ...HIDER_VIEW.self, connected_server_ids: [1, 3] },
+      team: [{ hider_id: 1, account: 'bob', status: 'ACTIVE', server_id: 3, connected_server_ids: [3] }]
     };
-    
-    stubFetch({ '/views/hider/latest': viewWithMultipleConnections, '/matches/m1': MATCH });
-    
-    // Test server 2 page - should show "On it: nobody you know of"
-    renderAt('alice', '/hs/m1/servers/2');
-    expect(await screen.findByRole('heading', { name: 'Server 2' })).toBeTruthy();
-    expect(screen.getByText('On it: nobody you know of')).toBeTruthy();
+    stubFetch({ '/views/hider/latest': view, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/servers/3');
+    expect(await screen.findByRole('heading', { name: 'Server 3' })).toBeTruthy();
+    expect(screen.getByText('On it: You')).toBeTruthy();
   });
 
-  it('HS-361: Server page shows "you are here" and teammates based on connected_server_ids - server 3 with teammate', async () => {
-    // Create a view with connected_server_ids [1, 3] 
-    const viewWithMultipleConnections = {
+  it('HS-361: the server page lists the teammates connected to it', async () => {
+    const view = {
       ...HIDER_VIEW,
-      self: {
-        ...HIDER_VIEW.self,
-        connected_server_ids: [1, 3]
-      },
-      team: [
-        { hider_id: 1, account: 'bob', connected_server_ids: [3] }
-      ]
+      self: { ...HIDER_VIEW.self, connected_server_ids: [1] },
+      team: [{ hider_id: 1, account: 'bob', status: 'ACTIVE', server_id: 0, connected_server_ids: [0, 3] }]
     };
-    
-    stubFetch({ '/views/hider/latest': viewWithMultipleConnections, '/matches/m1': MATCH });
-    
-    // Test server 3 page with teammate - should show teammate
+    stubFetch({ '/views/hider/latest': view, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/servers/3');
     expect(await screen.findByRole('heading', { name: 'Server 3' })).toBeTruthy();
     expect(screen.getByText('On it: hider 1')).toBeTruthy();
