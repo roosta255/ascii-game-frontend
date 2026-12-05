@@ -49,6 +49,7 @@ describe('moveOptions', () => {
         { type: 'BOOST_CPU', server_id: 1 },
         { type: 'ROTATE_ROUTE', server_id: 1 },
         { type: 'PAY_GOAL', server_id: 1 },
+        { type: 'CONNECT', server_id: 0 },
         { type: 'ADD_SERVER' },
         { type: 'REMOVE_SERVER', server_id: 0 },
         { type: 'REMOVE_SERVER', server_id: 1 }
@@ -66,13 +67,8 @@ describe('moveOptions', () => {
       expect(result[0].label).toBe('Disconnect from server 1');
       expect(result[0].intent).toEqual({ type: 'DISCONNECT', server_id: 1 });
       
-      // After disconnect for server 1, we should have actions for server 1
-      expect(result[1].label).toBe('Configure server on server 1');
-      expect(result[1].intent).toEqual({ type: 'CONFIGURE_SERVER', server_id: 1 });
-      
-      // Then disconnect for server 4 (after all actions for server 1)
-      expect(result[6].label).toBe('Disconnect from server 4');
-      expect(result[6].intent).toEqual({ type: 'DISCONNECT', server_id: 4 });
+      expect(result[1].label).toBe('Disconnect from server 4');
+      expect(result[1].intent).toEqual({ type: 'DISCONNECT', server_id: 4 });
       
       // Should have action options for each connected server
       const actionsForServer1 = result.slice(2, 7); // 5 actions for server 1

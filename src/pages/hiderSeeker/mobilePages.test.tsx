@@ -53,7 +53,7 @@ describe('mobile-width pages', () => {
   });
 
   it('HSUI-272: Connect connects a disconnected hider to that server', async () => {
-    const off = { ...HIDER_VIEW, self: { ...HIDER_VIEW.self, server_id: null } };
+    const off = { ...HIDER_VIEW, self: { ...HIDER_VIEW.self, server_id: null, connected_server_ids: [] } };
     const fetchFn = stubFetch({ '/views/hider/latest': off, '/intents': MOVE_RESULT, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/rack');
     await screen.findByText('Server 3');
@@ -67,7 +67,7 @@ describe('mobile-width pages', () => {
   });
 
   it('HSUI-272: Connect is disabled with no free team connections', async () => {
-    const off = { ...HIDER_VIEW, team_connections: 0, self: { ...HIDER_VIEW.self, server_id: null } };
+    const off = { ...HIDER_VIEW, team_connections: 0, self: { ...HIDER_VIEW.self, server_id: null, connected_server_ids: [] } };
     stubFetch({ '/views/hider/latest': off, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/rack');
     await screen.findByText('Server 3');

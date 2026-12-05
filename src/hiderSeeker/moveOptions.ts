@@ -21,29 +21,28 @@ export function buildMoveOptions(view: any): MoveOption[] {
   // Get the hider's connected servers
   const connectedServers = connectedServerIds(view.self);
   
-  if (connectedServers.length === 0) {
-    // When disconnected: connect options for each server
-    for (const server of view.servers) {
+  // A Disconnect for each server the hider is on, then each of those
+  // servers' actions, then a Connect for every other active server (HS-362).
+  for (const serverId of connectedServers) {
+    options.push({
+      label: `Disconnect from server ${serverId}`,
+      intent: { type: "DISCONNECT", server_id: serverId }
+    });
+  }
+  for (const serverId of connectedServers) {
+    for (const type of SERVER_ACTIONS) {
+      options.push({
+        label: `${actionName(type)} on server ${serverId}`,
+        intent: { type, server_id: serverId }
+      });
+    }
+  }
+  for (const server of view.servers) {
+    if (!connectedServers.includes(server.server_id)) {
       options.push({
         label: `Connect to server ${server.server_id}`,
         intent: { type: "CONNECT", server_id: server.server_id }
       });
-    }
-  } else {
-    // When connected: disconnect option for each connected server
-    for (const serverId of connectedServers) {
-      options.push({
-        label: `Disconnect from server ${serverId}`,
-        intent: { type: "DISCONNECT", server_id: serverId }
-      });
-      
-      // Then server actions in SERVER_ACTIONS order for this server
-      for (const type of SERVER_ACTIONS) {
-        options.push({
-          label: `${actionName(type)} on server ${serverId}`,
-          intent: { type, server_id: serverId }
-        });
-      }
     }
   }
   

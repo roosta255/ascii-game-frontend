@@ -39,7 +39,7 @@ describe('ServerPage', () => {
   });
 
   it('HSUI-242: after a move, Back returns to the server page', async () => {
-    const notConnected = { ...HIDER_VIEW, self: { ...HIDER_VIEW.self, server_id: null } };
+    const notConnected = { ...HIDER_VIEW, self: { ...HIDER_VIEW.self, server_id: null, connected_server_ids: [] } };
     stubFetch({ '/intents': { status: 'APPLIED' }, '/views/hider/latest': notConnected, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/servers/0');
     fireEvent.click(await screen.findByRole('button', { name: 'Connect (uses 1 of 4 team connections)' }));
@@ -48,7 +48,7 @@ describe('ServerPage', () => {
   });
 
   it('HSUI-182: Connect when not connected', async () => {
-    const notConnected = { ...HIDER_VIEW, self: { ...HIDER_VIEW.self, server_id: null } };
+    const notConnected = { ...HIDER_VIEW, self: { ...HIDER_VIEW.self, server_id: null, connected_server_ids: [] } };
     const fetchFn = stubFetch({ '/views/hider/latest': notConnected, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/servers/0');
     expect(await screen.findByRole('heading', { name: 'Server 0' })).toBeTruthy();
