@@ -46,7 +46,7 @@ describe('mobile-width pages', () => {
   it('HS-360: a connected hider can still Connect to the servers it is not on', async () => {
     stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/rack');
-    await screen.findByText('Server 3');
+    await screen.findByText('Server 1');
     expect(screen.queryAllByRole('button', { name: 'Connect' }).length).toBe(2);
     expect(screen.getAllByRole('button', { name: 'Open' }).length).toBe(1);
     expect(screen.getAllByRole('button', { name: 'Disconnect' }).length).toBe(1);
@@ -109,20 +109,19 @@ describe('mobile-width pages', () => {
     expect(screen.queryAllByRole('button', { name: /^(Connect|Open|Disconnect)$/ }).length).toBe(0);
   });
 
-  it('HSUI-276: Goals lists only open goals, as requirements plus READY', async () => {
+  it('HSUI-276: Goals lists only open goals: requirements, rewards and Complete (FE-301)', async () => {
     stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/goals');
-    
-    // Wait for the team reward line
-    expect(await screen.findByText(/\d+ \/ \d+/)).toBeTruthy();
-    
+    await screen.findByText('Team reward 1 / 3');
     const rows = rackRows();
-    expect(rows.map((row) => row.textContent)).toEqual(['Requirements', 'S0 CPU >= 40', 'S1 NETWORK >= 3READY']);
+    expect(rows.map((row) => row.textContent)).toEqual([
+      'RequirementsRewards', 'S0 CPU >= 401Complete', 'S1 NETWORK >= 31Complete',
+    ]);
     expect(screen.queryByText('ID')).toBeNull();
     expect(screen.queryByText('Status')).toBeNull();
     expect(screen.queryByText('Reward')).toBeNull();
     expect(screen.queryByText('at least 3 active servers')).toBeNull();
-    expect(within(rows[2]).getByRole('link').getAttribute('href')).toBe('/hs/m1/goals/1');
+    expect(within(rows[2]).queryByRole('link')).toBeNull(); // owner 2026-12-05: Complete button, no link
   });
 
   it('HSUI-276: Goals says so when no goal is open', async () => {
