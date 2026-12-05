@@ -39,6 +39,7 @@ export function selfSummary(view: any): string {
   if (connectedServerIds.length > 0) {
     return `Hider ${view.self.hider_id}, ${view.self.status}, ${view.self.action_points} AP, ${view.self.loa} LOA, ${connectedServerIds.map((id: number) => `S${id}`).join(' ')}`;
   }
+  // Fallback for legacy views - should not be needed in production but kept for compatibility
   return `Hider ${view.self.hider_id}, ${view.self.status}, ${view.self.action_points} AP, ${view.self.loa} LOA, ${serverText(view.self.server_id)}`;
 }
 
@@ -48,6 +49,7 @@ export function teammateSummary(mate: any): string {
   if (connectedServerIds.length > 0) {
     return `Hider ${mate.hider_id} (${mate.account ?? "open"}), ${mate.status}, ${connectedServerIds.map((id: number) => `S${id}`).join(' ')}`;
   }
+  // Fallback for legacy views - should not be needed in production but kept for compatibility
   return `Hider ${mate.hider_id} (${mate.account ?? "open"}), ${mate.status}, ${serverText(mate.server_id)}`;
 }
 
