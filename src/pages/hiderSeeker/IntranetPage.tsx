@@ -61,12 +61,12 @@ export function IntranetPage() {
           </thead>
           <tbody>
             {intranet.functors.map((functor: any) => {
-              // Use powered_by or fallback to server_ids
+              // Use powered_by if available, otherwise server_ids
               let poweringServerIds: number[] = [];
               if (functor.powered_by && functor.powered_by.length > 0) {
-                poweringServerIds = functor.powered_by;
+                poweringServerIds = [...functor.powered_by]; // Create a copy to avoid mutation issues
               } else if (functor.server_ids) {
-                poweringServerIds = functor.server_ids;
+                poweringServerIds = [...functor.server_ids]; // Create a copy to avoid mutation issues
               }
               
               return (
@@ -164,7 +164,7 @@ export function IntranetPage() {
                     .filter((functor: any) => {
                       // Check if this server powers the functor (using powered_by or server_ids)
                       const poweringServerIds = functor.powered_by && functor.powered_by.length > 0 
-                        ? functor.powered_by 
+                        ? [...functor.powered_by] 
                         : functor.server_ids || [];
                       return poweringServerIds.includes(server.server_id);
                     })
