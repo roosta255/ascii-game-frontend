@@ -61,16 +61,8 @@ export function IntranetPage() {
           </thead>
           <tbody>
             {intranet.functors.map((functor: any) => {
-              // Use powered_by if available, otherwise server_ids
-              let poweringServerIds: number[] = [];
-              if (functor.powered_by && functor.powered_by.length > 0) {
-                poweringServerIds = [...functor.powered_by]; // Create a copy to avoid mutation issues
-              } else if (functor.server_ids) {
-                poweringServerIds = [...functor.server_ids]; // Create a copy to avoid mutation issues
-              }
-              
-              // Ensure no duplicates by using Set
-              const uniqueServerIds = [...new Set(poweringServerIds)];
+              // FE-341: only the servers that power it (an OFF functor has none).
+              const poweringServerIds: number[] = functor.powered_by ?? [];
               
               return (
                 <tr key={functor.slot}>
@@ -78,8 +70,8 @@ export function IntranetPage() {
                   <td>{functor.on ? "ON" : "OFF"}</td>
                   <td>{functor.pips}</td>
                   <td>
-                    {uniqueServerIds.length > 0 ? (
-                      uniqueServerIds.map((id: number) => (
+                    {poweringServerIds.length > 0 ? (
+                      poweringServerIds.map((id: number) => (
                         <div key={id}>
                           <Link to={`/hs/${matchId}/servers/${id}`}>{id}</Link>
                         </div>
@@ -161,19 +153,19 @@ export function IntranetPage() {
                     "none"
                   )}
                 </td>
-                <td>{server.pips_used}/{server.pips}</td>
+                <td>{`${server.pips_used}/${server.pips}`}</td>
                 <td>
-                  {intranet.functors
-                    .filter((functor: any) => {
-                      // Check if this server powers the functor (using powered_by or server_ids)
-                      const poweringServerIds = functor.powered_by && functor.powered_by.length > 0 
-                        ? [...functor.powered_by] 
-                        : functor.server_ids || [];
-                      return poweringServerIds.includes(server.server_id);
+                  {/* FE-342: the functors this server serves (functor_slots), each ON or OFF */}
+                  {(server.functor_slots ?? []).length > 0 ? (
+                    server.functor_slots.map((slot: number) => {
+                      const functor = intranet.functors.find((f: any) => f.slot === slot);
+                      return functor ? (
+                        <div key={slot}>{`${functor.on ? "ON" : "OFF"} ${functor.type}`}</div>
+                      ) : null;
                     })
-                    .map((functor: any) => (
-                      <div key={functor.slot}>{functor.on ? "ON" : "OFF"} {functor.type}</div>
-                    ))}
+                  ) : (
+                    "none"
+                  )}
                 </td>
               </tr>
             ))}

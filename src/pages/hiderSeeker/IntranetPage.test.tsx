@@ -9,20 +9,26 @@ const INTRANET = {
     { name: 'REVENUE', value: 1 },
     { name: 'THROUGHPUT', value: 0 },
   ],
+  // Server 1 serves both: ORDER_PROCESSING (2 pips) fits in its 4, so it is
+  // ON; PAYMENT_GATEWAY (3 pips) does not fit in the 2 left, so it is OFF.
   functors: [
-    { slot: 0, type: 'ORDER_PROCESSING', on: true, pips: 2, 
-      powered_by: [1], required_traits: ['COMPUTE'], restricted_traits: [], 
+    { slot: 0, type: 'ORDER_PROCESSING', on: true, pips: 2, server_ids: [1],
+      powered_by: [1], required_traits: ['COMPUTE'], restricted_traits: [],
       eligible_server_ids: [0, 1], feeds: ['REVENUE'] },
-    { slot: 1, type: 'PAYMENT_GATEWAY', on: false, pips: 3,
-      powered_by: [2], required_traits: ['SECURE'], restricted_traits: ['PUBLIC_FACING'],
+    { slot: 1, type: 'PAYMENT_GATEWAY', on: false, pips: 3, server_ids: [1],
+      powered_by: [], required_traits: ['SECURE'], restricted_traits: ['PUBLIC_FACING'],
       eligible_server_ids: [], feeds: ['THROUGHPUT'] },
   ],
 };
-const withTypes = (servers: any[]) => servers.map((s: any, i: number) => ({
-  ...s, type: i === 0 ? 'GENERAL_PURPOSE' : 'DATABASE', traits: i === 0 ? [] : ['COMPUTE', 'FAST_DISK'], 
-  pips: i === 0 ? 4 : 6, pips_used: i === 0 ? 3 : 5 }));
-const HIDER = { ...HIDER_VIEW, view_version: 13, intranet: INTRANET, servers: withTypes(HIDER_VIEW.servers) };
-const PUBLIC = { ...PUBLIC_VIEW, view_version: 13, intranet: INTRANET, servers: withTypes(PUBLIC_VIEW.servers) };
+// The views' servers are 0, 1 and 3.
+const SERVER_INTRANET: Record<number, any> = {
+  0: { type: 'GENERAL_PURPOSE', traits: [], pips: 3, pips_used: 0, functor_slots: [] },
+  1: { type: 'DATABASE', traits: ['COMPUTE', 'FAST_DISK'], pips: 4, pips_used: 2, functor_slots: [0, 1] },
+  3: { type: 'DATABASE', traits: ['COMPUTE'], pips: 4, pips_used: 0, functor_slots: [] },
+};
+const withTypes = (servers: any[]) => servers.map((s: any) => ({ ...s, ...SERVER_INTRANET[s.server_id] }));
+const HIDER = { ...HIDER_VIEW, view_version: 14, intranet: INTRANET, servers: withTypes(HIDER_VIEW.servers) };
+const PUBLIC = { ...PUBLIC_VIEW, view_version: 14, intranet: INTRANET, servers: withTypes(PUBLIC_VIEW.servers) };
 
 // The first row showing text (functor rows come before server rows).
 function rowOf(text: string) {
@@ -55,55 +61,52 @@ describe('IntranetPage', () => {
     stubFetch({ '/views/hider/latest': HIDER, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/intranet');
     await screen.findAllByText('ORDER_PROCESSING');
-    
-    // Test ON functor
+
+    // ON functor: powered by server 1; its eligible servers are 0 and 1.
     const op = rowOf('ORDER_PROCESSING');
     expect(op.getByText('ON')).toBeTruthy();
     expect(op.getByText('2')).toBeTruthy(); // pips
     expect(op.getAllByRole('link').map((l) => l.getAttribute('href')))
-      .toEqual(['/hs/m1/servers/1']); // Only one powering server
+      .toEqual(['/hs/m1/servers/1', '/hs/m1/servers/0', '/hs/m1/servers/1']); // powering, then eligible
     expect(op.getByText('REVENUE')).toBeTruthy(); // feed metric
     expect(op.getByText('COMPUTE')).toBeTruthy(); // required trait
     expect(op.getByText('none')).toBeTruthy(); // restricted traits (empty)
-    
-    // Test OFF functor
+
+    // OFF functor: no server powers it and none could serve it.
     const pay = rowOf('PAYMENT_GATEWAY');
     expect(pay.getByText('OFF')).toBeTruthy();
     expect(pay.getByText('3')).toBeTruthy(); // pips
-    expect(pay.getAllByRole('link').map((l) => l.getAttribute('href')))
-      .toEqual(['/hs/m1/servers/2']); // powering server from powered_by field
+    expect(pay.queryAllByRole('link')).toHaveLength(0);
+    expect(pay.getAllByText('none')).toHaveLength(2); // powering servers, eligible servers
     expect(pay.getByText('THROUGHPUT')).toBeTruthy(); // feed metric
     expect(pay.getByText('SECURE')).toBeTruthy(); // required trait
     expect(pay.getByText('PUBLIC_FACING')).toBeTruthy(); // restricted trait
-    expect(pay.getByText('none')).toBeTruthy(); // eligible servers (empty)
-    
-    // Verify that demand, supply, service percent and preferred traits columns are NOT present
-    const table = screen.getByRole('table');
-    const headers = Array.from(table.querySelectorAll('thead th')).map(th => th.textContent);
-    expect(headers).not.toContain('Demand');
-    expect(headers).not.toContain('Supply');
-    expect(headers).not.toContain('Service %');
-    expect(headers).not.toContain('Preferred Traits');
+
+    // Demand, supply, service percent and preferred traits are gone.
+    const headers = screen.getAllByRole('table')
+      .flatMap((table) => Array.from(table.querySelectorAll('thead th')).map((th) => th.textContent ?? ''));
+    for (const gone of ['Demand', 'Supply', 'Service %', 'Preferred Traits', 'Range']) {
+      expect(headers.some((h) => h.includes(gone))).toBe(false);
+    }
   });
 
   it('HSUI-322: server rows with type, traits, pips used/total and the functors they serve', async () => {
     stubFetch({ '/views/hider/latest': HIDER, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/intranet');
     await screen.findByText('GENERAL_PURPOSE');
-    
+
     const s0 = rowOf('GENERAL_PURPOSE');
     expect(s0.getByRole('link', { name: '0' }).getAttribute('href')).toBe('/hs/m1/servers/0');
-    expect(s0.getByText('none')).toBeTruthy();
-    expect(s0.getByText('3/4')).toBeTruthy(); // pips used/total
-    
+    expect(s0.getAllByText('none')).toHaveLength(2); // no traits, serves no functor
+    expect(s0.getByText('0/3')).toBeTruthy(); // pips used/total
+
     const dbRows = screen.getAllByText('DATABASE').map((cell) => within(cell.closest('tr')!));
     const s1 = dbRows.find((r) => r.queryByRole('link', { name: '1' }))!;
     expect(s1.getByText('COMPUTE')).toBeTruthy();
-    // Check pips usage - need to look for the text content that includes the slash
-    const pipsCell = s1.getByText(/3\/4/);
-    expect(pipsCell).toBeTruthy(); // pips used/total for server 0
-    expect(s1.getByText('ON ORDER_PROCESSING')).toBeTruthy(); // served functor ON
-    expect(s1.queryByText('OFF PAYMENT_GATEWAY')).toBeFalsy(); // served functor OFF (not powered by server 1)
+    expect(s1.getByText('FAST_DISK')).toBeTruthy();
+    expect(s1.getByText('2/4')).toBeTruthy();
+    expect(s1.getByText('ON ORDER_PROCESSING')).toBeTruthy();
+    expect(s1.getByText('OFF PAYMENT_GATEWAY')).toBeTruthy();
   });
 
   it('HSUI-323: no intranet', async () => {
