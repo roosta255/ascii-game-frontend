@@ -22,13 +22,12 @@ describe('hsApi', () => {
     it('posts to the matches endpoint with the correct JSON body and parses the response into an HsResponse', async () => {
       const { calls, fetchFn } = fakeFetch(201, '{"match_id":"m1","revision":0,"phase":"LOBBY"}');
       
-      const result = await client(fetchFn).createMatch('host', 2, 42);
+      const result = await client(fetchFn).createMatch('host', 42);
       
       expect(calls[0].url).toBe('http://api/api/v1/matches');
       expect(calls[0].init?.method).toBe('POST');
       expect(JSON.parse(calls[0].init?.body as string)).toEqual({
         account: 'host',
-        hider_count: 2,
         seed: 42
       });
       expect(result).toEqual({
@@ -192,7 +191,7 @@ describe('hsApi', () => {
     it('includes Content-Type header for POST requests with JSON stringified body', async () => {
       const { calls, fetchFn } = fakeFetch(200, '{}');
       
-      await client(fetchFn).createMatch('host', 2, 42);
+      await client(fetchFn).createMatch('host', 42);
       expect(calls[0].init?.headers).toHaveProperty('Content-Type', 'application/json');
       expect(typeof calls[0].init?.body).toBe('string');
     });

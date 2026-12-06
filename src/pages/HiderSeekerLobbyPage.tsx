@@ -8,7 +8,6 @@ const client = createHsClient(API_BASE, (url, init) => fetch(url, init), () => c
 // /hs: create a hider-seeker match (its creator joins it as the first hider),
 // or join, leave or open one from the table.
 export default function HiderSeekerLobbyPage() {
-  const [hiderCount, setHiderCount] = useState<number>(2);
   const [matches, setMatches] = useState<any[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
@@ -31,7 +30,7 @@ export default function HiderSeekerLobbyPage() {
 
   const handleCreate = async () => {
     const seed = Math.floor(Math.random() * 1000000);
-    const response = await client.createMatch(account!, hiderCount, seed);
+    const response = await client.createMatch(account!, seed);
     
     if (response.status === 201) {
       // A new match has no players: seat its creator as the first hider.
@@ -68,18 +67,6 @@ export default function HiderSeekerLobbyPage() {
       
       <div>
         <h3>Create a new match</h3>
-        <div>
-          <label>
-            Hiders: 
-            <input
-              type="number"
-              min={1}
-              max={4}
-              value={hiderCount}
-              onChange={(e) => setHiderCount(parseInt(e.target.value) || 1)}
-            />
-          </label>
-        </div>
         
         <button onClick={handleCreate}>Create</button>
       </div>
@@ -105,8 +92,8 @@ export default function HiderSeekerLobbyPage() {
                     <div><Link to={`/hs/${row.match_id}`}>{row.match_id}</Link></div>
                     <div>Host: <span>{row.host}</span></div>
                     <div>Phase: <span>{row.phase}</span></div>
-                    <div>Hiders: <span>{row.players}/{row.hider_count}</span></div>
-                    {row.joined && row.phase === "LOBBY" ? (
+                    <div>Players: <span>{row.players}</span></div>
+                    {row.joined ? (
                       <div><button onClick={() => handleLeave(row.match_id, account!, row.revision)}>Leave</button></div>
                     ) : !row.joined && row.open_slots > 0 ? (
                       <div><button onClick={() => handleJoin(row.match_id, account!, row.revision)}>Join</button></div>

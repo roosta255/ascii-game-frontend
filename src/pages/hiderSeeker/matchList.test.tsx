@@ -57,6 +57,7 @@ describe('match list and goal rewards', () => {
     const created = JSON.parse(String(posts[0][1]!.body));
     expect(created.account).toBe('alice');
     expect('modifiers' in created).toBe(false);
+    expect('hider_count' in created).toBe(false);
     expect(posts[1][0]).toContain('/api/v1/matches/hs-new/join');
     expect(JSON.parse(String(posts[1][1]!.body))).toMatchObject({ account: 'alice', expected_revision: 0 });
   });
@@ -70,7 +71,7 @@ describe('match list and goal rewards', () => {
     const rows = within(table).getAllByRole('row');
     expect(within(rows[0]).getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Match']);
     expect(within(rows[1]).getAllByRole('cell').length).toBe(1);
-    expect(rows[1].textContent).toBe('hs-openHost: joPhase: LOBBYHiders: 1/3Join');
+    expect(rows[1].textContent).toBe('hs-openHost: joPhase: LOBBYPlayers: 1Join');
     expect(link.getAttribute('href')).toBe('/hs/hs-open');
   });
 
