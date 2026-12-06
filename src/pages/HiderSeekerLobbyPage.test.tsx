@@ -64,10 +64,10 @@ describe('HiderSeekerLobbyPage', () => {
     expect(ids).toEqual(['hs-mine-lobby', 'hs-mine-active', 'hs-open', 'hs-full']);
     expect(within(rowOf('hs-mine-lobby')).getByText('hank')).toBeTruthy();
     expect(within(rowOf('hs-mine-lobby')).getByText('LOBBY')).toBeTruthy();
-    expect(within(rowOf('hs-mine-lobby')).getByText('1/2')).toBeTruthy();
+    expect(within(rowOf('hs-mine-lobby')).getByText('1')).toBeTruthy();
     expect(within(rowOf('hs-mine-active')).getByText('ivy')).toBeTruthy();
     expect(within(rowOf('hs-mine-active')).getByText('ACTIVE')).toBeTruthy();
-    expect(within(rowOf('hs-open')).getByText('0/3')).toBeTruthy();
+    expect(within(rowOf('hs-open')).getByText('0')).toBeTruthy();
     expect(screen.queryByLabelText(/Match ID/i)).toBeNull();
   });
 
@@ -79,7 +79,7 @@ describe('HiderSeekerLobbyPage', () => {
     const buttons = (matchId: string) =>
       within(rowOf(matchId)).queryAllByRole('button').map((button) => button.textContent);
     expect(buttons('hs-mine-lobby')).toEqual(['Leave']);
-    expect(buttons('hs-mine-active')).toEqual([]);
+    expect(buttons('hs-mine-active')).toEqual(['Leave']);
     expect(buttons('hs-open')).toEqual(['Join']);
     expect(buttons('hs-full')).toEqual([]);
   });

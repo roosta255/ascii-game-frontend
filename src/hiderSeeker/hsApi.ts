@@ -15,7 +15,7 @@ export interface HsResponse {
 export type PlayMode = "PLAY";
 
 export interface HsClient {
-  createMatch(account: string, hiderCount: number, seed: number, modifiers?: string[]): Promise<HsResponse>;
+  createMatch(account: string, seed: number, modifiers?: string[]): Promise<HsResponse>;
   getMatch(matchId: string): Promise<HsResponse>;
   joinMatch(matchId: string, account: string, expectedRevision: number): Promise<HsResponse>;
   startMatch(matchId: string, account: string, expectedRevision: number): Promise<HsResponse>;
@@ -55,12 +55,12 @@ async function toHsResponse(response: Response): Promise<HsResponse> {
  */
 export function createHsClient(apiBase: string, fetchFn: FetchFn, newKey: () => string): HsClient {
   const client: HsClient = {
-    async createMatch(account, hiderCount, seed, modifiers) {
+    async createMatch(account, seed, modifiers) {
       const url = `${apiBase}/api/v1/matches`;
       // Modifier preset names are sent only when some are picked.
       const payload = modifiers && modifiers.length > 0
-        ? { account, hider_count: hiderCount, seed, modifiers }
-        : { account, hider_count: hiderCount, seed };
+        ? { account, seed, modifiers }
+        : { account, seed };
       const init: RequestInit = {
         method: 'POST',
         headers: { "Content-Type": "application/json" },

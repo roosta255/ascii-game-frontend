@@ -54,14 +54,14 @@ describe('modifiers', () => {
     const fetchFn = vi.fn(async () => new Response(JSON.stringify(CATALOG), { status: 200 }));
     const client = createHsClient('http://api', fetchFn, () => 'k');
     expect((await client.listModifierPresets()).body).toEqual(CATALOG);
-    await client.createMatch('alice', 2, 7, ['rush_hour']);
-    await client.createMatch('alice', 2, 7, []);
-    await client.createMatch('alice', 2, 7);
+    await client.createMatch('alice', 7, ['rush_hour']);
+    await client.createMatch('alice', 7, []);
+    await client.createMatch('alice', 7);
     const calls = fetchFn.mock.calls as unknown as Calls;
     expect(calls[0][0]).toBe('http://api/api/v1/modifiers');
-    expect(JSON.parse(String(calls[1][1]!.body))).toEqual({ account: 'alice', hider_count: 2, seed: 7, modifiers: ['rush_hour'] });
-    expect(JSON.parse(String(calls[2][1]!.body))).toEqual({ account: 'alice', hider_count: 2, seed: 7 });
-    expect(JSON.parse(String(calls[3][1]!.body))).toEqual({ account: 'alice', hider_count: 2, seed: 7 });
+    expect(JSON.parse(String(calls[1][1]!.body))).toEqual({ account: 'alice', seed: 7, modifiers: ['rush_hour'] });
+    expect(JSON.parse(String(calls[2][1]!.body))).toEqual({ account: 'alice', seed: 7 });
+    expect(JSON.parse(String(calls[3][1]!.body))).toEqual({ account: 'alice', seed: 7 });
   });
 
 
