@@ -63,7 +63,7 @@ export function IntranetPage() {
           </thead>
           <tbody>
             {intranet.functors.map((functor: any) => (
-              <tr key={functor.type}>
+              <tr key={functor.slot}>
                 <td>{functor.type}</td>
                 <td>{functor.state}</td>
                 <td>{functor.demand}</td>
@@ -136,14 +136,14 @@ export function IntranetPage() {
             </tr>
           </thead>
           <tbody>
-            {intranet.servers.map((server: any) => (
-              <tr key={server.id}>
+            {(currentView.servers ?? []).map((server: any) => (
+              <tr key={server.server_id}>
                 <td>
-                  <Link to={`/hs/${matchId}/servers/${server.id}`}>{server.id}</Link>
+                  <Link to={`/hs/${matchId}/servers/${server.server_id}`}>{server.server_id}</Link>
                 </td>
                 <td>{server.type}</td>
                 <td>
-                  {server.traits.length > 0 ? (
+                  {(server.traits ?? []).length > 0 ? (
                     server.traits.map((trait: string) => (
                       <div key={trait}>{trait}</div>
                     ))
@@ -153,9 +153,9 @@ export function IntranetPage() {
                 </td>
                 <td>
                   {intranet.functors
-                    .filter((functor: any) => functor.server_ids.includes(server.id))
+                    .filter((functor: any) => functor.server_ids.includes(server.server_id))
                     .map((functor: any) => (
-                      <div key={functor.type}>{functor.type}</div>
+                      <div key={functor.slot}>{functor.type}</div>
                     ))}
                 </td>
               </tr>
