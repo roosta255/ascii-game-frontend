@@ -24,6 +24,7 @@ export function HsMenu() {
   // - Events (/hs/<matchId>/events)
   // - JSON (/hs/<matchId>/json)
   // - Modifiers (/hs/<matchId>/modifiers)
+  // - Intranet (/hs/<matchId>/intranet)
   // For a spectator the links are exactly:
   // - Hub (/hs/<matchId>)
   // - Player (/hs/<matchId>/player) - labeled "Hiders"
@@ -31,6 +32,7 @@ export function HsMenu() {
   // - Events (/hs/<matchId>/events)
   // - JSON (/hs/<matchId>/json)
   // - Modifiers (/hs/<matchId>/modifiers)
+  // - Intranet (/hs/<matchId>/intranet)
   
   return (
     <nav>
@@ -47,6 +49,7 @@ export function HsMenu() {
           <Link to={`/hs/${matchId}/events`}>Events</Link> | 
           <Link to={`/hs/${matchId}/json`}>JSON</Link> | 
           <Link to={`/hs/${matchId}/modifiers`}>Modifiers</Link> | 
+          <Link to={`/hs/${matchId}/intranet`}>Intranet</Link> | 
         </>
       ) : (
         <>
@@ -56,6 +59,7 @@ export function HsMenu() {
           <Link to={`/hs/${matchId}/events`}>Events</Link> | 
           <Link to={`/hs/${matchId}/json`}>JSON</Link> | 
           <Link to={`/hs/${matchId}/modifiers`}>Modifiers</Link> | 
+          <Link to={`/hs/${matchId}/intranet`}>Intranet</Link> | 
         </>
       )}
     </nav>
