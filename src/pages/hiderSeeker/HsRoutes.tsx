@@ -14,6 +14,7 @@ import { TeamPage } from "./TeamPage";
 import { EventsPage } from "./EventsPage";
 import { JsonPage } from "./JsonPage";
 import { ModifiersPage } from "./ModifiersPage";
+import { IntranetPage } from "./IntranetPage";
 
 export function HsMatchRoutes() {
   return (
@@ -32,6 +33,7 @@ export function HsMatchRoutes() {
         <Route path="events" element={<EventsPage />} />
         <Route path="json" element={<JsonPage />} />
         <Route path="modifiers" element={<ModifiersPage />} />
+        <Route path="intranet" element={<IntranetPage />} />
 
         <Route path="*" element={<p>No such page.</p>} />
       </Route>
