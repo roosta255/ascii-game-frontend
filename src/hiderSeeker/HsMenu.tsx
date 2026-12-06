@@ -14,54 +14,44 @@ export function HsMenu() {
     return null;
   }
   
-  // For a hider the links are exactly:
-  // - Hub (/hs/<matchId>)
-  // - Goals (/hs/<matchId>/goals)
-  // - Last result (/hs/<matchId>/result)
-  // - Rack (/hs/<matchId>/rack)
-  // - Player (/hs/<matchId>/player)
-  // - Team (/hs/<matchId>/team)
-  // - Events (/hs/<matchId>/events)
-  // - JSON (/hs/<matchId>/json)
-  // - Modifiers (/hs/<matchId>/modifiers)
-  // - Intranet (/hs/<matchId>/intranet)
-  // For a spectator the links are exactly:
-  // - Hub (/hs/<matchId>)
-  // - Player (/hs/<matchId>/player) - labeled "Hiders"
-  // - Team (/hs/<matchId>/team) - labeled "Hiders"
-  // - Events (/hs/<matchId>/events)
-  // - JSON (/hs/<matchId>/json)
-  // - Modifiers (/hs/<matchId>/modifiers)
-  // - Intranet (/hs/<matchId>/intranet)
+  // Define the navigation links in the required order
+  const hiderLinks = [
+    { name: "Hub", href: `/hs/${matchId}` },
+    { name: "Player", href: `/hs/${matchId}/player` },
+    { name: "Team", href: `/hs/${matchId}/team` },
+    { name: "Goals", href: `/hs/${matchId}/goals` },
+    { name: "Rack", href: `/hs/${matchId}/rack` },
+    { name: "Intranet", href: `/hs/${matchId}/intranet` },
+    { name: "Modifiers", href: `/hs/${matchId}/modifiers` },
+    { name: "Events", href: `/hs/${matchId}/events` },
+    { name: "Last result", href: `/hs/${matchId}/result` },
+    { name: "Json", href: `/hs/${matchId}/json` },
+    { name: "Main Menu", href: `/hs` }
+  ];
+  
+  const spectatorLinks = [
+    { name: "Hub", href: `/hs/${matchId}` },
+    { name: "Player", href: `/hs/${matchId}/player` },
+    { name: "Team", href: `/hs/${matchId}/team` },
+    { name: "Intranet", href: `/hs/${matchId}/intranet` },
+    { name: "Modifiers", href: `/hs/${matchId}/modifiers` },
+    { name: "Events", href: `/hs/${matchId}/events` },
+    { name: "Json", href: `/hs/${matchId}/json` },
+    { name: "Main Menu", href: `/hs` }
+  ];
+  
+  const links = mode === "PLAY" ? hiderLinks : spectatorLinks;
   
   return (
-    <nav>
-      <MainMenuButton />{" "}
-      <Link to={`/hs/${matchId}`}>Hub</Link> | 
-      {mode === "PLAY" ? (
-        <>
-          {" "}
-          <Link to={`/hs/${matchId}/goals`}>Goals</Link> | 
-          <Link to={`/hs/${matchId}/rack`}>Rack</Link> | 
-          <Link to={`/hs/${matchId}/player`}>Player</Link> | 
-          <Link to={`/hs/${matchId}/team`}>Team</Link> | 
-          <Link to={`/hs/${matchId}/result`}>Last result</Link> | 
-          <Link to={`/hs/${matchId}/events`}>Events</Link> | 
-          <Link to={`/hs/${matchId}/json`}>JSON</Link> | 
-          <Link to={`/hs/${matchId}/modifiers`}>Modifiers</Link> | 
-          <Link to={`/hs/${matchId}/intranet`}>Intranet</Link> | 
-        </>
-      ) : (
-        <>
-          {" "}
-          <Link to={`/hs/${matchId}/player`}>Hiders</Link> | 
-          <Link to={`/hs/${matchId}/team`}>Hiders</Link> | 
-          <Link to={`/hs/${matchId}/events`}>Events</Link> | 
-          <Link to={`/hs/${matchId}/json`}>JSON</Link> | 
-          <Link to={`/hs/${matchId}/modifiers`}>Modifiers</Link> | 
-          <Link to={`/hs/${matchId}/intranet`}>Intranet</Link> | 
-        </>
-      )}
-    </nav>
+    <>
+      <p>Navigation:</p>
+      <ul>
+        {links.map((link, index) => (
+          <li key={index}>
+            <Link to={link.href}>{link.name}</Link>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }

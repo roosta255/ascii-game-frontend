@@ -1,7 +1,7 @@
 import { useHsMatch } from "../../hiderSeeker/HsMatchContext";
 import { Outlet, Link } from "react-router-dom";
 import { hiderStatusLine, spectatorStatusLine } from "../../hiderSeeker/statusLine";
-import { HsMenu, MainMenuButton } from "../../hiderSeeker/HsMenu";
+import { HsMenu } from "../../hiderSeeker/HsMenu";
 import { HsLobby } from "./HsLobby";
 import { HsMatchProvider } from "../../hiderSeeker/HsMatchContext";
 
@@ -21,7 +21,7 @@ function LayoutContent() {
     return (
       <div style={{ padding: 16 }}>
         <div>{error ?? "Loading..."}</div>
-        <MainMenuButton />
+        <Link to="/hs">Main menu</Link>
       </div>
     );
   }
@@ -30,7 +30,7 @@ function LayoutContent() {
     return (
       <div style={{ padding: 16 }}>
         <HsLobby />
-        <MainMenuButton />
+        <Link to="/hs">Main menu</Link>
       </div>
     );
   }
@@ -43,7 +43,7 @@ function LayoutContent() {
     return (
       <div style={{ padding: 16 }}>
         <div>Loading...</div>
-        <MainMenuButton />
+        <Link to="/hs">Main menu</Link>
       </div>
     );
   }
