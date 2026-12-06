@@ -12,7 +12,7 @@ export function IntranetPage() {
 
   const intranet = currentView.intranet;
   
-  if (!intranet) {
+  if (intranet == null) {
     return <p>The match has no intranet.</p>;
   }
 
