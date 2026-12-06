@@ -26,25 +26,55 @@ describe('Main menu', () => {
     localStorage.clear();
   });
 
-  it('HSUI-312: every in-match page has a Main menu button back to the /hs match list', async () => {
+  it('HSUI-312: every in-match page has a Main menu link back to the /hs match list', async () => {
     stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
     renderWithList('alice', '/hs/m1/goals');
     await screen.findByText('Team reward 1 / 3');
-    fireEvent.click(screen.getByRole('button', { name: 'Main menu' }));
+    // Now checking for a Link instead of a button
+    const mainMenuLink = screen.getByRole('link', { name: 'Main Menu' });
+    expect(mainMenuLink).toBeTruthy();
+    expect(mainMenuLink.getAttribute('href')).toBe('/hs');
+    
+    // Click the link to navigate to match list
+    fireEvent.click(mainMenuLink);
     expect(await screen.findByText('Match list')).toBeTruthy();
   });
 
   it('HSUI-312: spectators and the match lobby have it too', async () => {
     stubFetch({ '/views/public/latest': PUBLIC_VIEW, '/matches/m1': MATCH });
     const spectator = renderWithList('dave', '/hs/m1');
-    expect(await screen.findByRole('button', { name: 'Main menu' })).toBeTruthy();
+    expect(await screen.findByRole('link', { name: 'Main Menu' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Main Menu' }).getAttribute('href')).toBe('/hs');
     spectator.unmount();
 
     const lobby = { match_id: 'm1', phase: 'LOBBY', revision: 2, host: 'alice',
       hiders: [{ hider_id: 0, account: 'alice' }, { hider_id: 1, account: null }] };
     stubFetch({ '/matches/m1': lobby });
     renderWithList('alice', '/hs/m1');
-    fireEvent.click(await screen.findByRole('button', { name: 'Main menu' }));
+    const mainMenuLink = await screen.findByRole('link', { name: 'Main Menu' });
+    expect(mainMenuLink).toBeTruthy();
+    expect(mainMenuLink.getAttribute('href')).toBe('/hs');
+    
+    // Click the link to navigate to match list
+    fireEvent.click(mainMenuLink);
     expect(await screen.findByText('Match list')).toBeTruthy();
+  });
+
+  it('HSUI-331: Main Menu is a navigation link (React Router <Link>) to `/hs`, placed last in the navigation list', async () => {
+    stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
+    renderWithList('alice', '/hs/m1/goals');
+    
+    // Check that Navigation heading exists
+    expect(await screen.findByText('Navigation:')).toBeTruthy();
+    
+    // Check that Main Menu link is the last item in the list
+    const ul = screen.getByRole('list');
+    const listItems = ul.querySelectorAll('li');
+    const lastItem = listItems[listItems.length - 1];
+    expect(lastItem.textContent?.trim()).toBe('Main Menu');
+    
+    // Check that it's a Link with correct href
+    const mainMenuLink = screen.getByRole('link', { name: 'Main Menu' });
+    expect(mainMenuLink.getAttribute('href')).toBe('/hs');
   });
 });

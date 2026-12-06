@@ -61,4 +61,88 @@ describe('HubPage', () => {
     expect(screen.queryByText(/Team reward/)).toBeNull();
     expect(screen.queryAllByRole('table').length).toBe(0);
   });
+
+  it('HSUI-330: navigation menu displays a "Navigation:" heading with correct structure', async () => {
+    stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1');
+    
+    // Check that Navigation heading exists
+    expect(await screen.findByText('Navigation:')).toBeTruthy();
+    
+    // Check that the menu contains a ul with li items in correct order for hiders
+    const ul = screen.getByRole('list');
+    const listItems = ul.querySelectorAll('li');
+    
+    // Should have 11 items (Hub, Player, Team, Goals, Rack, Intranet, Modifiers, Events, Last result, Json, Main Menu)
+    expect(listItems.length).toBe(11);
+    
+    // Check the order of links
+    const linkNames = Array.from(listItems).map(item => item.textContent?.trim());
+    expect(linkNames).toEqual([
+      'Hub',
+      'Player', 
+      'Team',
+      'Goals',
+      'Rack',
+      'Intranet',
+      'Modifiers',
+      'Events',
+      'Last result',
+      'Json',
+      'Main Menu'
+    ]);
+    
+    // Check that each link has the correct href
+    const links = ul.querySelectorAll('a');
+    expect(links[0].getAttribute('href')).toBe('/hs/m1');
+    expect(links[1].getAttribute('href')).toBe('/hs/m1/player');
+    expect(links[2].getAttribute('href')).toBe('/hs/m1/team');
+    expect(links[3].getAttribute('href')).toBe('/hs/m1/goals');
+    expect(links[4].getAttribute('href')).toBe('/hs/m1/rack');
+    expect(links[5].getAttribute('href')).toBe('/hs/m1/intranet');
+    expect(links[6].getAttribute('href')).toBe('/hs/m1/modifiers');
+    expect(links[7].getAttribute('href')).toBe('/hs/m1/events');
+    expect(links[8].getAttribute('href')).toBe('/hs/m1/result');
+    expect(links[9].getAttribute('href')).toBe('/hs/m1/json');
+    expect(links[10].getAttribute('href')).toBe('/hs'); // Main Menu
+  });
+
+  it('HSUI-330: navigation menu displays correct structure for spectators', async () => {
+    stubFetch({ '/views/public/latest': PUBLIC_VIEW, '/matches/m1': MATCH });
+    renderAt('dave', '/hs/m1');
+    
+    // Check that Navigation heading exists
+    expect(await screen.findByText('Navigation:')).toBeTruthy();
+    
+    // Check that the menu contains a ul with li items in correct order for spectators
+    const ul = screen.getByRole('list');
+    const listItems = ul.querySelectorAll('li');
+    
+    // Should have 8 items (Hub, Player, Team, Intranet, Modifiers, Events, Json, Main Menu)
+    expect(listItems.length).toBe(8);
+    
+    // Check the order of links
+    const linkNames = Array.from(listItems).map(item => item.textContent?.trim());
+    expect(linkNames).toEqual([
+      'Hub',
+      'Player', 
+      'Team',
+      'Intranet',
+      'Modifiers',
+      'Events',
+      'Json',
+      'Main Menu'
+    ]);
+    
+    // Check that each link has the correct href
+    const links = ul.querySelectorAll('a');
+    expect(links[0].getAttribute('href')).toBe('/hs/m1');
+    expect(links[1].getAttribute('href')).toBe('/hs/m1/player');
+    expect(links[2].getAttribute('href')).toBe('/hs/m1/team');
+    expect(links[3].getAttribute('href')).toBe('/hs/m1/intranet');
+    expect(links[4].getAttribute('href')).toBe('/hs/m1/modifiers');
+    expect(links[5].getAttribute('href')).toBe('/hs/m1/events');
+    expect(links[6].getAttribute('href')).toBe('/hs/m1/json');
+    expect(links[7].getAttribute('href')).toBe('/hs'); // Main Menu
+  });
 });

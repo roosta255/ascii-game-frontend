@@ -69,8 +69,11 @@ describe('JsonPage', () => {
     renderAt('alice', '/hs/m1/json');
     expect(await screen.findByText('T17 ACTIVE │ AP 6/10 │ CONN 4 free · 2 in use │ LOA 1 │ ON S1')).toBeTruthy();
     
-    // Check that JSON link exists for hider
-    const jsonLink = screen.getByRole('link', { name: 'JSON' });
+    // Check that Navigation heading exists
+    expect(screen.getByText('Navigation:')).toBeTruthy();
+    
+    // Check that JSON link exists for hider (in the ul/li structure)
+    const jsonLink = screen.getByRole('link', { name: 'Json' });
     expect(jsonLink.getAttribute('href')).toBe('/hs/m1/json');
   });
 
@@ -79,8 +82,11 @@ describe('JsonPage', () => {
     renderAt('dave', '/hs/m1/json');
     expect(await screen.findByText('T17 ACTIVE │ WATCHING')).toBeTruthy();
     
-    // Check that JSON link exists for spectator
-    const jsonLink = screen.getByRole('link', { name: 'JSON' });
+    // Check that Navigation heading exists
+    expect(screen.getByText('Navigation:')).toBeTruthy();
+    
+    // Check that JSON link exists for spectator (in the ul/li structure)
+    const jsonLink = screen.getByRole('link', { name: 'Json' });
     expect(jsonLink.getAttribute('href')).toBe('/hs/m1/json');
   });
 

@@ -34,8 +34,8 @@ describe('RemoveServerPage', () => {
     renderAt('dave', '/hs/m1/servers/0/remove');
     expect(await screen.findByText('T17 ACTIVE │ WATCHING')).toBeTruthy();
     expect(screen.getByText('Only hiders in this match can see this page.')).toBeTruthy();
-    // Only the Main menu button (milestone 27): no move buttons
-    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Main menu']);
+    // No move buttons (Main Menu is a link since milestone 33)
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
   });
 
   it('HSUI-184: RemoveServerPage displays correct text about connections closing and no relocation', async () => {

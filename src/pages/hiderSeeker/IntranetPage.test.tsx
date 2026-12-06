@@ -87,6 +87,7 @@ describe('IntranetPage', () => {
     renderAt('dave', '/hs/m1/intranet');
     expect(await screen.findByText(/COMMERCE_CLOUD/)).toBeTruthy();
     expect(rowOf('PAYMENT_GATEWAY').getByText('UNAVAILABLE')).toBeTruthy();
+    expect(screen.getByText('Navigation:')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Intranet' }).getAttribute('href')).toBe('/hs/m1/intranet');
     expect(fetchFn.mock.calls.some(([url]) => String(url).includes('/views/public/latest'))).toBe(true);
   });
@@ -94,6 +95,9 @@ describe('IntranetPage', () => {
   it('HSUI-325: the hider menu links the Intranet page', async () => {
     stubFetch({ '/views/hider/latest': HIDER, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/intranet');
-    await waitFor(() => expect(screen.getByRole('link', { name: 'Intranet' }).getAttribute('href')).toBe('/hs/m1/intranet'));
+    await screen.findByText(/COMMERCE_CLOUD/); // Wait for proper content to load
+    expect(screen.getByText('Navigation:')).toBeTruthy();
+    const intranetLink = screen.getByRole('link', { name: 'Intranet' }).getAttribute('href');
+    expect(intranetLink).toBe('/hs/m1/intranet');
   });
 });

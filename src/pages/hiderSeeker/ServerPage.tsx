@@ -2,7 +2,7 @@ import { useParams } from 'react-router-dom';
 import { useHsMatch } from '../../hiderSeeker/HsMatchContext';
 import { lightsLine, goalsNeedingServer, serverAccess, connectedServerIds } from '../../hiderSeeker/rack';
 import { moveBlockedReason } from '../../hiderSeeker/statusLine';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import Sparkline from '../../hiderSeeker/Sparkline';
 import { METRIC_ORDER } from '../../hiderSeeker/viewText';
 
@@ -11,6 +11,7 @@ export function ServerPage() {
   const n = parseInt(serverIdParam || '0', 10);
   
   const { mode, view, publicView, run, client } = useHsMatch();
+  const navigate = useNavigate();
   
   // Determine the server object based on mode
   let server;
@@ -137,13 +138,15 @@ export function ServerPage() {
       )}
       
       {isHider && view && access === "HERE" && (
-        <>
-          <Link to={`/hs/${matchId}/servers/${n}/actions`}>Act on this server</Link>
-        </>
+        <div>
+          <button onClick={() => navigate(`/hs/${matchId}/servers/${n}/actions`)}>Act on this server</button>
+        </div>
       )}
       
       {isHider && view && (
-        <Link to={`/hs/${matchId}/servers/${n}/remove`}>Remove server (1 LOA)</Link>
+        <div>
+          <button onClick={() => navigate(`/hs/${matchId}/servers/${n}/remove`)}>Remove server (1 LOA)</button>
+        </div>
       )}
     </>
   );

@@ -25,17 +25,19 @@ describe('ServerPage', () => {
     expect(screen.queryByText(/connected to server/)).toBeNull();
     expect(screen.queryByRole('link', { name: 'Go to server 1' })).toBeNull();
     // HS-360: a hider on another server can still connect to this one
-    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Connect (uses 1 of 4 team connections)', 'Main menu']);
-    expect(screen.queryByRole('link', { name: 'Act on this server' })).toBeNull();
-    expect(screen.getByRole('link', { name: 'Remove server (1 LOA)' }).getAttribute('href')).toBe('/hs/m1/servers/0/remove');
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Connect (uses 1 of 4 team connections)', 'Remove server (1 LOA)']);
+    expect(screen.queryByRole('button', { name: 'Act on this server' })).toBeNull();
   });
 
   it('HSUI-241: links on the connected server go to its own pages', async () => {
     stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/servers/1');
     expect(await screen.findByRole('heading', { name: 'Server 1' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Act on this server' }).getAttribute('href')).toBe('/hs/m1/servers/1/actions');
-    expect(screen.getByRole('link', { name: 'Remove server (1 LOA)' }).getAttribute('href')).toBe('/hs/m1/servers/1/remove');
+    
+    // Check that the buttons are now rendered instead of links
+    const actButton = screen.getByRole('button', { name: 'Act on this server' });
+    expect(actButton).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Remove server (1 LOA)' })).toBeTruthy();
   });
 
   it('HSUI-242: after a move, Back returns to the server page', async () => {
@@ -70,9 +72,8 @@ describe('ServerPage', () => {
     expect(await screen.findByRole('heading', { name: 'Server 3' })).toBeTruthy();
     expect(screen.getByText('HEAT · ERR · SEEK ·')).toBeTruthy();
     expect(within(screen.getByRole('table')).getAllByRole('row').length).toBe(8);
-    // Only the Main menu button (milestone 27): no move buttons
-    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Main menu']);
-    expect(screen.queryByRole('link', { name: 'Remove server (1 LOA)' })).toBeNull();
+    // No move buttons (Main Menu is a link since milestone 33)
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
     expect(screen.queryByText('Only hiders in this match can see this page.')).toBeNull();
   });
 
@@ -82,8 +83,8 @@ describe('ServerPage', () => {
     renderAt('alice', '/hs/m1/servers/1');
     expect(await screen.findByRole('heading', { name: 'Server 1' })).toBeTruthy();
     expect(screen.getByText('No moves: the match is over.')).toBeTruthy();
-    // Only the Main menu button (milestone 27): no move buttons
-    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Main menu']);
+    // No move buttons (Main Menu is a link since milestone 33)
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
   });
 
   it('HS-361: the server page says "On it: You" on each server the hider is connected to', async () => {
@@ -120,5 +121,31 @@ describe('ServerPage', () => {
     renderAt('alice', '/hs/m1/servers/3');
     expect(await screen.findByRole('heading', { name: 'Server 3' })).toBeTruthy();
     expect(screen.getByText('On it: hider 1')).toBeTruthy();
+  });
+
+  // New tests for FE-332 requirement
+  it('HSUI-332: the two server buttons are each on their own line', async () => {
+    stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/servers/1');
+    const actButton = await screen.findByRole('button', { name: 'Act on this server' });
+    const removeButton = screen.getByRole('button', { name: 'Remove server (1 LOA)' });
+    // Each button sits in its own block, so they never share a line.
+    expect(actButton.parentElement?.tagName).toBe('DIV');
+    expect(removeButton.parentElement?.tagName).toBe('DIV');
+    expect(actButton.parentElement).not.toBe(removeButton.parentElement);
+  });
+
+  it('HSUI-332: Act on this server opens Server actions', async () => {
+    stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/servers/1');
+    fireEvent.click(await screen.findByRole('button', { name: 'Act on this server' }));
+    expect(await screen.findByRole('columnheader', { name: 'Visible effect' })).toBeTruthy();
+  });
+
+  it('HSUI-332: Remove server opens Remove server', async () => {
+    stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/servers/1');
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove server (1 LOA)' }));
+    expect(await screen.findByRole('heading', { name: 'Remove server 1?' })).toBeTruthy();
   });
 });
