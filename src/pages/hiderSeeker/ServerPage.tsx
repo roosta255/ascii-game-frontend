@@ -138,13 +138,15 @@ export function ServerPage() {
       )}
       
       {isHider && view && access === "HERE" && (
-        <>
+        <div>
           <button onClick={() => navigate(`/hs/${matchId}/servers/${n}/actions`)}>Act on this server</button>
-        </>
+        </div>
       )}
       
       {isHider && view && (
-        <button onClick={() => navigate(`/hs/${matchId}/servers/${n}/remove`)}>Remove server (1 LOA)</button>
+        <div>
+          <button onClick={() => navigate(`/hs/${matchId}/servers/${n}/remove`)}>Remove server (1 LOA)</button>
+        </div>
       )}
     </>
   );

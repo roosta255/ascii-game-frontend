@@ -21,7 +21,7 @@ function LayoutContent() {
     return (
       <div style={{ padding: 16 }}>
         <div>{error ?? "Loading..."}</div>
-        <Link to="/hs">Main menu</Link>
+        <Link to="/hs">Main Menu</Link>
       </div>
     );
   }
@@ -30,7 +30,7 @@ function LayoutContent() {
     return (
       <div style={{ padding: 16 }}>
         <HsLobby />
-        <Link to="/hs">Main menu</Link>
+        <Link to="/hs">Main Menu</Link>
       </div>
     );
   }
@@ -43,7 +43,7 @@ function LayoutContent() {
     return (
       <div style={{ padding: 16 }}>
         <div>Loading...</div>
-        <Link to="/hs">Main menu</Link>
+        <Link to="/hs">Main Menu</Link>
       </div>
     );
   }

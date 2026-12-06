@@ -51,7 +51,7 @@ describe('Main menu', () => {
       hiders: [{ hider_id: 0, account: 'alice' }, { hider_id: 1, account: null }] };
     stubFetch({ '/matches/m1': lobby });
     renderWithList('alice', '/hs/m1');
-    const mainMenuLink = await screen.findByRole('link', { name: 'Main menu' });
+    const mainMenuLink = await screen.findByRole('link', { name: 'Main Menu' });
     expect(mainMenuLink).toBeTruthy();
     expect(mainMenuLink.getAttribute('href')).toBe('/hs');
     
