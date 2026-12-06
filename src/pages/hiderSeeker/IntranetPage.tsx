@@ -69,14 +69,17 @@ export function IntranetPage() {
                 poweringServerIds = [...functor.server_ids]; // Create a copy to avoid mutation issues
               }
               
+              // Ensure no duplicates by using Set
+              const uniqueServerIds = [...new Set(poweringServerIds)];
+              
               return (
                 <tr key={functor.slot}>
                   <td>{functor.type}</td>
                   <td>{functor.on ? "ON" : "OFF"}</td>
                   <td>{functor.pips}</td>
                   <td>
-                    {poweringServerIds.length > 0 ? (
-                      poweringServerIds.map((id: number) => (
+                    {uniqueServerIds.length > 0 ? (
+                      uniqueServerIds.map((id: number) => (
                         <div key={id}>
                           <Link to={`/hs/${matchId}/servers/${id}`}>{id}</Link>
                         </div>
