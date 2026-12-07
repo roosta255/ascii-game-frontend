@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { renderAt, stubFetch, MATCH, HIDER_VIEW, PUBLIC_VIEW } from './testSupport';
 
 // Milestone 34b: the Intranet page shows what the view's `intranet` sends.
@@ -30,11 +30,12 @@ const withTypes = (servers: any[]) => servers.map((s: any) => ({ ...s, ...SERVER
 const HIDER = { ...HIDER_VIEW, view_version: 14, intranet: INTRANET, servers: withTypes(HIDER_VIEW.servers) };
 const PUBLIC = { ...PUBLIC_VIEW, view_version: 14, intranet: INTRANET, servers: withTypes(PUBLIC_VIEW.servers) };
 
-// The first row showing text (functor rows come before server rows).
-function rowOf(text: string) {
-  const row = screen.getAllByText(text)[0].closest('tr');
-  if (!row) throw new Error(`no row for ${text}`);
-  return within(row);
+// The card whose first line is exactly `firstLine`.
+function cardOf(firstLine: string): HTMLElement {
+  const line = screen.getAllByText((_, el) => el?.tagName === 'DIV' && el.textContent === firstLine)[0];
+  const card = line.parentElement;
+  if (!card) throw new Error(`no card for ${firstLine}`);
+  return card;
 }
 
 describe('IntranetPage', () => {
@@ -43,70 +44,90 @@ describe('IntranetPage', () => {
     localStorage.clear();
   });
 
-  it('HSUI-320: template and every business metric with its value (no range)', async () => {
+  it('FE-413/FE-414: readable names, sections in order, no table', async () => {
     stubFetch({ '/views/hider/latest': HIDER, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/intranet');
-    await screen.findByText(/COMMERCE_CLOUD/);
-    expect(rowOf('REVENUE').getByText('1')).toBeTruthy();
-    // Verify no range column exists
-    const revenueRow = rowOf('REVENUE');
-    expect(revenueRow.queryByText('0-100')).toBeFalsy();
-    expect(rowOf('THROUGHPUT').getByText('0')).toBeTruthy();
-    // Verify no range column exists for THROUGHPUT
-    const throughputRow = rowOf('THROUGHPUT');
-    expect(throughputRow.queryByText('0-50')).toBeFalsy();
+    await screen.findByText('Template: Commerce Cloud');
+    expect(screen.queryByRole('table')).toBeNull();
+    const headings = screen.getAllByRole('heading').map(h => h.textContent);
+    expect(headings).toEqual(['Template: Commerce Cloud', 'Business Metrics', 'Functors (2)', 'Active Servers (3)']);
+    expect(screen.queryByText(/_/)).toBeNull();
   });
 
-  it('HSUI-321: functor rows with pips, powering servers, feeds and traits (no demand/supply/service percent/preferred traits)', async () => {
+  it('FE-415: one line per metric, name left and value right', async () => {
     stubFetch({ '/views/hider/latest': HIDER, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/intranet');
-    await screen.findAllByText('ORDER_PROCESSING');
+    const revenue = (await screen.findByText('Revenue')).parentElement as HTMLElement;
+    expect(within(revenue).getByText('1')).toBeTruthy();
+    expect(revenue.style.display).toBe('flex');
+    expect(revenue.style.justifyContent).toBe('space-between');
+    const throughput = screen.getByText('Throughput').parentElement as HTMLElement;
+    expect(within(throughput).getByText('0')).toBeTruthy();
+  });
 
-    // ON functor: powered by server 1; its eligible servers are 0 and 1.
-    const op = rowOf('ORDER_PROCESSING');
-    expect(op.getByText('ON')).toBeTruthy();
-    expect(op.getByText('2')).toBeTruthy(); // pips
-    expect(op.getAllByRole('link').map((l) => l.getAttribute('href')))
-      .toEqual(['/hs/m1/servers/1', '/hs/m1/servers/0', '/hs/m1/servers/1']); // powering, then eligible
-    expect(op.getByText('REVENUE')).toBeTruthy(); // feed metric
-    expect(op.getByText('COMPUTE')).toBeTruthy(); // required trait
-    expect(op.getByText('none')).toBeTruthy(); // restricted traits (empty)
+  it('FE-416: functor cards, ON and OFF, with their details', async () => {
+    stubFetch({ '/views/hider/latest': HIDER, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/intranet');
+    await screen.findByText('Template: Commerce Cloud');
 
-    // OFF functor: no server powers it and none could serve it.
-    const pay = rowOf('PAYMENT_GATEWAY');
-    expect(pay.getByText('OFF')).toBeTruthy();
-    expect(pay.getByText('3')).toBeTruthy(); // pips
-    expect(pay.queryAllByRole('link')).toHaveLength(0);
-    expect(pay.getAllByText('none')).toHaveLength(2); // powering servers, eligible servers
-    expect(pay.getByText('THROUGHPUT')).toBeTruthy(); // feed metric
-    expect(pay.getByText('SECURE')).toBeTruthy(); // required trait
-    expect(pay.getByText('PUBLIC_FACING')).toBeTruthy(); // restricted trait
+    const on = cardOf('ORDER PROCESSING [ON]');
+    expect(on.children[1].textContent).toBe('2 PIPS · S1 · Revenue');
+    expect(within(on.children[1] as HTMLElement).getByRole('link', { name: 'S1' }).getAttribute('href')).toBe('/hs/m1/servers/1');
+    const onDetails = on.querySelector('details') as HTMLElement;
+    expect(within(onDetails).getByText('Show details')).toBeTruthy();
+    expect(onDetails.textContent).toContain('Requires: Compute');
+    expect(onDetails.textContent).toContain('Restricted: None');
+    expect(onDetails.textContent).toContain('Eligible: S0, S1');
 
-    // Demand, supply, service percent and preferred traits are gone.
-    const headers = screen.getAllByRole('table')
-      .flatMap((table) => Array.from(table.querySelectorAll('thead th')).map((th) => th.textContent ?? ''));
-    for (const gone of ['Demand', 'Supply', 'Service %', 'Preferred Traits', 'Range']) {
-      expect(headers.some((h) => h.includes(gone))).toBe(false);
+    const off = cardOf('PAYMENT GATEWAY [OFF]');
+    expect(off.children[1].textContent).toBe('3 PIPS · no server · Throughput');
+    const offDetails = off.querySelector('details') as HTMLElement;
+    expect(offDetails.textContent).toContain('Requires: Secure');
+    expect(offDetails.textContent).toContain('Restricted: Public Facing');
+    expect(offDetails.textContent).toContain('Eligible: None');
+  });
+
+  it('FE-416: 1 PIP and feeds nothing', async () => {
+    const one = { ...INTRANET, functors: [{ ...INTRANET.functors[0], pips: 1, feeds: [] }] };
+    stubFetch({ '/views/hider/latest': { ...HIDER, intranet: one }, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/intranet');
+    await screen.findByText('Template: Commerce Cloud');
+    expect(cardOf('ORDER PROCESSING [ON]').children[1].textContent).toBe('1 PIP · S1 · feeds nothing');
+  });
+
+  it('FE-417: server cards with their traits and served functors', async () => {
+    stubFetch({ '/views/hider/latest': HIDER, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/intranet');
+    await screen.findByText('Template: Commerce Cloud');
+
+    const s1 = cardOf('S1 · DATABASE');
+    expect(s1.children[1].textContent).toBe('2/4 PIPS · 2 FUNCTORS');
+    expect(within(s1.children[0] as HTMLElement).getByRole('link', { name: 'S1' }).getAttribute('href')).toBe('/hs/m1/servers/1');
+    const details = s1.querySelector('details') as HTMLElement;
+    expect(within(details).getByText('Traits and assignments')).toBeTruthy();
+    expect(details.textContent).toContain('Traits: Compute, Fast Disk');
+    expect(within(details).getByText('ORDER PROCESSING [ON]')).toBeTruthy();
+    expect(within(details).getByText('PAYMENT GATEWAY [OFF]')).toBeTruthy();
+
+    const s0 = cardOf('S0 · GENERAL PURPOSE');
+    expect(s0.children[1].textContent).toBe('0/3 PIPS · 0 FUNCTORS');
+    const s0Details = s0.querySelector('details') as HTMLElement;
+    expect(s0Details.textContent).toContain('Traits: None');
+    expect(s0Details.textContent).toContain('Serving: None');
+    expect(cardOf('S3 · DATABASE')).toBeTruthy();
+  });
+
+  it('FE-418: cards wrap long names and set no width or no-wrap', async () => {
+    stubFetch({ '/views/hider/latest': HIDER, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/intranet');
+    await screen.findByText('Template: Commerce Cloud');
+    for (const first of ['ORDER PROCESSING [ON]', 'PAYMENT GATEWAY [OFF]', 'S0 · GENERAL PURPOSE', 'S1 · DATABASE']) {
+      const style = cardOf(first).style;
+      expect(style.overflowWrap).toBe('anywhere');
+      expect(style.whiteSpace).toBe('');
+      expect(style.width).toBe('');
+      expect(style.fontSize).toBe('');
     }
-  });
-
-  it('HSUI-322: server rows with type, traits, pips used/total and the functors they serve', async () => {
-    stubFetch({ '/views/hider/latest': HIDER, '/matches/m1': MATCH });
-    renderAt('alice', '/hs/m1/intranet');
-    await screen.findByText('GENERAL_PURPOSE');
-
-    const s0 = rowOf('GENERAL_PURPOSE');
-    expect(s0.getByRole('link', { name: '0' }).getAttribute('href')).toBe('/hs/m1/servers/0');
-    expect(s0.getAllByText('none')).toHaveLength(2); // no traits, serves no functor
-    expect(s0.getByText('0/3')).toBeTruthy(); // pips used/total
-
-    const dbRows = screen.getAllByText('DATABASE').map((cell) => within(cell.closest('tr')!));
-    const s1 = dbRows.find((r) => r.queryByRole('link', { name: '1' }))!;
-    expect(s1.getByText('COMPUTE')).toBeTruthy();
-    expect(s1.getByText('FAST_DISK')).toBeTruthy();
-    expect(s1.getByText('2/4')).toBeTruthy();
-    expect(s1.getByText('ON ORDER_PROCESSING')).toBeTruthy();
-    expect(s1.getByText('OFF PAYMENT_GATEWAY')).toBeTruthy();
   });
 
   it('HSUI-323: no intranet', async () => {
@@ -118,8 +139,8 @@ describe('IntranetPage', () => {
   it('HSUI-324: a spectator sees the same intranet from the public view, and both menus link it', async () => {
     const fetchFn = stubFetch({ '/views/public/latest': PUBLIC, '/matches/m1': MATCH });
     renderAt('dave', '/hs/m1/intranet');
-    expect(await screen.findByText(/COMMERCE_CLOUD/)).toBeTruthy();
-    expect(rowOf('PAYMENT_GATEWAY').getByText('OFF')).toBeTruthy();
+    expect(await screen.findByText('Template: Commerce Cloud')).toBeTruthy();
+    expect(cardOf('ORDER PROCESSING [ON]')).toBeTruthy();
     expect(screen.getByText('Navigation:')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Intranet' }).getAttribute('href')).toBe('/hs/m1/intranet');
     expect(fetchFn.mock.calls.some(([url]) => String(url).includes('/views/public/latest'))).toBe(true);
@@ -128,9 +149,8 @@ describe('IntranetPage', () => {
   it('HSUI-325: the hider menu links the Intranet page', async () => {
     stubFetch({ '/views/hider/latest': HIDER, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/intranet');
-    await screen.findByText(/COMMERCE_CLOUD/); // Wait for proper content to load
+    await screen.findByText('Template: Commerce Cloud');
     expect(screen.getByText('Navigation:')).toBeTruthy();
-    const intranetLink = screen.getByRole('link', { name: 'Intranet' }).getAttribute('href');
-    expect(intranetLink).toBe('/hs/m1/intranet');
+    expect(screen.getByRole('link', { name: 'Intranet' }).getAttribute('href')).toBe('/hs/m1/intranet');
   });
 });
