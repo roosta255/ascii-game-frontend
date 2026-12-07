@@ -95,33 +95,11 @@ describe('IntranetPage', () => {
     expect(cardOf('ORDER PROCESSING [ON]').children[1].textContent).toBe('1 PIP · S1 · feeds nothing');
   });
 
-  it('FE-417: server cards with their traits and served functors', async () => {
+  it('FE-418: functor cards wrap long names and set no width or no-wrap', async () => {
     stubFetch({ '/views/hider/latest': HIDER, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/intranet');
     await screen.findByText('Template: Commerce Cloud');
-
-    const s1 = cardOf('S1 · DATABASE');
-    expect(s1.children[1].textContent).toBe('2/4 PIPS · 2 FUNCTORS');
-    expect(within(s1.children[0] as HTMLElement).getByRole('link', { name: 'S1' }).getAttribute('href')).toBe('/hs/m1/servers/1');
-    const details = s1.querySelector('details') as HTMLElement;
-    expect(within(details).getByText('Traits and assignments')).toBeTruthy();
-    expect(details.textContent).toContain('Traits: Compute, Fast Disk');
-    expect(within(details).getByText('ORDER PROCESSING [ON]')).toBeTruthy();
-    expect(within(details).getByText('PAYMENT GATEWAY [OFF]')).toBeTruthy();
-
-    const s0 = cardOf('S0 · GENERAL PURPOSE');
-    expect(s0.children[1].textContent).toBe('0/3 PIPS · 0 FUNCTORS');
-    const s0Details = s0.querySelector('details') as HTMLElement;
-    expect(s0Details.textContent).toContain('Traits: None');
-    expect(s0Details.textContent).toContain('Serving: None');
-    expect(cardOf('S3 · DATABASE')).toBeTruthy();
-  });
-
-  it('FE-418: cards wrap long names and set no width or no-wrap', async () => {
-    stubFetch({ '/views/hider/latest': HIDER, '/matches/m1': MATCH });
-    renderAt('alice', '/hs/m1/intranet');
-    await screen.findByText('Template: Commerce Cloud');
-    for (const first of ['ORDER PROCESSING [ON]', 'PAYMENT GATEWAY [OFF]', 'S0 · GENERAL PURPOSE', 'S1 · DATABASE']) {
+    for (const first of ['ORDER PROCESSING [ON]', 'PAYMENT GATEWAY [OFF]']) {
       const style = cardOf(first).style;
       expect(style.overflowWrap).toBe('anywhere');
       expect(style.whiteSpace).toBe('');

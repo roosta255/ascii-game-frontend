@@ -29,6 +29,22 @@ export function ServerPage() {
   
   const isHider = mode === "PLAY";
   const matchId = (isHider ? view : publicView).match_id;
+
+  // The server's intranet details (FE-420); none when the match has no intranet.
+  const intranet = (isHider ? view : publicView)?.intranet;
+  const functorLabel = (slot: number) => {
+    const functor = intranet?.functors?.find((f: any) => f.slot === slot);
+    return functor ? `${formatEnumName(functor.type).toUpperCase()} [${functor.on ? "ON" : "OFF"}]` : null;
+  };
+  const served = (server.functor_slots ?? []).map(functorLabel).filter(Boolean);
+  const intranetLines = server.type == null ? null : (
+    <>
+      <p>Type: {formatEnumName(server.type).toUpperCase()}</p>
+      <p>Pips: {server.pips_used} / {server.pips}</p>
+      <p>Traits: {server.traits?.length ? server.traits.map((trait: string) => formatEnumName(trait)).join(", ") : "None"}</p>
+      <p>Serving: {served.length ? served.join(", ") : "None"}</p>
+    </>
+  );
   
   // Get move blocked reason and access info for hiders
   let reason = null;
@@ -43,47 +59,6 @@ export function ServerPage() {
   
   // If move is blocked or match is complete, show the reason and skip hider-only content
   if ((reason !== null || (view && view.phase === 'COMPLETE')) && isHider) {
-    // Render intranet info lines if server has type
-    let intranetLines = null;
-    if (server.type !== null) {
-      const formatServerType = (type: string) => formatEnumName(type).toUpperCase();
-      const formatFunctorType = (type: string) => formatEnumName(type).toUpperCase();
-      
-      const pipsLine = `Pips: ${server.pips_used} / ${server.pips}`;
-      const typeLine = `Type: ${formatServerType(server.type)}`;
-      
-      // Traits line
-      let traitsLine = "Traits: None";
-      if (server.traits && server.traits.length > 0) {
-        traitsLine = `Traits: ${server.traits.map((trait: string) => formatEnumName(trait)).join(", ")}`;
-      }
-      
-      // Serving line
-      let servingLine = "Serving: None";
-      if (server.functor_slots && server.functor_slots.length > 0 && view.intranet?.functors) {
-        const servedFunctors = server.functor_slots.map((slot: number) => {
-          const functor = view.intranet.functors?.find((f: any) => f.slot === slot);
-          if (functor) {
-            return `${formatFunctorType(functor.type)} [${functor.on ? "ON" : "OFF"}]`;
-          }
-          return null;
-        }).filter(Boolean);
-        
-        if (servedFunctors.length > 0) {
-          servingLine = `Serving: ${servedFunctors.join(", ")}`;
-        }
-      }
-      
-      intranetLines = (
-        <>
-          <p>{typeLine}</p>
-          <p>{pipsLine}</p>
-          <p>{traitsLine}</p>
-          <p>{servingLine}</p>
-        </>
-      );
-    }
-    
     return (
       <>
         <h2>Server {n}</h2>
@@ -134,22 +109,7 @@ export function ServerPage() {
   return (
     <>
       <h2>Server {n}</h2>
-      {/* Render intranet info lines if server has type */}
-      {server.type !== null && (
-        <>
-          <p>{`Type: ${formatEnumName(server.type).toUpperCase()}`}</p>
-          <p>{`Pips: ${server.pips_used} / ${server.pips}`}</p>
-          <p>{server.traits && server.traits.length > 0 ? `Traits: ${server.traits.map((trait: string) => formatEnumName(trait)).join(", ")}` : "Traits: None"}</p>
-          <p>
-            {server.functor_slots && server.functor_slots.length > 0 && view.intranet?.functors 
-              ? `Serving: ${server.functor_slots.map((slot: number) => {
-                  const functor = view.intranet?.functors?.find((f: any) => f.slot === slot);
-                  return functor ? `${formatEnumName(functor.type).toUpperCase()} [${functor.on ? "ON" : "OFF"}]` : null;
-                }).filter(Boolean).join(", ")}`
-              : "Serving: None"}
-          </p>
-        </>
-      )}
+      {intranetLines}
       <p>{lightsLine(server.lights)}</p>
       
       {isHider && view && onItLine}

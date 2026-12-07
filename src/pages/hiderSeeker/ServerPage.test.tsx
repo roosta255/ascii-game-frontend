@@ -214,8 +214,8 @@ describe('ServerPage', () => {
     
     // Verify they appear before the lights line
     const heading = screen.getByRole('heading', { name: 'Server 1' });
-    const lightsLine = screen.getByText('HEAT ■ ERR ■ SEEK ■');
-    expect(heading.nextSibling).toBe(null); // Heading is first element
+    const lightsLine = screen.getByText('HEAT · ERR ■ SEEK ■');
+    expect(heading.nextElementSibling).toBe(lines[0]); // Type comes right after the heading
     expect(lightsLine.previousSibling).toBe(lines[3]); // Last intranet line comes before lights line
   });
 
@@ -251,7 +251,7 @@ describe('ServerPage', () => {
     const lines = screen.queryAllByText(/^(Type:|Pips:|Traits:|Serving:)/);
     expect(lines.length).toBe(4);
     
-    const lightsLine = screen.getByText('HEAT ■ ERR ■ SEEK ■');
+    const lightsLine = screen.getByText('HEAT · ERR ■ SEEK ■');
     expect(lightsLine.previousSibling).toBe(lines[3]); // Last intranet line comes before lights line
   });
 
@@ -289,6 +289,6 @@ describe('ServerPage', () => {
     expect(screen.queryByText('Serving: ORDER PROCESSING [ON], PAYMENT GATEWAY [OFF]')).toBeNull();
     
     // Should still have lights line
-    expect(screen.getByText('HEAT ■ ERR ■ SEEK ■')).toBeTruthy();
+    expect(screen.getByText('HEAT · ERR ■ SEEK ■')).toBeTruthy();
   });
 });
