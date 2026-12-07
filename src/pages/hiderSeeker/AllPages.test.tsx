@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { screen } from '@testing-library/react';
-import { renderAt, stubFetch, MATCH, HIDER_VIEW, PUBLIC_VIEW } from './testSupport';
+import { renderAt, stubFetch, MATCH, HIDER_VIEW, PUBLIC_VIEW, HIDER_VIEW_NO_INTRANET, PUBLIC_VIEW_NO_INTRANET, HIDER_VIEW_WITH_INTRANET, PUBLIC_VIEW_WITH_INTRANET } from './testSupport';
 
 describe('AllPages', () => {
   const routes = [
@@ -16,7 +16,8 @@ describe('AllPages', () => {
     '/hs/m1/goals',
     '/hs/m1/goals/1',
     '/hs/m1/events',
-    '/hs/m1/json'
+    '/hs/m1/json',
+    '/hs/m1/intranet'
   ];
 
   it('HSUI-221: there is no Move queue page or menu link', async () => {
@@ -36,10 +37,10 @@ describe('AllPages', () => {
   });
 
   routes.forEach((route) => {
-    it(`renders ${route} as alice with at most one table`, async () => {
+    // Test with original fixtures (fields absent)
+    it(`renders ${route} as alice with at most one table (original fixtures)`, async () => {
       stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
       renderAt('alice', route);
-      
       
       expect(await screen.findByText('T17 — ACTIVE')).toBeTruthy();
       expect(screen.getByText('AP: 6 / 10')).toBeTruthy();
@@ -49,7 +50,7 @@ describe('AllPages', () => {
       expect(screen.queryAllByRole('table').length).toBeLessThanOrEqual(1);
     });
 
-    it(`renders ${route} as a spectator with at most one table`, async () => {
+    it(`renders ${route} as a spectator with at most one table (original fixtures)`, async () => {
       stubFetch({ '/views/public/latest': PUBLIC_VIEW, '/matches/m1': MATCH });
       renderAt('dave', route);
       
@@ -57,5 +58,65 @@ describe('AllPages', () => {
       expect(screen.getByText('Watching')).toBeTruthy();
       expect(screen.queryAllByRole('table').length).toBeLessThanOrEqual(1);
     });
+
+    // Test with NO_INTRANET fixtures (fields null)
+    it(`renders ${route} as alice with at most one table (NO_INTRANET)`, async () => {
+      stubFetch({ '/views/hider/latest': HIDER_VIEW_NO_INTRANET, '/matches/m1': MATCH });
+      renderAt('alice', route);
+      
+      expect(await screen.findByText('T17 — ACTIVE')).toBeTruthy();
+      expect(screen.getByText('AP: 6 / 10')).toBeTruthy();
+      expect(screen.getByText('Connections: 2 / 9 used')).toBeTruthy();
+      expect(screen.getByText('LOA: 1')).toBeTruthy();
+      expect(screen.getByText('Connected: S1')).toBeTruthy();
+      expect(screen.queryAllByRole('table').length).toBeLessThanOrEqual(1);
+    });
+
+    it(`renders ${route} as a spectator with at most one table (NO_INTRANET)`, async () => {
+      stubFetch({ '/views/public/latest': PUBLIC_VIEW_NO_INTRANET, '/matches/m1': MATCH });
+      renderAt('dave', route);
+      
+      expect(await screen.findByText('T17 — ACTIVE')).toBeTruthy();
+      expect(screen.getByText('Watching')).toBeTruthy();
+      expect(screen.queryAllByRole('table').length).toBeLessThanOrEqual(1);
+    });
+
+    // Test with WITH_INTRANET fixtures (fields set)
+    it(`renders ${route} as alice with at most one table (WITH_INTRANET)`, async () => {
+      stubFetch({ '/views/hider/latest': HIDER_VIEW_WITH_INTRANET, '/matches/m1': MATCH });
+      renderAt('alice', route);
+      
+      expect(await screen.findByText('T17 — ACTIVE')).toBeTruthy();
+      expect(screen.getByText('AP: 6 / 10')).toBeTruthy();
+      expect(screen.getByText('Connections: 2 / 9 used')).toBeTruthy();
+      expect(screen.getByText('LOA: 1')).toBeTruthy();
+      expect(screen.getByText('Connected: S1')).toBeTruthy();
+      expect(screen.queryAllByRole('table').length).toBeLessThanOrEqual(1);
+    });
+
+    it(`renders ${route} as a spectator with at most one table (WITH_INTRANET)`, async () => {
+      stubFetch({ '/views/public/latest': PUBLIC_VIEW_WITH_INTRANET, '/matches/m1': MATCH });
+      renderAt('dave', route);
+      
+      expect(await screen.findByText('T17 — ACTIVE')).toBeTruthy();
+      expect(screen.getByText('Watching')).toBeTruthy();
+      expect(screen.queryAllByRole('table').length).toBeLessThanOrEqual(1);
+    });
+
+    // Test with WITH_INTRANET fixtures and phase COMPLETE
+    if (route === '/hs/m1') {  // Only test the main route for complete phase
+      it(`renders ${route} as alice with at most one table (WITH_INTRANET, COMPLETE)`, async () => {
+        const completeMatch = { ...MATCH, phase: 'COMPLETE' };
+        stubFetch({ '/views/hider/latest': HIDER_VIEW_WITH_INTRANET, '/matches/m1': completeMatch });
+        renderAt('alice', route);
+        
+        expect(await screen.findByText('T17 — COMPLETE')).toBeTruthy();
+        expect(screen.getByText('AP: 6 / 10')).toBeTruthy();
+        expect(screen.getByText('Connections: 2 / 9 used')).toBeTruthy();
+        expect(screen.getByText('LOA: 1')).toBeTruthy();
+        expect(screen.getByText('Connected: S1')).toBeTruthy();
+        expect(screen.queryAllByRole('table').length).toBeLessThanOrEqual(1);
+      });
+    }
   });
 });

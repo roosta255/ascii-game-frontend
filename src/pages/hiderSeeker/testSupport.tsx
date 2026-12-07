@@ -62,6 +62,102 @@ export const PUBLIC_VIEW = {
   ],
 };
 
+// Intranet fixtures for testing
+const SERVER_INTRANET_FIELDS = {
+  type: 'DATABASE',
+  traits: ['COMPUTE', 'FAST_DISK'],
+  pips: 4,
+  pips_used: 2,
+  functor_slots: [0, 1]
+};
+
+const INTRANET = {
+  template: 'COMMERCE_CLOUD',
+  metrics: [
+    { name: 'REVENUE', value: 1 },
+    { name: 'THROUGHPUT', value: 0 },
+  ],
+  functors: [
+    { slot: 0, type: 'ORDER_PROCESSING', on: true, pips: 2, server_ids: [1],
+      powered_by: [1], required_traits: ['COMPUTE'], restricted_traits: [],
+      eligible_server_ids: [0, 1], feeds: ['REVENUE'] },
+    { slot: 1, type: 'PAYMENT_GATEWAY', on: false, pips: 3, server_ids: [1],
+      powered_by: [], required_traits: ['SECURE'], restricted_traits: ['PUBLIC_FACING'],
+      eligible_server_ids: [], feeds: ['THROUGHPUT'] },
+  ],
+};
+
+const SERVER_NO_INTRANET_FIELDS = {
+  type: null,
+  traits: null,
+  pips: null,
+  pips_used: null,
+  functor_slots: null
+};
+
+// Create fixtures with intranet data
+export const HIDER_VIEW_WITH_INTRANET = {
+  ...HIDER_VIEW,
+  view_version: 14,
+  intranet: INTRANET,
+  servers: HIDER_VIEW.servers.map((server) => {
+    if (server.server_id === 1) {
+      return { ...server, ...SERVER_INTRANET_FIELDS };
+    } else {
+      // Servers 0 and 3 have their own type, traits, pips and no functor slots
+      return { 
+        ...server, 
+        type: server.server_id === 0 ? 'WEB_SERVER' : 'LOAD_BALANCER',
+        traits: server.server_id === 0 ? ['COMPUTE', 'FAST_DISK'] : ['SECURE'],
+        pips: server.server_id === 0 ? 3 : 2,
+        pips_used: 0,
+        functor_slots: []
+      };
+    }
+  })
+};
+
+export const PUBLIC_VIEW_WITH_INTRANET = {
+  ...PUBLIC_VIEW,
+  view_version: 14,
+  intranet: INTRANET,
+  servers: PUBLIC_VIEW.servers.map((server) => {
+    if (server.server_id === 1) {
+      return { ...server, ...SERVER_INTRANET_FIELDS };
+    } else {
+      // Servers 0 and 3 have their own type, traits, pips and no functor slots
+      return { 
+        ...server, 
+        type: server.server_id === 0 ? 'WEB_SERVER' : 'LOAD_BALANCER',
+        traits: server.server_id === 0 ? ['COMPUTE', 'FAST_DISK'] : ['SECURE'],
+        pips: server.server_id === 0 ? 3 : 2,
+        pips_used: 0,
+        functor_slots: []
+      };
+    }
+  })
+};
+
+export const HIDER_VIEW_NO_INTRANET = {
+  ...HIDER_VIEW,
+  view_version: 14,
+  intranet: null,
+  servers: HIDER_VIEW.servers.map((server) => ({
+    ...server,
+    ...SERVER_NO_INTRANET_FIELDS
+  }))
+};
+
+export const PUBLIC_VIEW_NO_INTRANET = {
+  ...PUBLIC_VIEW,
+  view_version: 14,
+  intranet: null,
+  servers: PUBLIC_VIEW.servers.map((server) => ({
+    ...server,
+    ...SERVER_NO_INTRANET_FIELDS
+  }))
+};
+
 // Renders path (for example /hs/m1/result) logged in as account.
 export function renderAt(account: string, path: string) {
   localStorage.setItem('currentAccount', account);
