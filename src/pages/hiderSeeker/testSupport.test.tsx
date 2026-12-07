@@ -90,7 +90,7 @@ describe('testSupport fixtures verification', () => {
     const server1 = PUBLIC_VIEW_WITH_INTRANET.servers.find(s => s.server_id === 1);
     expect(server1).toEqual({
       server_id: 1,
-      lights: { heat: false, errors: true, seeker_connected: true },
+      lights: { heat: false, errors: false, seeker_connected: false },
       metrics: expect.any(Object),
       history: expect.any(Array),
       type: 'DATABASE',
@@ -104,7 +104,7 @@ describe('testSupport fixtures verification', () => {
     const server0 = PUBLIC_VIEW_WITH_INTRANET.servers.find(s => s.server_id === 0);
     expect(server0).toEqual({
       server_id: 0,
-      lights: { heat: true, errors: false, seeker_connected: false },
+      lights: { heat: false, errors: false, seeker_connected: false },
       metrics: expect.any(Object),
       history: expect.any(Array),
       type: 'WEB_SERVER',

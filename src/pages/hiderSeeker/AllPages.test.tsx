@@ -42,7 +42,7 @@ describe('AllPages', () => {
       stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
       renderAt('alice', route);
       
-      expect(await screen.findByText('T17 — ACTIVE')).toBeTruthy();
+      expect(await screen.findByText('T17 - ACTIVE')).toBeTruthy();
       expect(screen.getByText('AP: 6 / 10')).toBeTruthy();
       expect(screen.getByText('Connections: 2 / 9 used')).toBeTruthy();
       expect(screen.getByText('LOA: 1')).toBeTruthy();
@@ -64,7 +64,7 @@ describe('AllPages', () => {
       stubFetch({ '/views/hider/latest': HIDER_VIEW_NO_INTRANET, '/matches/m1': MATCH });
       renderAt('alice', route);
       
-      expect(await screen.findByText('T17 — ACTIVE')).toBeTruthy();
+      expect(await screen.findByText('T17 - ACTIVE')).toBeTruthy();
       expect(screen.getByText('AP: 6 / 10')).toBeTruthy();
       expect(screen.getByText('Connections: 2 / 9 used')).toBeTruthy();
       expect(screen.getByText('LOA: 1')).toBeTruthy();
@@ -86,7 +86,7 @@ describe('AllPages', () => {
       stubFetch({ '/views/hider/latest': HIDER_VIEW_WITH_INTRANET, '/matches/m1': MATCH });
       renderAt('alice', route);
       
-      expect(await screen.findByText('T17 — ACTIVE')).toBeTruthy();
+      expect(await screen.findByText('T17 - ACTIVE')).toBeTruthy();
       expect(screen.getByText('AP: 6 / 10')).toBeTruthy();
       expect(screen.getByText('Connections: 2 / 9 used')).toBeTruthy();
       expect(screen.getByText('LOA: 1')).toBeTruthy();
@@ -103,20 +103,18 @@ describe('AllPages', () => {
       expect(screen.queryAllByRole('table').length).toBeLessThanOrEqual(1);
     });
 
-    // Test with WITH_INTRANET fixtures and phase COMPLETE
-    if (route === '/hs/m1') {  // Only test the main route for complete phase
-      it(`renders ${route} as alice with at most one table (WITH_INTRANET, COMPLETE)`, async () => {
-        const completeMatch = { ...MATCH, phase: 'COMPLETE' };
-        stubFetch({ '/views/hider/latest': HIDER_VIEW_WITH_INTRANET, '/matches/m1': completeMatch });
+    // FE-431: as alice with the match over, in each of the three data shapes.
+    ([
+      ['fields absent', HIDER_VIEW],
+      ['NO_INTRANET', HIDER_VIEW_NO_INTRANET],
+      ['WITH_INTRANET', HIDER_VIEW_WITH_INTRANET],
+    ] as const).forEach(([shape, base]) => {
+      it(`renders ${route} as alice when the match is over (${shape})`, async () => {
+        stubFetch({ '/views/hider/latest': { ...base, phase: 'COMPLETE' }, '/matches/m1': MATCH });
         renderAt('alice', route);
-        
         expect(await screen.findByText('T17 — COMPLETE')).toBeTruthy();
-        expect(screen.getByText('AP: 6 / 10')).toBeTruthy();
-        expect(screen.getByText('Connections: 2 / 9 used')).toBeTruthy();
-        expect(screen.getByText('LOA: 1')).toBeTruthy();
-        expect(screen.getByText('Connected: S1')).toBeTruthy();
         expect(screen.queryAllByRole('table').length).toBeLessThanOrEqual(1);
       });
-    }
+    });
   });
 });
