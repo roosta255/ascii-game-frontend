@@ -7,7 +7,14 @@ describe('JsonPage', () => {
   it('HSUI-231: renders correctly for a hider view', async () => {
     stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
     const { container } = renderAt('alice', '/hs/m1/json');
-    expect(await screen.findByText('T17 ACTIVE │ AP 6/10 │ CONN 4 free · 2 in use │ LOA 1 │ ON S1')).toBeTruthy();
+    
+    // Check that the new stacked header lines are present
+    expect(await screen.findByText('T17 - ACTIVE')).toBeTruthy();
+    expect(screen.getByText('AP: 6 / 10')).toBeTruthy();
+    expect(screen.getByText('Connections: 2 / 9 used')).toBeTruthy();
+    expect(screen.getByText('LOA: 1')).toBeTruthy();
+    expect(screen.getByText('Connected: S1')).toBeTruthy();
+    
     expect(container.querySelector('pre')?.textContent).toBe(matchJson(MATCH, HIDER_VIEW));
     expect(screen.getByRole('button', { name: 'Copy' })).toBeTruthy();
     expect(screen.queryAllByRole('table').length).toBe(0);
@@ -19,7 +26,11 @@ describe('JsonPage', () => {
   it('HSUI-232: renders correctly for a spectator view', async () => {
     stubFetch({ '/views/public/latest': PUBLIC_VIEW, '/matches/m1': MATCH });
     const { container } = renderAt('dave', '/hs/m1/json');
-    expect(await screen.findByText('T17 ACTIVE │ WATCHING')).toBeTruthy();
+    
+    // Check that the new stacked header lines are present
+    expect(await screen.findByText('T17 - ACTIVE')).toBeTruthy();
+    expect(screen.getByText('Watching')).toBeTruthy();
+    
     expect(container.querySelector('pre')?.textContent).toBe(matchJson(MATCH, PUBLIC_VIEW));
   });
 
@@ -33,7 +44,13 @@ describe('JsonPage', () => {
     });
     
     const { container } = renderAt('alice', '/hs/m1/json');
-    expect(await screen.findByText('T17 ACTIVE │ AP 6/10 │ CONN 4 free · 2 in use │ LOA 1 │ ON S1')).toBeTruthy();
+    
+    // Check that the new stacked header lines are present
+    expect(await screen.findByText('T17 - ACTIVE')).toBeTruthy();
+    expect(screen.getByText('AP: 6 / 10')).toBeTruthy();
+    expect(screen.getByText('Connections: 2 / 9 used')).toBeTruthy();
+    expect(screen.getByText('LOA: 1')).toBeTruthy();
+    expect(screen.getByText('Connected: S1')).toBeTruthy();
     
     const copyButton = screen.getByRole('button', { name: 'Copy' });
     fireEvent.click(copyButton);
@@ -55,7 +72,13 @@ describe('JsonPage', () => {
     });
     
     const { container } = renderAt('alice', '/hs/m1/json');
-    expect(await screen.findByText('T17 ACTIVE │ AP 6/10 │ CONN 4 free · 2 in use │ LOA 1 │ ON S1')).toBeTruthy();
+    
+    // Check that the new stacked header lines are present
+    expect(await screen.findByText('T17 - ACTIVE')).toBeTruthy();
+    expect(screen.getByText('AP: 6 / 10')).toBeTruthy();
+    expect(screen.getByText('Connections: 2 / 9 used')).toBeTruthy();
+    expect(screen.getByText('LOA: 1')).toBeTruthy();
+    expect(screen.getByText('Connected: S1')).toBeTruthy();
     
     const copyButton = screen.getByRole('button', { name: 'Copy' });
     fireEvent.click(copyButton);
@@ -67,7 +90,13 @@ describe('JsonPage', () => {
   it('HSUI-234: menu contains JSON link for both hider and spectator', async () => {
     stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/json');
-    expect(await screen.findByText('T17 ACTIVE │ AP 6/10 │ CONN 4 free · 2 in use │ LOA 1 │ ON S1')).toBeTruthy();
+    
+    // Check that the new stacked header lines are present
+    expect(await screen.findByText('T17 - ACTIVE')).toBeTruthy();
+    expect(screen.getByText('AP: 6 / 10')).toBeTruthy();
+    expect(screen.getByText('Connections: 2 / 9 used')).toBeTruthy();
+    expect(screen.getByText('LOA: 1')).toBeTruthy();
+    expect(screen.getByText('Connected: S1')).toBeTruthy();
     
     // Check that Navigation heading exists
     expect(screen.getByText('Navigation:')).toBeTruthy();
@@ -80,7 +109,10 @@ describe('JsonPage', () => {
   it('HSUI-234: menu contains JSON link for spectator', async () => {
     stubFetch({ '/views/public/latest': PUBLIC_VIEW, '/matches/m1': MATCH });
     renderAt('dave', '/hs/m1/json');
-    expect(await screen.findByText('T17 ACTIVE │ WATCHING')).toBeTruthy();
+    
+    // Check that the new stacked header lines are present
+    expect(await screen.findByText('T17 - ACTIVE')).toBeTruthy();
+    expect(screen.getByText('Watching')).toBeTruthy();
     
     // Check that Navigation heading exists
     expect(screen.getByText('Navigation:')).toBeTruthy();
@@ -93,7 +125,13 @@ describe('JsonPage', () => {
   it('HSUI-236: page does not display any trace information', async () => {
     stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/json');
-    expect(await screen.findByText('T17 ACTIVE │ AP 6/10 │ CONN 4 free · 2 in use │ LOA 1 │ ON S1')).toBeTruthy();
+    
+    // Check that the new stacked header lines are present
+    expect(await screen.findByText('T17 - ACTIVE')).toBeTruthy();
+    expect(screen.getByText('AP: 6 / 10')).toBeTruthy();
+    expect(screen.getByText('Connections: 2 / 9 used')).toBeTruthy();
+    expect(screen.getByText('LOA: 1')).toBeTruthy();
+    expect(screen.getByText('Connected: S1')).toBeTruthy();
     
     // Check that no element contains "trace" (case-insensitive)
     const allElements = document.querySelectorAll('*');
@@ -106,7 +144,13 @@ describe('JsonPage', () => {
   it('HSUI-237: page renders zero table elements', async () => {
     stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/json');
-    expect(await screen.findByText('T17 ACTIVE │ AP 6/10 │ CONN 4 free · 2 in use │ LOA 1 │ ON S1')).toBeTruthy();
+    
+    // Check that the new stacked header lines are present
+    expect(await screen.findByText('T17 - ACTIVE')).toBeTruthy();
+    expect(screen.getByText('AP: 6 / 10')).toBeTruthy();
+    expect(screen.getByText('Connections: 2 / 9 used')).toBeTruthy();
+    expect(screen.getByText('LOA: 1')).toBeTruthy();
+    expect(screen.getByText('Connected: S1')).toBeTruthy();
     
     // Verify no tables are rendered
     expect(screen.queryAllByRole('table').length).toBe(0);

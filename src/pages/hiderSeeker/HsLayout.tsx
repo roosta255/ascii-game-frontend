@@ -1,6 +1,6 @@
 import { useHsMatch } from "../../hiderSeeker/HsMatchContext";
 import { Outlet, Link } from "react-router-dom";
-import { hiderStatusLine, spectatorStatusLine } from "../../hiderSeeker/statusLine";
+import { connectionCounts } from "../../hiderSeeker/statusLine";
 import { HsMenu } from "../../hiderSeeker/HsMenu";
 import { HsLobby } from "./HsLobby";
 import { HsMatchProvider } from "../../hiderSeeker/HsMatchContext";
@@ -48,14 +48,28 @@ function LayoutContent() {
     );
   }
   
-  // Render status line based on mode and view
-  const statusLine = mode === "PLAY" 
-    ? hiderStatusLine(selectedView) 
-    : spectatorStatusLine(selectedView);
+  // Render status header based on mode and view
+  const isHider = mode === "PLAY";
   
   return (
     <div style={{ padding: 16 }}>
-      <p>{statusLine}</p>
+      {isHider ? (
+        <>
+          <p>T{selectedView.tick} - {selectedView.phase}</p>
+          <p>AP: {selectedView.self.action_points} / {selectedView.rules.ap_cap}</p>
+          <p>Connections: {connectionCounts(selectedView).inUse} / {connectionCounts(selectedView).total} used</p>
+          <p>LOA: {selectedView.self.loa}</p>
+          <p>{selectedView.self.connected_server_ids && selectedView.self.connected_server_ids.length > 0 
+            ? `Connected: ${selectedView.self.connected_server_ids.map((id: number) => `S${id}`).join(', ')}`
+            : 'Connected: none'
+          }</p>
+        </>
+      ) : (
+        <>
+          <p>T{selectedView.tick} - {selectedView.phase}</p>
+          <p>Watching</p>
+        </>
+      )}
       <Outlet />
       {error && <p style={{ color: "red" }}>{error}</p>}
       <HsMenu />

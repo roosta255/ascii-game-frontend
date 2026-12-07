@@ -7,8 +7,12 @@ describe('PlayerPage', () => {
     stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/player');
     
-    // Wait for the status line to appear (this is what other tests do)
-    await screen.findByText('T17 ACTIVE │ AP 6/10 │ CONN 4 free · 2 in use │ LOA 1 │ ON S1');
+    // Check that the new stacked header lines are present
+    expect(await screen.findByText('T17 - ACTIVE')).toBeTruthy();
+    expect(screen.getByText('AP: 6 / 10')).toBeTruthy();
+    expect(screen.getByText('Connections: 2 / 9 used')).toBeTruthy();
+    expect(screen.getByText('LOA: 1')).toBeTruthy();
+    expect(screen.getByText('Connected: S1')).toBeTruthy();
     
     // Verify there's only one table
     expect(screen.queryAllByRole('table').length).toBeLessThanOrEqual(1);
