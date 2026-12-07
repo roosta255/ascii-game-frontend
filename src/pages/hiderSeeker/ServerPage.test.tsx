@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { screen, within, fireEvent, waitFor } from '@testing-library/react';
-import { renderAt, stubFetch, MATCH, HIDER_VIEW, PUBLIC_VIEW } from './testSupport';
+import { screen, within, fireEvent, waitFor, cleanup } from '@testing-library/react';
+import { renderAt, stubFetch, MATCH, HIDER_VIEW, PUBLIC_VIEW, HIDER_VIEW_WITH_INTRANET, PUBLIC_VIEW_WITH_INTRANET, HIDER_VIEW_NO_INTRANET, PUBLIC_VIEW_NO_INTRANET } from './testSupport';
 
 describe('ServerPage', () => {
   // Test helper to create a server with intranet fields
@@ -290,5 +290,64 @@ describe('ServerPage', () => {
     
     // Should still have lights line
     expect(screen.getByText('HEAT · ERR ■ SEEK ■')).toBeTruthy();
+  });
+
+  // FE-432: regressions for the milestone 42a crash (a missing or null `type`
+  // must not be formatted; spectators have no hider view).
+  it('FE-432: a server with no intranet fields renders without intranet lines (hider)', async () => {
+    stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/servers/1');
+    expect(await screen.findByRole('heading', { name: 'Server 1' })).toBeTruthy();
+    expect(screen.getByText('HEAT · ERR ■ SEEK ■')).toBeTruthy();
+    expect(screen.queryByText(/^Type:/)).toBeNull();
+  });
+
+  it('FE-432: a server with no intranet fields renders without intranet lines (spectator)', async () => {
+    stubFetch({ '/views/public/latest': PUBLIC_VIEW, '/matches/m1': MATCH });
+    renderAt('dave', '/hs/m1/servers/1');
+    expect(await screen.findByRole('heading', { name: 'Server 1' })).toBeTruthy();
+    expect(screen.getByText('HEAT · ERR · SEEK ·')).toBeTruthy();
+    expect(screen.queryByText(/^Type:/)).toBeNull();
+  });
+
+  it('FE-432: null intranet fields render no intranet lines, hider and spectator', async () => {
+    stubFetch({ '/views/hider/latest': HIDER_VIEW_NO_INTRANET, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/servers/1');
+    expect(await screen.findByRole('heading', { name: 'Server 1' })).toBeTruthy();
+    expect(screen.queryByText(/^Type:/)).toBeNull();
+    cleanup();
+    stubFetch({ '/views/public/latest': PUBLIC_VIEW_NO_INTRANET, '/matches/m1': MATCH });
+    renderAt('dave', '/hs/m1/servers/1');
+    expect(await screen.findByRole('heading', { name: 'Server 1' })).toBeTruthy();
+    expect(screen.queryByText(/^Type:/)).toBeNull();
+  });
+
+  it('FE-432: with the match over, the four intranet lines still appear', async () => {
+    stubFetch({ '/views/hider/latest': { ...HIDER_VIEW_WITH_INTRANET, phase: 'COMPLETE' }, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/servers/1');
+    expect(await screen.findByText('Type: DATABASE')).toBeTruthy();
+    expect(screen.getByText('Pips: 2 / 4')).toBeTruthy();
+    expect(screen.getByText('Traits: Compute, Fast Disk')).toBeTruthy();
+    expect(screen.getByText('Serving: ORDER PROCESSING [ON], PAYMENT GATEWAY [OFF]')).toBeTruthy();
+  });
+
+  it('FE-432: a spectator with intranet data sees what the server serves', async () => {
+    stubFetch({ '/views/public/latest': PUBLIC_VIEW_WITH_INTRANET, '/matches/m1': MATCH });
+    renderAt('dave', '/hs/m1/servers/1');
+    expect(await screen.findByText('Serving: ORDER PROCESSING [ON], PAYMENT GATEWAY [OFF]')).toBeTruthy();
+  });
+
+  it('FE-432: a server with a type but no intranet in the view serves None', async () => {
+    stubFetch({ '/views/hider/latest': { ...HIDER_VIEW_WITH_INTRANET, intranet: null }, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/servers/1');
+    expect(await screen.findByText('Type: DATABASE')).toBeTruthy();
+    expect(screen.getByText('Serving: None')).toBeTruthy();
+  });
+
+  it('FE-432: a functor slot missing from the intranet is left out of Serving', async () => {
+    const onlySlot0 = { ...HIDER_VIEW_WITH_INTRANET.intranet, functors: [HIDER_VIEW_WITH_INTRANET.intranet.functors[0]] };
+    stubFetch({ '/views/hider/latest': { ...HIDER_VIEW_WITH_INTRANET, intranet: onlySlot0 }, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/servers/1');
+    expect(await screen.findByText('Serving: ORDER PROCESSING [ON]')).toBeTruthy();
   });
 });
