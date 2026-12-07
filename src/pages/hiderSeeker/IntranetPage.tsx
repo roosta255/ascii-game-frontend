@@ -17,20 +17,15 @@ export function IntranetPage() {
     return <p>The match has no intranet.</p>;
   }
 
-  // Helper to format server type for display
-  const formatServerType = (type: string) => {
-    return type.toUpperCase();
-  };
+  // Functor and server types are shown in capitals, as words (FE-413).
+  const formatServerType = (type: string) => formatEnumName(type).toUpperCase();
+  const formatFunctorType = (type: string) => formatEnumName(type).toUpperCase();
 
-  // Helper to format functor type for display
-  const formatFunctorType = (type: string) => {
-    return type.toUpperCase();
-  };
+  // "1 PIP", "2 PIPS"; "1 FUNCTOR", "2 FUNCTORS".
+  const pluralize = (word: string, count: number) => (count === 1 ? word : `${word}S`);
 
-  // Helper to pluralize words
-  const pluralize = (word: string, count: number) => {
-    return count === 1 ? word : `${word}s`;
-  };
+  // Cards are separated by a subtle line, not boxed (FE-418).
+  const cardStyle = { padding: "0.5rem 0", borderTop: "1px solid #ccc", overflowWrap: "anywhere" as const };
 
   // Helper to render server links or "no server"
   const renderServerLinks = (serverIds: number[] | null | undefined) => {
@@ -50,7 +45,7 @@ export function IntranetPage() {
     if (!feeds || feeds.length === 0) {
       return "feeds nothing";
     }
-    return feeds.join(", ");
+    return feeds.map(feed => formatEnumName(feed)).join(", ");
   };
 
   // Helper to render traits list or "None"
@@ -93,7 +88,7 @@ export function IntranetPage() {
       <div>
         <h3>Functors ({intranet.functors.length})</h3>
         {intranet.functors.map((functor: any) => (
-          <div key={functor.slot} style={{ marginBottom: "1rem", padding: "0.5rem", border: "1px solid #ccc", borderRadius: "4px", overflowWrap: "anywhere" }}>
+          <div key={functor.slot} style={cardStyle}>
             <div>
               {formatFunctorType(functor.type)} [{functor.on ? "ON" : "OFF"}]
             </div>
@@ -115,7 +110,7 @@ export function IntranetPage() {
       <div>
         <h3>Active Servers ({(currentView.servers ?? []).length})</h3>
         {(currentView.servers ?? []).map((server: any) => (
-          <div key={server.server_id} style={{ marginBottom: "1rem", padding: "0.5rem", border: "1px solid #ccc", borderRadius: "4px", overflowWrap: "anywhere" }}>
+          <div key={server.server_id} style={cardStyle}>
             <div>
               <Link to={`/hs/${matchId}/servers/${server.server_id}`}>S{server.server_id}</Link> · {formatServerType(server.type)}
             </div>
@@ -126,12 +121,12 @@ export function IntranetPage() {
               <summary>Traits and assignments</summary>
               <div style={{ paddingLeft: "1rem" }}>
                 <div><strong>Traits:</strong> {renderTraits(server.traits)}</div>
-                <div><strong>Serving:</strong> 
+                <div><strong>Serving:</strong>{" "}
                   {(server.functor_slots ?? []).length > 0 ? (
                     server.functor_slots.map((slot: number) => {
                       const functor = intranet.functors.find((f: any) => f.slot === slot);
                       return functor ? (
-                        <div key={slot}>{functor.on ? "[ON] " : "[OFF] "}{formatEnumName(functor.type)}</div>
+                        <div key={slot}>{formatFunctorType(functor.type)} [{functor.on ? "ON" : "OFF"}]</div>
                       ) : null;
                     })
                   ) : (
