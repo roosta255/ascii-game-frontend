@@ -5,6 +5,7 @@ import { moveBlockedReason } from '../../hiderSeeker/statusLine';
 import { Link, useNavigate } from 'react-router-dom';
 import Sparkline from '../../hiderSeeker/Sparkline';
 import { METRIC_ORDER } from '../../hiderSeeker/viewText';
+import { formatEnumName } from '../../functions/formatEnumName';
 
 export function ServerPage() {
   const { serverId: serverIdParam } = useParams<{ serverId: string }>();
@@ -28,6 +29,22 @@ export function ServerPage() {
   
   const isHider = mode === "PLAY";
   const matchId = (isHider ? view : publicView).match_id;
+
+  // The server's intranet details (FE-420); none when the match has no intranet.
+  const intranet = (isHider ? view : publicView)?.intranet;
+  const functorLabel = (slot: number) => {
+    const functor = intranet?.functors?.find((f: any) => f.slot === slot);
+    return functor ? `${formatEnumName(functor.type).toUpperCase()} [${functor.on ? "ON" : "OFF"}]` : null;
+  };
+  const served = (server.functor_slots ?? []).map(functorLabel).filter(Boolean);
+  const intranetLines = server.type == null ? null : (
+    <>
+      <p>Type: {formatEnumName(server.type).toUpperCase()}</p>
+      <p>Pips: {server.pips_used} / {server.pips}</p>
+      <p>Traits: {server.traits?.length ? server.traits.map((trait: string) => formatEnumName(trait)).join(", ") : "None"}</p>
+      <p>Serving: {served.length ? served.join(", ") : "None"}</p>
+    </>
+  );
   
   // Get move blocked reason and access info for hiders
   let reason = null;
@@ -45,6 +62,7 @@ export function ServerPage() {
     return (
       <>
         <h2>Server {n}</h2>
+        {intranetLines}
         <p>{lightsLine(server.lights)}</p>
         {server.metrics !== null && (
           <table>
@@ -91,6 +109,7 @@ export function ServerPage() {
   return (
     <>
       <h2>Server {n}</h2>
+      {intranetLines}
       <p>{lightsLine(server.lights)}</p>
       
       {isHider && view && onItLine}
