@@ -8,7 +8,11 @@ describe('ServerActionsPage', () => {
   it('HSUI-191: as alice, Play on Boost CPU shows the result', async () => {
     const fetchFn = stubFetch({ '/views/hider/latest': HIDER_VIEW, '/intents': MOVE_RESULT, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/servers/1/actions');
-    expect(await screen.findByText('T17 ACTIVE │ AP 6/10 │ CONN 4 free · 2 in use │ LOA 1 │ ON S1')).toBeTruthy();
+    expect(await screen.findByText('T17 — ACTIVE')).toBeTruthy();
+    expect(screen.getByText('AP: 6 / 10')).toBeTruthy();
+    expect(screen.getByText('Connections: 2 / 9 used')).toBeTruthy();
+    expect(screen.getByText('LOA: 1')).toBeTruthy();
+    expect(screen.getByText('Connected: S1')).toBeTruthy();
     expect(screen.queryAllByRole('table').length).toBeLessThanOrEqual(1);
     const rows = within(screen.getByRole('table')).getAllByRole('row');
     expect(rows.length).toBe(7);
@@ -43,7 +47,11 @@ describe('ServerActionsPage', () => {
     });
     vi.stubGlobal('fetch', fetchFn);
     renderAt('alice', '/hs/m1/servers/1/actions');
-    expect(await screen.findByText('T17 ACTIVE │ AP 6/10 │ CONN 4 free · 2 in use │ LOA 1 │ ON S1')).toBeTruthy();
+    expect(await screen.findByText('T17 — ACTIVE')).toBeTruthy();
+    expect(screen.getByText('AP: 6 / 10')).toBeTruthy();
+    expect(screen.getByText('Connections: 2 / 9 used')).toBeTruthy();
+    expect(screen.getByText('LOA: 1')).toBeTruthy();
+    expect(screen.getByText('Connected: S1')).toBeTruthy();
     const rows = within(screen.getByRole('table')).getAllByRole('row');
     fireEvent.click(within(rows[3]).getByRole('button', { name: 'Play' }));
     expect(await screen.findByText('The match moved on to revision 12. Check the new state and resubmit.')).toBeTruthy();
@@ -52,7 +60,8 @@ describe('ServerActionsPage', () => {
   it('as a spectator', async () => {
     stubFetch({ '/views/public/latest': PUBLIC_VIEW, '/matches/m1': MATCH });
     renderAt('dave', '/hs/m1/servers/1/actions');
-    expect(await screen.findByText('T17 ACTIVE │ WATCHING')).toBeTruthy();
+    expect(await screen.findByText('T17 — ACTIVE')).toBeTruthy();
+    expect(screen.getByText('Watching')).toBeTruthy();
     expect(screen.queryAllByRole('table').length).toBeLessThanOrEqual(1);
   });
 

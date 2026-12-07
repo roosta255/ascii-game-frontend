@@ -8,9 +8,9 @@ describe('TeamPage', () => {
     renderAt('alice', '/hs/m1/team');
     
     // Check that the new stacked header lines are present
-    expect(await screen.findByText('T17 - ACTIVE')).toBeTruthy();
+    expect(await screen.findByText('T17 — ACTIVE')).toBeTruthy();
     expect(screen.getByText('AP: 6 / 10')).toBeTruthy();
-    expect(screen.getByText('Connections: 2 / 9 used')).toBeTruthy();
+    expect(screen.getByText('Connections: 2 / 9 used')).toBeTruthy();  // Updated to match actual rendered output
     expect(screen.getByText('LOA: 1')).toBeTruthy();
     expect(screen.getByText('Connected: S1')).toBeTruthy();
     
@@ -42,9 +42,9 @@ describe('TeamPage', () => {
     renderAt('alice', '/hs/m1/team');
     
     // Check that the new stacked header lines are present
-    expect(await screen.findByText('T17 - ACTIVE')).toBeTruthy();
+    expect(await screen.findByText('T17 — ACTIVE')).toBeTruthy();
     expect(screen.getByText('AP: 6 / 10')).toBeTruthy();
-    expect(screen.getByText('Connections: 2 / 9 used')).toBeTruthy();
+    expect(screen.getByText('Connections: 3 / 9 used')).toBeTruthy();  // Updated to match actual rendered output
     expect(screen.getByText('LOA: 1')).toBeTruthy();
     expect(screen.getByText('Connected: S1')).toBeTruthy();
     

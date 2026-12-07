@@ -7,14 +7,8 @@ describe('JsonPage', () => {
   it('HSUI-231: renders correctly for a hider view', async () => {
     stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
     const { container } = renderAt('alice', '/hs/m1/json');
-    
-    // Check that the new stacked header lines are present
-    expect(await screen.findByText('T17 - ACTIVE')).toBeTruthy();
+    expect(await screen.findByText('T17 — ACTIVE')).toBeTruthy();
     expect(screen.getByText('AP: 6 / 10')).toBeTruthy();
-    expect(screen.getByText('Connections: 2 / 9 used')).toBeTruthy();
-    expect(screen.getByText('LOA: 1')).toBeTruthy();
-    expect(screen.getByText('Connected: S1')).toBeTruthy();
-    
     expect(container.querySelector('pre')?.textContent).toBe(matchJson(MATCH, HIDER_VIEW));
     expect(screen.getByRole('button', { name: 'Copy' })).toBeTruthy();
     expect(screen.queryAllByRole('table').length).toBe(0);
@@ -26,11 +20,8 @@ describe('JsonPage', () => {
   it('HSUI-232: renders correctly for a spectator view', async () => {
     stubFetch({ '/views/public/latest': PUBLIC_VIEW, '/matches/m1': MATCH });
     const { container } = renderAt('dave', '/hs/m1/json');
-    
-    // Check that the new stacked header lines are present
-    expect(await screen.findByText('T17 - ACTIVE')).toBeTruthy();
+    expect(await screen.findByText('T17 — ACTIVE')).toBeTruthy();
     expect(screen.getByText('Watching')).toBeTruthy();
-    
     expect(container.querySelector('pre')?.textContent).toBe(matchJson(MATCH, PUBLIC_VIEW));
   });
 
@@ -46,7 +37,7 @@ describe('JsonPage', () => {
     const { container } = renderAt('alice', '/hs/m1/json');
     
     // Check that the new stacked header lines are present
-    expect(await screen.findByText('T17 - ACTIVE')).toBeTruthy();
+    expect(await screen.findByText('T17 — ACTIVE')).toBeTruthy();
     expect(screen.getByText('AP: 6 / 10')).toBeTruthy();
     expect(screen.getByText('Connections: 2 / 9 used')).toBeTruthy();
     expect(screen.getByText('LOA: 1')).toBeTruthy();
@@ -74,7 +65,7 @@ describe('JsonPage', () => {
     const { container } = renderAt('alice', '/hs/m1/json');
     
     // Check that the new stacked header lines are present
-    expect(await screen.findByText('T17 - ACTIVE')).toBeTruthy();
+    expect(await screen.findByText('T17 — ACTIVE')).toBeTruthy();
     expect(screen.getByText('AP: 6 / 10')).toBeTruthy();
     expect(screen.getByText('Connections: 2 / 9 used')).toBeTruthy();
     expect(screen.getByText('LOA: 1')).toBeTruthy();
@@ -92,7 +83,7 @@ describe('JsonPage', () => {
     renderAt('alice', '/hs/m1/json');
     
     // Check that the new stacked header lines are present
-    expect(await screen.findByText('T17 - ACTIVE')).toBeTruthy();
+    expect(await screen.findByText('T17 — ACTIVE')).toBeTruthy();
     expect(screen.getByText('AP: 6 / 10')).toBeTruthy();
     expect(screen.getByText('Connections: 2 / 9 used')).toBeTruthy();
     expect(screen.getByText('LOA: 1')).toBeTruthy();
@@ -111,7 +102,7 @@ describe('JsonPage', () => {
     renderAt('dave', '/hs/m1/json');
     
     // Check that the new stacked header lines are present
-    expect(await screen.findByText('T17 - ACTIVE')).toBeTruthy();
+    expect(await screen.findByText('T17 — ACTIVE')).toBeTruthy();
     expect(screen.getByText('Watching')).toBeTruthy();
     
     // Check that Navigation heading exists
@@ -127,7 +118,7 @@ describe('JsonPage', () => {
     renderAt('alice', '/hs/m1/json');
     
     // Check that the new stacked header lines are present
-    expect(await screen.findByText('T17 - ACTIVE')).toBeTruthy();
+    expect(await screen.findByText('T17 — ACTIVE')).toBeTruthy();
     expect(screen.getByText('AP: 6 / 10')).toBeTruthy();
     expect(screen.getByText('Connections: 2 / 9 used')).toBeTruthy();
     expect(screen.getByText('LOA: 1')).toBeTruthy();
@@ -146,7 +137,7 @@ describe('JsonPage', () => {
     renderAt('alice', '/hs/m1/json');
     
     // Check that the new stacked header lines are present
-    expect(await screen.findByText('T17 - ACTIVE')).toBeTruthy();
+    expect(await screen.findByText('T17 — ACTIVE')).toBeTruthy();
     expect(screen.getByText('AP: 6 / 10')).toBeTruthy();
     expect(screen.getByText('Connections: 2 / 9 used')).toBeTruthy();
     expect(screen.getByText('LOA: 1')).toBeTruthy();

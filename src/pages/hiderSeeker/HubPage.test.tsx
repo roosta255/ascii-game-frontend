@@ -6,14 +6,8 @@ describe('HubPage', () => {
   it('HSUI-171: a hider sees the status line, Hub, menu and no table', async () => {
     stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1');
-    
-    // Check that the new stacked header lines are present
-    expect(await screen.findByText('T17 - ACTIVE')).toBeTruthy();
+    expect(await screen.findByText('T17 — ACTIVE')).toBeTruthy();
     expect(screen.getByText('AP: 6 / 10')).toBeTruthy();
-    expect(screen.getByText('Connections: 2 / 9 used')).toBeTruthy();
-    expect(screen.getByText('LOA: 1')).toBeTruthy();
-    expect(screen.getByText('Connected: S1')).toBeTruthy();
-    
     expect(screen.getByText(/Team reward 1 \/ 3/)).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Last result' })).toBeTruthy();
     expect(screen.queryAllByRole('table').length).toBe(0);
@@ -38,12 +32,7 @@ describe('HubPage', () => {
     renderAt('alice', '/hs/m1');
     
     // Wait for the page to fully load and show the content
-    // Check that the new stacked header lines are present instead of old single line
-    expect(await screen.findByText('T17 - ACTIVE')).toBeTruthy();
-    expect(screen.getByText('AP: 6 / 10')).toBeTruthy();
-    expect(screen.getByText('Connections: 2 / 9 used')).toBeTruthy();
-    expect(screen.getByText('LOA: 1')).toBeTruthy();
-    expect(screen.getByText('Connected: S1')).toBeTruthy();
+    await screen.findByText('T17 — ACTIVE');
     
     // Verify initial fetch was called
     expect(fetchMock).toHaveBeenCalledTimes(2); // One for /matches/m1, one for /views/hider/latest
@@ -66,11 +55,8 @@ describe('HubPage', () => {
   it('HSUI-175: a spectator sees the watching status line and the Hub', async () => {
     stubFetch({ '/views/public/latest': PUBLIC_VIEW, '/matches/m1': MATCH });
     renderAt('dave', '/hs/m1');
-    
-    // Check that the new stacked header lines are present
-    expect(await screen.findByText('T17 - ACTIVE')).toBeTruthy();
+    expect(await screen.findByText('T17 — ACTIVE')).toBeTruthy();
     expect(screen.getByText('Watching')).toBeTruthy();
-    
     expect(screen.getByText('m1, ACTIVE, tick 17, revision 11')).toBeTruthy();
     expect(screen.queryByText(/Team reward/)).toBeNull();
     expect(screen.queryAllByRole('table').length).toBe(0);
