@@ -6,8 +6,8 @@ import { renderAt, stubFetch, MATCH, HIDER_VIEW, PUBLIC_VIEW } from './testSuppo
 const INTRANET = {
   template: 'COMMERCE_CLOUD',
   metrics: [
-    { name: 'REVENUE', value: 1 },
-    { name: 'THROUGHPUT', value: 0 },
+    { name: 'REVENUE', value: 1, min: 1, max: 8 },
+    { name: 'THROUGHPUT', value: 0, min: 1, max: 8 },
   ],
   // Server 1 serves both: ORDER_PROCESSING (2 pips) fits in its 4, so it is
   // ON; PAYMENT_GATEWAY (3 pips) does not fit in the 2 left, so it is OFF.
@@ -54,15 +54,20 @@ describe('IntranetPage', () => {
     expect(screen.queryByText(/_/)).toBeNull();
   });
 
-  it('FE-415: one line per metric, name left and value right', async () => {
+  it('FE-415: one line per metric, name left and value/max right with visual indicator', async () => {
     stubFetch({ '/views/hider/latest': HIDER, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/intranet');
     const revenue = (await screen.findByText('Revenue')).parentElement as HTMLElement;
-    expect(within(revenue).getByText('1')).toBeTruthy();
+    expect(within(revenue).getByText('1 / 8')).toBeTruthy();
     expect(revenue.style.display).toBe('flex');
     expect(revenue.style.justifyContent).toBe('space-between');
+    // Check that the visual indicator is present
+    const indicator = revenue.nextElementSibling?.textContent;
+    expect(indicator).toContain("●");
+    expect(indicator).toContain("○");
+    
     const throughput = screen.getByText('Throughput').parentElement as HTMLElement;
-    expect(within(throughput).getByText('0')).toBeTruthy();
+    expect(within(throughput).getByText('0 / 8')).toBeTruthy();
   });
 
   it('FE-416: functor cards, ON and OFF, with their details', async () => {
