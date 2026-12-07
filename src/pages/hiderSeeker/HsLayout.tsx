@@ -55,7 +55,7 @@ function LayoutContent() {
     <div style={{ padding: 16 }}>
       {isHider ? (
         <>
-          <p>T{selectedView.tick} - {selectedView.phase}</p>
+          <p>T{selectedView.tick} — {selectedView.phase}</p>
           <p>AP: {selectedView.self.action_points} / {selectedView.rules.ap_cap}</p>
           <p>Connections: {connectionCounts(selectedView).inUse} / {connectionCounts(selectedView).total} used</p>
           <p>LOA: {selectedView.self.loa}</p>
@@ -66,7 +66,7 @@ function LayoutContent() {
         </>
       ) : (
         <>
-          <p>T{selectedView.tick} - {selectedView.phase}</p>
+          <p>T{selectedView.tick} — {selectedView.phase}</p>
           <p>Watching</p>
         </>
       )}
