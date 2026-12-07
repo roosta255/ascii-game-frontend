@@ -3,6 +3,35 @@ import { screen, within, fireEvent, waitFor } from '@testing-library/react';
 import { renderAt, stubFetch, MATCH, HIDER_VIEW, PUBLIC_VIEW } from './testSupport';
 
 describe('ServerPage', () => {
+  // Test helper to create a server with intranet fields
+  const SERVER_INTRANET = {
+    type: 'DATABASE',
+    traits: ['COMPUTE', 'FAST_DISK'],
+    pips: 4,
+    pips_used: 2,
+    functor_slots: [0, 1]
+  };
+  
+  const INTRANET = {
+    template: 'COMMERCE_CLOUD',
+    metrics: [
+      { name: 'REVENUE', value: 1 },
+      { name: 'THROUGHPUT', value: 0 },
+    ],
+    functors: [
+      { slot: 0, type: 'ORDER_PROCESSING', on: true, pips: 2, server_ids: [1],
+        powered_by: [1], required_traits: ['COMPUTE'], restricted_traits: [],
+        eligible_server_ids: [0, 1], feeds: ['REVENUE'] },
+      { slot: 1, type: 'PAYMENT_GATEWAY', on: false, pips: 3, server_ids: [1],
+        powered_by: [], required_traits: ['SECURE'], restricted_traits: ['PUBLIC_FACING'],
+        eligible_server_ids: [], feeds: ['THROUGHPUT'] },
+    ],
+  };
+  
+  const withTypes = (servers: any[]) => servers.map((s: any) => ({ ...s, ...SERVER_INTRANET }));
+  const HIDER_WITH_INTRANET = { ...HIDER_VIEW, view_version: 14, intranet: INTRANET, servers: withTypes(HIDER_VIEW.servers) };
+  const PUBLIC_WITH_INTRANET = { ...PUBLIC_VIEW, view_version: 14, intranet: INTRANET, servers: withTypes(PUBLIC_VIEW.servers) };
+
   it('HSUI-182: connected server', async () => {
     stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/servers/1');
@@ -163,5 +192,103 @@ describe('ServerPage', () => {
     
     fireEvent.click(await screen.findByRole('button', { name: 'Remove server (1 LOA)' }));
     expect(await screen.findByRole('heading', { name: 'Remove server 1?' })).toBeTruthy();
+  });
+
+  // New tests for FE-420 requirement
+  it('FE-420: intranet lines appear with correct values when serving one ON and one OFF functor', async () => {
+    stubFetch({ '/views/hider/latest': HIDER_WITH_INTRANET, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/servers/1');
+    
+    // Wait for the heading to appear
+    await screen.findByRole('heading', { name: 'Server 1' });
+    
+    // Check that intranet lines are present in correct order
+    const lines = screen.queryAllByText(/^(Type:|Pips:|Traits:|Serving:)/);
+    expect(lines.length).toBe(4);
+    
+    // Check the specific content
+    expect(screen.getByText('Type: DATABASE')).toBeTruthy();
+    expect(screen.getByText('Pips: 2 / 4')).toBeTruthy();
+    expect(screen.getByText('Traits: Compute, Fast Disk')).toBeTruthy();
+    expect(screen.getByText('Serving: ORDER PROCESSING [ON], PAYMENT GATEWAY [OFF]')).toBeTruthy();
+    
+    // Verify they appear before the lights line
+    const heading = screen.getByRole('heading', { name: 'Server 1' });
+    const lightsLine = screen.getByText('HEAT ■ ERR ■ SEEK ■');
+    expect(heading.nextSibling).toBe(null); // Heading is first element
+    expect(lightsLine.previousSibling).toBe(lines[3]); // Last intranet line comes before lights line
+  });
+
+  it('FE-420: intranet lines show "Traits: None" and "Serving: None" when no traits or functors', async () => {
+    const serverWithNoIntranet = {
+      ...HIDER_WITH_INTRANET,
+      servers: HIDER_WITH_INTRANET.servers.map((s: any) => 
+        s.server_id === 1 ? { ...s, traits: [], functor_slots: [] } : s
+      )
+    };
+    
+    stubFetch({ '/views/hider/latest': serverWithNoIntranet, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/servers/1');
+    
+    // Wait for the heading to appear
+    await screen.findByRole('heading', { name: 'Server 1' });
+    
+    // Check that intranet lines are present with correct values
+    expect(screen.getByText('Type: DATABASE')).toBeTruthy();
+    expect(screen.getByText('Pips: 2 / 4')).toBeTruthy();
+    expect(screen.getByText('Traits: None')).toBeTruthy();
+    expect(screen.getByText('Serving: None')).toBeTruthy();
+  });
+
+  it('FE-420: intranet lines appear before lights line', async () => {
+    stubFetch({ '/views/hider/latest': HIDER_WITH_INTRANET, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/servers/1');
+    
+    // Wait for the heading to appear
+    await screen.findByRole('heading', { name: 'Server 1' });
+    
+    // Verify intranet lines appear before lights line
+    const lines = screen.queryAllByText(/^(Type:|Pips:|Traits:|Serving:)/);
+    expect(lines.length).toBe(4);
+    
+    const lightsLine = screen.getByText('HEAT ■ ERR ■ SEEK ■');
+    expect(lightsLine.previousSibling).toBe(lines[3]); // Last intranet line comes before lights line
+  });
+
+  it('FE-420: spectator view also shows intranet lines', async () => {
+    stubFetch({ '/views/public/latest': PUBLIC_WITH_INTRANET, '/matches/m1': MATCH });
+    renderAt('dave', '/hs/m1/servers/1');
+    
+    // Wait for the heading to appear
+    await screen.findByRole('heading', { name: 'Server 1' });
+    
+    // Check that intranet lines are present in correct order
+    const lines = screen.queryAllByText(/^(Type:|Pips:|Traits:|Serving:)/);
+    expect(lines.length).toBe(4);
+    
+    // Check the specific content
+    expect(screen.getByText('Type: DATABASE')).toBeTruthy();
+    expect(screen.getByText('Pips: 2 / 4')).toBeTruthy();
+    expect(screen.getByText('Traits: Compute, Fast Disk')).toBeTruthy();
+    expect(screen.getByText('Serving: ORDER PROCESSING [ON], PAYMENT GATEWAY [OFF]')).toBeTruthy();
+  });
+
+  it('FE-420: no intranet lines when match has no intranet (type is null)', async () => {
+    const noIntranetView = { ...HIDER_WITH_INTRANET, servers: HIDER_WITH_INTRANET.servers.map((s: any) => ({ ...s, type: null })) };
+    
+    stubFetch({ '/views/hider/latest': noIntranetView, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/servers/1');
+    
+    // Wait for the heading to appear
+    await screen.findByRole('heading', { name: 'Server 1' });
+    
+    // Check that intranet lines are NOT present
+    expect(screen.queryByText('Type: DATABASE')).toBeNull();
+    expect(screen.queryByText('Pips: 2 / 4')).toBeNull();
+    expect(screen.queryByText('Traits: Compute, Fast Disk')).toBeNull();
+    expect(screen.queryByText('Serving: ORDER PROCESSING [ON], PAYMENT GATEWAY [OFF]')).toBeNull();
+    
+    // Should still have lights line
+    expect(screen.getByText('HEAT ■ ERR ■ SEEK ■')).toBeTruthy();
   });
 });

@@ -106,38 +106,6 @@ export function IntranetPage() {
           </div>
         ))}
       </div>
-      
-      <div>
-        <h3>Active Servers ({(currentView.servers ?? []).length})</h3>
-        {(currentView.servers ?? []).map((server: any) => (
-          <div key={server.server_id} style={cardStyle}>
-            <div>
-              <Link to={`/hs/${matchId}/servers/${server.server_id}`}>S{server.server_id}</Link> · {formatServerType(server.type)}
-            </div>
-            <div>
-              {server.pips_used}/{server.pips} PIPS · {(server.functor_slots ?? []).length} {pluralize("FUNCTOR", (server.functor_slots ?? []).length)}
-            </div>
-            <details style={{ marginTop: "0.5rem" }}>
-              <summary>Traits and assignments</summary>
-              <div style={{ paddingLeft: "1rem" }}>
-                <div><strong>Traits:</strong> {renderTraits(server.traits)}</div>
-                <div><strong>Serving:</strong>{" "}
-                  {(server.functor_slots ?? []).length > 0 ? (
-                    server.functor_slots.map((slot: number) => {
-                      const functor = intranet.functors.find((f: any) => f.slot === slot);
-                      return functor ? (
-                        <div key={slot}>{formatFunctorType(functor.type)} [{functor.on ? "ON" : "OFF"}]</div>
-                      ) : null;
-                    })
-                  ) : (
-                    "None"
-                  )}
-                </div>
-              </div>
-            </details>
-          </div>
-        ))}
-      </div>
     </>
   );
 }

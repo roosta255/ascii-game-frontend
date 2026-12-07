@@ -50,7 +50,7 @@ describe('IntranetPage', () => {
     await screen.findByText('Template: Commerce Cloud');
     expect(screen.queryByRole('table')).toBeNull();
     const headings = screen.getAllByRole('heading').map(h => h.textContent);
-    expect(headings).toEqual(['Template: Commerce Cloud', 'Business Metrics', 'Functors (2)', 'Active Servers (3)']);
+    expect(headings).toEqual(['Template: Commerce Cloud', 'Business Metrics', 'Functors (2)']);
     expect(screen.queryByText(/_/)).toBeNull();
   });
 
