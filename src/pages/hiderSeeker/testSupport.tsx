@@ -75,7 +75,7 @@ const INTRANET = {
   template: 'COMMERCE_CLOUD',
   metrics: [
     { name: 'REVENUE', value: 1, min: 1, max: 8 },
-    { name: 'THROUGHPUT', value: 0, min: 1, max: 8 },
+    { name: 'THROUGHPUT', value: 1, min: 1, max: 8 },
   ],
   functors: [
     { slot: 0, type: 'ORDER_PROCESSING', on: true, pips: 2, server_ids: [1],

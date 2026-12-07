@@ -7,7 +7,7 @@ const INTRANET = {
   template: 'COMMERCE_CLOUD',
   metrics: [
     { name: 'REVENUE', value: 1, min: 1, max: 8 },
-    { name: 'THROUGHPUT', value: 0, min: 1, max: 8 },
+    { name: 'THROUGHPUT', value: 1, min: 1, max: 8 },
   ],
   // Server 1 serves both: ORDER_PROCESSING (2 pips) fits in its 4, so it is
   // ON; PAYMENT_GATEWAY (3 pips) does not fit in the 2 left, so it is OFF.
@@ -67,7 +67,7 @@ describe('IntranetPage', () => {
     expect(indicator).toContain("○");
     
     const throughput = screen.getByText('Throughput').parentElement as HTMLElement;
-    expect(within(throughput).getByText('0 / 8')).toBeTruthy();
+    expect(within(throughput).getByText('1 / 8')).toBeTruthy();
   });
 
   it('FE-416: functor cards, ON and OFF, with their details', async () => {

@@ -46,7 +46,6 @@ export function IntranetPage() {
 
   // Functor and server types are shown in capitals, as words (FE-413).
   const formatServerType = (type: string) => formatEnumName(type).toUpperCase();
-  const formatFunctorType = (type: string) => formatEnumName(type).toUpperCase();
 
   // "1 PIP", "2 PIPS"; "1 FUNCTOR", "2 FUNCTORS".
   const pluralize = (word: string, count: number) => (count === 1 ? word : `${word}S`);
@@ -132,7 +131,7 @@ export function IntranetPage() {
             <div style={{ marginTop: "0.25rem" }}>
               <span>Fed by: {getFunctorsFeedingMetric(metric.name).length > 0 
                 ? getFunctorsFeedingMetric(metric.name).map((functor: Functor) => 
-                    `${formatFunctorType(functor.type)} [${functor.on ? "ON" : "OFF"}]`
+                    `${formatEnumName(functor.type)} [${functor.on ? "ON" : "OFF"}]`
                   ).join(", ")
                 : "nothing"
               }</span>
@@ -146,7 +145,7 @@ export function IntranetPage() {
         {intranet.functors.map((functor: Functor) => (
           <div key={functor.slot} style={cardStyle}>
             <div>
-              {formatFunctorType(functor.type)} [{functor.on ? "ON" : "OFF"}]
+              {formatEnumName(functor.type).toUpperCase()} [{functor.on ? "ON" : "OFF"}]
             </div>
             <div>
               {functor.pips} {pluralize("PIP", functor.pips)} · {renderServerLinks(functor.powered_by)} · {renderFeeds(functor.feeds)}
