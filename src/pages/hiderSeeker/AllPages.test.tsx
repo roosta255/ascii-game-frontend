@@ -42,7 +42,7 @@ describe('AllPages', () => {
       stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
       renderAt('alice', route);
       
-      expect(await screen.findByText('T17 - ACTIVE')).toBeTruthy();
+      expect(await screen.findByText('T17 — ACTIVE')).toBeTruthy();
       expect(screen.getByText('AP: 6 / 10')).toBeTruthy();
       expect(screen.getByText('Connections: 2 / 9 used')).toBeTruthy();
       expect(screen.getByText('LOA: 1')).toBeTruthy();
@@ -64,7 +64,7 @@ describe('AllPages', () => {
       stubFetch({ '/views/hider/latest': HIDER_VIEW_NO_INTRANET, '/matches/m1': MATCH });
       renderAt('alice', route);
       
-      expect(await screen.findByText('T17 - ACTIVE')).toBeTruthy();
+      expect(await screen.findByText('T17 — ACTIVE')).toBeTruthy();
       expect(screen.getByText('AP: 6 / 10')).toBeTruthy();
       expect(screen.getByText('Connections: 2 / 9 used')).toBeTruthy();
       expect(screen.getByText('LOA: 1')).toBeTruthy();
@@ -86,7 +86,7 @@ describe('AllPages', () => {
       stubFetch({ '/views/hider/latest': HIDER_VIEW_WITH_INTRANET, '/matches/m1': MATCH });
       renderAt('alice', route);
       
-      expect(await screen.findByText('T17 - ACTIVE')).toBeTruthy();
+      expect(await screen.findByText('T17 — ACTIVE')).toBeTruthy();
       expect(screen.getByText('AP: 6 / 10')).toBeTruthy();
       expect(screen.getByText('Connections: 2 / 9 used')).toBeTruthy();
       expect(screen.getByText('LOA: 1')).toBeTruthy();
