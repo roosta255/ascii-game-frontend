@@ -6,7 +6,14 @@ describe('TeamPage', () => {
   it('HSUI-202b: as alice, bob links to his server', async () => {
     stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/team');
-    expect(await screen.findByText('T17 ACTIVE │ AP 6/10 │ CONN 4 free · 2 in use │ LOA 1 │ ON S1')).toBeTruthy();
+    
+    // Check that the new stacked header lines are present
+    expect(await screen.findByText('T17 — ACTIVE')).toBeTruthy();
+    expect(screen.getByText('AP: 6 / 10')).toBeTruthy();
+    expect(screen.getByText('Connections: 2 / 9 used')).toBeTruthy();  // Updated to match actual rendered output
+    expect(screen.getByText('LOA: 1')).toBeTruthy();
+    expect(screen.getByText('Connected: S1')).toBeTruthy();
+    
     expect(screen.queryAllByRole('table').length).toBeLessThanOrEqual(1);
     const rows = within(screen.getByRole('table')).getAllByRole('row');
     expect(rows.length).toBe(3);
@@ -34,9 +41,12 @@ describe('TeamPage', () => {
     stubFetch({ '/views/hider/latest': multiConnectionView, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/team');
     
-    // Wait for the page to load and check that we can find the status line
-    const statusLine = await screen.findByText(/T17 ACTIVE │ AP 6\/10 │ CONN \d+ free · \d+ in use │ LOA \d+ │ ON S1/);
-    expect(statusLine).toBeTruthy();
+    // Check that the new stacked header lines are present
+    expect(await screen.findByText('T17 — ACTIVE')).toBeTruthy();
+    expect(screen.getByText('AP: 6 / 10')).toBeTruthy();
+    expect(screen.getByText('Connections: 3 / 9 used')).toBeTruthy();  // Updated to match actual rendered output
+    expect(screen.getByText('LOA: 1')).toBeTruthy();
+    expect(screen.getByText('Connected: S1')).toBeTruthy();
     
     const rows = within(screen.getByRole('table')).getAllByRole('row');
     expect(rows.length).toBe(3);

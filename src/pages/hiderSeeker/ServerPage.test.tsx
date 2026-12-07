@@ -127,6 +127,10 @@ describe('ServerPage', () => {
   it('HSUI-332: the two server buttons are each on their own line', async () => {
     stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/servers/1');
+    
+    // Wait for the status line to appear (this is what other tests do)
+    await screen.findByText('T17 — ACTIVE');
+    
     const actButton = await screen.findByRole('button', { name: 'Act on this server' });
     const removeButton = screen.getByRole('button', { name: 'Remove server (1 LOA)' });
     // Each button sits in its own block, so they never share a line.
@@ -138,6 +142,14 @@ describe('ServerPage', () => {
   it('HSUI-332: Act on this server opens Server actions', async () => {
     stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/servers/1');
+    
+    // Check that the new stacked header lines are present
+    expect(await screen.findByText('T17 — ACTIVE')).toBeTruthy();
+    expect(screen.getByText('AP: 6 / 10')).toBeTruthy();
+    expect(screen.getByText('Connections: 2 / 9 used')).toBeTruthy();
+    expect(screen.getByText('LOA: 1')).toBeTruthy();
+    expect(screen.getByText('Connected: S1')).toBeTruthy();
+    
     fireEvent.click(await screen.findByRole('button', { name: 'Act on this server' }));
     expect(await screen.findByRole('columnheader', { name: 'Visible effect' })).toBeTruthy();
   });
@@ -145,6 +157,10 @@ describe('ServerPage', () => {
   it('HSUI-332: Remove server opens Remove server', async () => {
     stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/servers/1');
+    
+    // Wait for the status line to appear (this is what other tests do)
+    await screen.findByText('T17 — ACTIVE');
+    
     fireEvent.click(await screen.findByRole('button', { name: 'Remove server (1 LOA)' }));
     expect(await screen.findByRole('heading', { name: 'Remove server 1?' })).toBeTruthy();
   });

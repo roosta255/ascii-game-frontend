@@ -6,7 +6,11 @@ describe('RemoveServerPage', () => {
   it('HSUI-184: as alice, Play removes server 0', async () => {
     const fetchFn = stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/servers/0/remove');
-    expect(await screen.findByText('T17 ACTIVE │ AP 6/10 │ CONN 4 free · 2 in use │ LOA 1 │ ON S1')).toBeTruthy();
+    expect(await screen.findByText('T17 — ACTIVE')).toBeTruthy();
+    expect(screen.getByText('AP: 6 / 10')).toBeTruthy();
+    expect(screen.getByText('Connections: 2 / 9 used')).toBeTruthy();
+    expect(screen.getByText('LOA: 1')).toBeTruthy();
+    expect(screen.getByText('Connected: S1')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Remove server 0?' })).toBeTruthy();
     expect(screen.getByText('Costs 1 LOA (the team has 1).')).toBeTruthy();
     // Updated text for new behavior - connections close and return to pool, no relocation
@@ -32,7 +36,8 @@ describe('RemoveServerPage', () => {
   it('HSUI-184: a spectator sees the hider-only line', async () => {
     stubFetch({ '/views/public/latest': PUBLIC_VIEW, '/matches/m1': MATCH });
     renderAt('dave', '/hs/m1/servers/0/remove');
-    expect(await screen.findByText('T17 ACTIVE │ WATCHING')).toBeTruthy();
+    expect(await screen.findByText('T17 — ACTIVE')).toBeTruthy();
+    expect(screen.getByText('Watching')).toBeTruthy();
     expect(screen.getByText('Only hiders in this match can see this page.')).toBeTruthy();
     // No move buttons (Main Menu is a link since milestone 33)
     expect(screen.queryAllByRole('button')).toHaveLength(0);

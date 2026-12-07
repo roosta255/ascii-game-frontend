@@ -19,7 +19,7 @@ describe('mobile-width pages', () => {
   it('HSUI-270: no in-match page shows the "Hider-Seeker" heading', async () => {
     stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/rack');
-    await screen.findByText('T17 ACTIVE │ AP 6/10 │ CONN 4 free · 2 in use │ LOA 1 │ ON S1');
+    await screen.findByText('T17 — ACTIVE');
     expect(screen.queryByText('Hider-Seeker')).toBeNull();
   });
 
