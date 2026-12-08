@@ -123,7 +123,7 @@ export function IntranetPage() {
     const searchParams = new URLSearchParams(location.search);
     const functorParam = searchParams.get('functor');
     
-    if (functorParam && !isNaN(Number(functorParam))) {
+    if (functorParam && !isNaN(Number(functorParam)) && intranet && intranet.functors) {
       const slot = parseInt(functorParam, 10);
       // Check if this functor exists
       const functorExists = intranet.functors.some(f => f.slot === slot);
@@ -138,7 +138,7 @@ export function IntranetPage() {
         }, 100);
       }
     }
-  }, [location.search, intranet.functors]);
+  }, [location.search, intranet]);
 
   // Handle metric selection
   const handleMetricSelect = (metricName: string) => {

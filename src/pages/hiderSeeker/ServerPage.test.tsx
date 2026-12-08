@@ -2,6 +2,11 @@
 import { screen, within, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import { renderAt, stubFetch, MATCH, HIDER_VIEW, PUBLIC_VIEW, HIDER_VIEW_WITH_INTRANET, PUBLIC_VIEW_WITH_INTRANET, HIDER_VIEW_NO_INTRANET, PUBLIC_VIEW_NO_INTRANET } from './testSupport';
 
+// Since FE-453 the functor names in the Serving line are links, so the line
+// is found by its whole text content (the innermost element that has it).
+const servingLine = (text: string) => (_: string, el: Element | null) =>
+  el?.textContent === text && !Array.from(el.children).some((c) => c.textContent === text);
+
 describe('ServerPage', () => {
   // Test helper to create a server with intranet fields
   const SERVER_INTRANET = {
@@ -258,6 +263,8 @@ describe('ServerPage', () => {
   it('FE-432: a spectator with intranet data sees what the server serves', async () => {
     stubFetch({ '/views/public/latest': PUBLIC_VIEW_WITH_INTRANET, '/matches/m1': MATCH });
     renderAt('dave', '/hs/m1/servers/1');
+    // Wait for the page to load properly
+    await screen.findByRole('heading', { name: 'Server 1' });
     const servingLine = screen.getByText((_, element) => {
       return element?.textContent === 'Serving: ORDER PROCESSING [ON], PAYMENT GATEWAY [OFF]';
     });
@@ -268,9 +275,27 @@ describe('ServerPage', () => {
     const onlySlot0 = { ...HIDER_VIEW_WITH_INTRANET.intranet, functors: [HIDER_VIEW_WITH_INTRANET.intranet.functors[0]] };
     stubFetch({ '/views/hider/latest': { ...HIDER_VIEW_WITH_INTRANET, intranet: onlySlot0 }, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/servers/1');
+    // Wait for the page to load properly
+    await screen.findByRole('heading', { name: 'Server 1' });
     const servingLine = screen.getByText((_, element) => {
       return element?.textContent === 'Serving: ORDER PROCESSING [ON]';
     });
     expect(servingLine).toBeTruthy();
+  });
+
+  // FE-453: Test that functor links have correct hrefs
+  it('FE-453: Server page renders functor names as links with correct hrefs', async () => {
+    stubFetch({ '/views/hider/latest': HIDER_WITH_INTRANET, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/servers/1');
+    
+    // Wait for the heading to appear
+    await screen.findByRole('heading', { name: 'Server 1' });
+    
+    // Check that the links have correct hrefs
+    const firstLink = screen.getByRole('link', { name: 'ORDER PROCESSING [ON]' });
+    expect(firstLink.getAttribute('href')).toBe('/hs/m1/intranet?functor=0');
+    
+    const secondLink = screen.getByRole('link', { name: 'PAYMENT GATEWAY [OFF]' });
+    expect(secondLink.getAttribute('href')).toBe('/hs/m1/intranet?functor=1');
   });
 });
