@@ -212,11 +212,12 @@ export function IntranetPage() {
           Company state: {getBusinessStatesDisplay()}
         </div>
         {intranet.metrics.map((metric: Metric) => {
-          const isRelated = selectedFunctorSlot !== null && 
-            isMetricRelatedToFunctor(metric.name, selectedFunctorSlot);
-          
           // Determine if this metric block is selected
           const isMetricSelectedValue = isMetricSelected(metric.name);
+          
+          // Check if this metric is related to the currently selected functor
+          const isRelatedToFunctor = selectedFunctorSlot !== null && 
+            isMetricRelatedToFunctor(metric.name, selectedFunctorSlot);
           
           return (
             <button
@@ -230,6 +231,7 @@ export function IntranetPage() {
                 backgroundColor: isMetricSelectedValue ? "#e6f0ff" : "transparent"
               }}
               aria-pressed={isMetricSelectedValue}
+              data-related={isRelatedToFunctor ? "true" : undefined}
               onClick={() => handleMetricSelect(metric.name)}
             >
               <div style={{ display: "flex", justifyContent: "space-between" }}>
@@ -260,17 +262,8 @@ export function IntranetPage() {
           // Check if this functor is related to any selected metric
           let isRelatedToMetric = false;
           if (selectedMetricName !== null) {
-            // Find the metric that this functor feeds and check if it's the selected one
-            for (const metric of intranet.metrics) {
-              if (functor.feeds?.includes(metric.name)) {
-                const functorsFeedingThisMetric = getFunctorsFeedingMetric(metric.name);
-                if (functorsFeedingThisMetric.length > 0 && 
-                    functorsFeedingThisMetric[0].slot === selectedFunctorSlot) {
-                  isRelatedToMetric = true;
-                  break;
-                }
-              }
-            }
+            // Check if this functor feeds the currently selected metric
+            isRelatedToMetric = functor.feeds?.includes(selectedMetricName) ?? false;
           }
           
           return (
