@@ -1,6 +1,7 @@
 import { useHsMatch } from "../../hiderSeeker/HsMatchContext";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { formatEnumName } from "../../functions/formatEnumName";
+import { useEffect, useState } from "react";
 
 // Define types for our data structures
 interface Metric {
@@ -27,12 +28,14 @@ interface IntranetData {
   template: string;
   metrics: Metric[];
   functors: Functor[];
+  business_states?: string[]; // Added for FE-450
 }
 
 // The match's intranet data, as the backend describes it (milestone 34b).
 export function IntranetPage() {
   const { mode, view, publicView, matchId } = useHsMatch();
   const currentView = mode === "PLAY" ? view : publicView;
+  const location = useLocation();
   
   if (!currentView) {
     return <p>Loading...</p>;
@@ -111,6 +114,91 @@ export function IntranetPage() {
     );
   };
 
+  // React state for tracking selections
+  const [selectedMetricName, setSelectedMetricName] = useState<string | null>(null);
+  const [selectedFunctorSlot, setSelectedFunctorSlot] = useState<number | null>(null);
+
+  // Handle URL parameter on component mount
+  useEffect(() => {
+    const searchParams = new URLSearchParams(location.search);
+    const functorParam = searchParams.get('functor');
+    
+    if (functorParam && !isNaN(Number(functorParam)) && intranet && intranet.functors) {
+      const slot = parseInt(functorParam, 10);
+      // Check if this functor exists
+      const functorExists = intranet.functors.some(f => f.slot === slot);
+      if (functorExists) {
+        setSelectedFunctorSlot(slot);
+        // Scroll to the functor card after a short delay to ensure it's rendered
+        setTimeout(() => {
+          const element = document.getElementById(`functor-card-${slot}`);
+          if (element) {
+            element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        }, 100);
+      }
+    }
+  }, [location.search, intranet]);
+
+  // Handle metric selection
+  const handleMetricSelect = (metricName: string) => {
+    if (selectedMetricName === metricName) {
+      // If clicking the same metric again, deselect it
+      setSelectedMetricName(null);
+      setSelectedFunctorSlot(null);
+    } else {
+      // Select this metric and clear functor selection
+      setSelectedMetricName(metricName);
+      setSelectedFunctorSlot(null);
+    }
+  };
+
+  // Handle functor selection
+  const handleFunctorSelect = (functorSlot: number) => {
+    if (selectedFunctorSlot === functorSlot) {
+      // If clicking the same functor again, deselect it
+      setSelectedMetricName(null);
+      setSelectedFunctorSlot(null);
+    } else {
+      // Select this functor and clear metric selection
+      setSelectedFunctorSlot(functorSlot);
+      setSelectedMetricName(null);
+    }
+  };
+
+  // Get business states for display (FE-450)
+  const getBusinessStatesDisplay = () => {
+    if (!intranet.business_states || intranet.business_states.length === 0) {
+      return "Normal";
+    }
+    return intranet.business_states.map(state => formatEnumName(state)).join(", ");
+  };
+
+  // Check if a functor is related to the selected metric
+  const isFunctorRelatedToMetric = (functorSlot: number, metricName: string) => {
+    if (selectedMetricName === null) return false;
+    
+    const functorsFeedingThisMetric = getFunctorsFeedingMetric(metricName);
+    // Check if any of the functors feeding this metric is the one we're checking
+    return functorsFeedingThisMetric.some(f => f.slot === functorSlot);
+  };
+
+  // Check if a metric is related to the selected functor
+  const isMetricRelatedToFunctor = (metricName: string, functorSlot: number) => {
+    if (selectedFunctorSlot === null) return false;
+    
+    const selectedFunctor = intranet.functors.find(f => f.slot === functorSlot);
+    if (!selectedFunctor) return false;
+    
+    // Check if this metric is fed by the selected functor
+    return selectedFunctor.feeds?.includes(metricName);
+  };
+
+  // Determine if a metric block is selected
+  const isMetricSelected = (metricName: string) => {
+    return selectedMetricName === metricName;
+  };
+
   return (
     <>
       <div style={{ marginBottom: "1rem" }}>
@@ -119,47 +207,108 @@ export function IntranetPage() {
       
       <div>
         <h3>Business Metrics</h3>
-        {intranet.metrics.map((metric: Metric) => (
-          <div key={metric.name} style={{ display: "flex", flexDirection: "column", marginBottom: "0.5rem", overflowWrap: "anywhere" }}>
-            <div style={{ display: "flex", justifyContent: "space-between" }}>
-              <span>{formatEnumName(metric.name)}</span>
-              <span>{metric.value} / {metric.max}</span>
-            </div>
-            <div style={{ display: "flex", justifyContent: "space-between" }}>
-              <span>{renderIndicator(metric.value, metric.max)}</span>
-            </div>
-            <div style={{ marginTop: "0.25rem" }}>
-              <span>Fed by: {getFunctorsFeedingMetric(metric.name).length > 0 
-                ? getFunctorsFeedingMetric(metric.name).map((functor: Functor) => 
-                    `${formatEnumName(functor.type)} [${functor.on ? "ON" : "OFF"}]`
-                  ).join(", ")
-                : "nothing"
-              }</span>
-            </div>
-          </div>
-        ))}
+        {/* FE-450: Add Company state line */}
+        <div style={{ marginBottom: "0.5rem", overflowWrap: "anywhere" }}>
+          Company state: {getBusinessStatesDisplay()}
+        </div>
+        {intranet.metrics.map((metric: Metric) => {
+          // Determine if this metric block is selected
+          const isMetricSelectedValue = isMetricSelected(metric.name);
+          
+          // Check if this metric is related to the currently selected functor
+          const isRelatedToFunctor = selectedFunctorSlot !== null && 
+            isMetricRelatedToFunctor(metric.name, selectedFunctorSlot);
+          
+          return (
+            <button
+              key={metric.name}
+              style={{ 
+                display: "flex", 
+                flexDirection: "column", 
+                marginBottom: "0.5rem", 
+                overflowWrap: "anywhere",
+                border: isMetricSelectedValue ? "2px solid #007bff" : "none",
+                backgroundColor: isMetricSelectedValue ? "#e6f0ff" : "transparent"
+              }}
+              aria-pressed={isMetricSelectedValue}
+              data-related={isRelatedToFunctor ? "true" : undefined}
+              onClick={() => handleMetricSelect(metric.name)}
+            >
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span>{formatEnumName(metric.name)}</span>
+                <span>{metric.value} / {metric.max}</span>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span>{renderIndicator(metric.value, metric.max)}</span>
+              </div>
+              <div style={{ marginTop: "0.25rem" }}>
+                <span>Fed by: {getFunctorsFeedingMetric(metric.name).length > 0 
+                  ? getFunctorsFeedingMetric(metric.name).map((functor: Functor) => 
+                      `${formatEnumName(functor.type)} [${functor.on ? "ON" : "OFF"}]`
+                    ).join(", ")
+                  : "nothing"
+                }</span>
+              </div>
+            </button>
+          );
+        })}
       </div>
       
       <div>
         <h3>Functors ({intranet.functors.length})</h3>
-        {intranet.functors.map((functor: Functor) => (
-          <div key={functor.slot} style={cardStyle}>
-            <div>
-              {formatEnumName(functor.type).toUpperCase()} [{functor.on ? "ON" : "OFF"}]
-            </div>
-            <div>
-              {functor.pips} {pluralize("PIP", functor.pips)} · {renderServerLinks(functor.powered_by)} · {renderFeeds(functor.feeds)}
-            </div>
-            <details style={{ marginTop: "0.5rem" }}>
-              <summary>Show details</summary>
-              <div style={{ paddingLeft: "1rem" }}>
-                <div><strong>Requires:</strong> {renderTraits(functor.required_traits)}</div>
-                <div><strong>Restricted:</strong> {renderTraits(functor.restricted_traits)}</div>
-                <div><strong>Eligible:</strong> {renderServerLinksOrNone(functor.eligible_server_ids)}</div>
+        {intranet.functors.map((functor: Functor) => {
+          const isSelected = selectedFunctorSlot === functor.slot;
+          
+          // Check if this functor is related to any selected metric
+          let isRelatedToMetric = false;
+          if (selectedMetricName !== null) {
+            // Check if this functor feeds the currently selected metric
+            isRelatedToMetric = functor.feeds?.includes(selectedMetricName) ?? false;
+          }
+          
+          return (
+            <div 
+              key={functor.slot} 
+              id={`functor-card-${functor.slot}`}
+              style={{ 
+                ...cardStyle,
+                border: isSelected ? "2px solid #007bff" : "none",
+                backgroundColor: isSelected ? "#e6f0ff" : "transparent"
+              }}
+              data-related={isRelatedToMetric ? "true" : undefined}
+            >
+              <button
+                style={{ 
+                  background: "none", 
+                  border: "none", 
+                  padding: 0, 
+                  margin: 0,
+                  width: "100%",
+                  textAlign: "left",
+                  fontWeight: "bold"
+                }}
+                aria-pressed={isSelected}
+                onClick={() => handleFunctorSelect(functor.slot)}
+              >
+                {formatEnumName(functor.type).toUpperCase()} [{functor.on ? "ON" : "OFF"}]
+              </button>
+              <div>
+                {functor.pips} {pluralize("PIP", functor.pips)} · {renderServerLinks(functor.powered_by)} · {renderFeeds(functor.feeds)}
               </div>
-            </details>
-          </div>
-        ))}
+              <details 
+                style={{ marginTop: "0.5rem" }}
+                open={isSelected}
+              >
+                <summary>Show details</summary>
+                <div style={{ paddingLeft: "1rem" }}>
+                  <div><strong>Requires:</strong> {renderTraits(functor.required_traits)}</div>
+                  <div><strong>Restricted:</strong> {renderTraits(functor.restricted_traits)}</div>
+                  <div><strong>Eligible:</strong> {renderServerLinksOrNone(functor.eligible_server_ids)}</div>
+                </div>
+              </details>
+            </div>
+          );
+        })}
       </div>
     </>
   );
