@@ -1,7 +1,7 @@
 import { useHsMatch } from "../../hiderSeeker/HsMatchContext";
 import { Link, useLocation } from "react-router-dom";
 import { formatEnumName } from "../../functions/formatEnumName";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 // Define types for our data structures
 interface Metric {
@@ -36,6 +36,37 @@ export function IntranetPage() {
   const { mode, view, publicView, matchId } = useHsMatch();
   const currentView = mode === "PLAY" ? view : publicView;
   const location = useLocation();
+
+  // Hooks run before the early returns below, in the same order on every render.
+  // React state for tracking selections
+  const [selectedMetricName, setSelectedMetricName] = useState<string | null>(null);
+  const [selectedFunctorSlot, setSelectedFunctorSlot] = useState<number | null>(null);
+  const functors: Functor[] | undefined = currentView?.intranet?.functors;
+  // ?functor=<slot> selects that functor once per URL, when the intranet has
+  // loaded (FE-453); later view refreshes keep the player's own selection.
+  const appliedSearch = useRef<string | null>(null);
+  useEffect(() => {
+    if (!functors || appliedSearch.current === location.search) return;
+    appliedSearch.current = location.search;
+    const searchParams = new URLSearchParams(location.search);
+    const functorParam = searchParams.get('functor');
+    
+    if (functorParam && !isNaN(Number(functorParam))) {
+      const slot = parseInt(functorParam, 10);
+      // Check if this functor exists
+      const functorExists = !!functors?.some(f => f.slot === slot);
+      if (functorExists) {
+        setSelectedFunctorSlot(slot);
+        // Scroll to the functor card after a short delay to ensure it's rendered
+        setTimeout(() => {
+          const element = document.getElementById(`functor-card-${slot}`);
+          if (element) {
+            element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        }, 100);
+      }
+    }
+  }, [location.search, functors]);
   
   if (!currentView) {
     return <p>Loading...</p>;
@@ -114,31 +145,7 @@ export function IntranetPage() {
     );
   };
 
-  // React state for tracking selections
-  const [selectedMetricName, setSelectedMetricName] = useState<string | null>(null);
-  const [selectedFunctorSlot, setSelectedFunctorSlot] = useState<number | null>(null);
 
-  // Handle URL parameter on component mount
-  useEffect(() => {
-    const searchParams = new URLSearchParams(location.search);
-    const functorParam = searchParams.get('functor');
-    
-    if (functorParam && !isNaN(Number(functorParam)) && intranet && intranet.functors) {
-      const slot = parseInt(functorParam, 10);
-      // Check if this functor exists
-      const functorExists = intranet.functors.some(f => f.slot === slot);
-      if (functorExists) {
-        setSelectedFunctorSlot(slot);
-        // Scroll to the functor card after a short delay to ensure it's rendered
-        setTimeout(() => {
-          const element = document.getElementById(`functor-card-${slot}`);
-          if (element) {
-            element.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          }
-        }, 100);
-      }
-    }
-  }, [location.search, intranet]);
 
   // Handle metric selection
   const handleMetricSelect = (metricName: string) => {
@@ -212,12 +219,11 @@ export function IntranetPage() {
           Company state: {getBusinessStatesDisplay()}
         </div>
         {intranet.metrics.map((metric: Metric) => {
+          const isRelated = selectedFunctorSlot !== null && 
+            isMetricRelatedToFunctor(metric.name, selectedFunctorSlot);
+          
           // Determine if this metric block is selected
           const isMetricSelectedValue = isMetricSelected(metric.name);
-          
-          // Check if this metric is related to the currently selected functor
-          const isRelatedToFunctor = selectedFunctorSlot !== null && 
-            isMetricRelatedToFunctor(metric.name, selectedFunctorSlot);
           
           return (
             <button
@@ -231,7 +237,7 @@ export function IntranetPage() {
                 backgroundColor: isMetricSelectedValue ? "#e6f0ff" : "transparent"
               }}
               aria-pressed={isMetricSelectedValue}
-              data-related={isRelatedToFunctor ? "true" : undefined}
+              data-related={isRelated ? "true" : undefined}
               onClick={() => handleMetricSelect(metric.name)}
             >
               <div style={{ display: "flex", justifyContent: "space-between" }}>
@@ -260,12 +266,9 @@ export function IntranetPage() {
           const isSelected = selectedFunctorSlot === functor.slot;
           
           // Check if this functor is related to any selected metric
-          let isRelatedToMetric = false;
-          if (selectedMetricName !== null) {
-            // Check if this functor feeds the currently selected metric
-            isRelatedToMetric = functor.feeds?.includes(selectedMetricName) ?? false;
-          }
-          
+          // Related while a metric is selected and this functor feeds it (FE-451).
+          const isRelatedToMetric = selectedMetricName !== null && !!functor.feeds?.includes(selectedMetricName);
+
           return (
             <div 
               key={functor.slot} 

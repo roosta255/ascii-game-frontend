@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { screen, within, fireEvent } from '@testing-library/react';
+import { screen, within, fireEvent, waitFor } from '@testing-library/react';
 import { renderAt, stubFetch, MATCH, HIDER_VIEW, PUBLIC_VIEW } from './testSupport';
 
 // Milestone 34b: the Intranet page shows what the view's `intranet` sends.
@@ -314,9 +314,11 @@ describe('IntranetPage', () => {
     renderAt('alice', '/hs/m1/intranet?functor=0');
     await screen.findByText('Template: Commerce Cloud');
     
-    // Check that the functor with slot 0 is selected
-    const processingButton = screen.getByRole('button', { name: /ORDER PROCESSING \[ON\]/ });
-    expect(processingButton.getAttribute('aria-pressed')).toBe('true');
+    // The selection is applied by an effect after the intranet loads, so wait for it.
+    await waitFor(() => {
+      const processingButton = screen.getByRole('button', { name: /ORDER PROCESSING \[ON\]/ });
+      expect(processingButton.getAttribute('aria-pressed')).toBe('true');
+    });
   });
 
   it('FE-453: Deep linking with unknown functor slot does not select anything', async () => {
