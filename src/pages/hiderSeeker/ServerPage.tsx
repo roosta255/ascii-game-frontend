@@ -42,7 +42,7 @@ export function ServerPage() {
       <p>Type: {formatEnumName(server.type).toUpperCase()}</p>
       <p>Pips: {server.pips_used} / {server.pips}</p>
       <p>Traits: {server.traits?.length ? server.traits.map((trait: string) => formatEnumName(trait)).join(", ") : "None"}</p>
-      <p>Serving: {served.length ? served.map((label, index) => (
+      <p>Serving: {served.length ? served.map((label: string, index: number) => (
         <span key={index}>
           {index > 0 && ", "}
           <Link to={`/hs/${matchId}/intranet?functor=${server.functor_slots[index]}`}>{label}</Link>
