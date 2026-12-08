@@ -115,7 +115,7 @@ export function IntranetPage() {
   };
 
   // React state for tracking selections
-  const [selectedMetricSlot, setSelectedMetricSlot] = useState<number | null>(null);
+  const [selectedMetricName, setSelectedMetricName] = useState<string | null>(null);
   const [selectedFunctorSlot, setSelectedFunctorSlot] = useState<number | null>(null);
 
   // Handle URL parameter on component mount
@@ -142,18 +142,14 @@ export function IntranetPage() {
 
   // Handle metric selection
   const handleMetricSelect = (metricName: string) => {
-    if (selectedMetricSlot !== null) {
+    if (selectedMetricName === metricName) {
       // If clicking the same metric again, deselect it
-      setSelectedMetricSlot(null);
+      setSelectedMetricName(null);
       setSelectedFunctorSlot(null);
     } else {
       // Select this metric and clear functor selection
-      // Find the first functor that feeds this metric to set as selected
-      const functors = getFunctorsFeedingMetric(metricName);
-      if (functors.length > 0) {
-        setSelectedMetricSlot(functors[0].slot);
-        setSelectedFunctorSlot(null);
-      }
+      setSelectedMetricName(metricName);
+      setSelectedFunctorSlot(null);
     }
   };
 
@@ -161,12 +157,12 @@ export function IntranetPage() {
   const handleFunctorSelect = (functorSlot: number) => {
     if (selectedFunctorSlot === functorSlot) {
       // If clicking the same functor again, deselect it
-      setSelectedMetricSlot(null);
+      setSelectedMetricName(null);
       setSelectedFunctorSlot(null);
     } else {
       // Select this functor and clear metric selection
       setSelectedFunctorSlot(functorSlot);
-      setSelectedMetricSlot(null);
+      setSelectedMetricName(null);
     }
   };
 
@@ -180,12 +176,11 @@ export function IntranetPage() {
 
   // Check if a functor is related to the selected metric
   const isFunctorRelatedToMetric = (functorSlot: number, metricName: string) => {
-    if (selectedMetricSlot === null) return false;
+    if (selectedMetricName === null) return false;
     
-    const selectedFunctor = intranet.functors.find(f => f.slot === selectedMetricSlot);
-    if (!selectedFunctor) return false;
-    
-    return selectedFunctor.feeds?.includes(metricName);
+    const functorsFeedingThisMetric = getFunctorsFeedingMetric(metricName);
+    // Check if any of the functors feeding this metric is the one we're checking
+    return functorsFeedingThisMetric.some(f => f.slot === functorSlot);
   };
 
   // Check if a metric is related to the selected functor
@@ -195,7 +190,13 @@ export function IntranetPage() {
     const selectedFunctor = intranet.functors.find(f => f.slot === functorSlot);
     if (!selectedFunctor) return false;
     
+    // Check if this metric is fed by the selected functor
     return selectedFunctor.feeds?.includes(metricName);
+  };
+
+  // Determine if a metric block is selected
+  const isMetricSelected = (metricName: string) => {
+    return selectedMetricName === metricName;
   };
 
   return (
@@ -214,10 +215,8 @@ export function IntranetPage() {
           const isRelated = selectedFunctorSlot !== null && 
             isMetricRelatedToFunctor(metric.name, selectedFunctorSlot);
           
-          // Find the functor that feeds this metric to determine if it's selected
-          const functorsFeedingThisMetric = getFunctorsFeedingMetric(metric.name);
-          const isMetricSelected = functorsFeedingThisMetric.length > 0 && 
-            functorsFeedingThisMetric[0].slot === selectedMetricSlot;
+          // Determine if this metric block is selected
+          const isMetricSelectedValue = isMetricSelected(metric.name);
           
           return (
             <button
@@ -227,10 +226,10 @@ export function IntranetPage() {
                 flexDirection: "column", 
                 marginBottom: "0.5rem", 
                 overflowWrap: "anywhere",
-                border: isMetricSelected ? "2px solid #007bff" : "none",
-                backgroundColor: isMetricSelected ? "#e6f0ff" : "transparent"
+                border: isMetricSelectedValue ? "2px solid #007bff" : "none",
+                backgroundColor: isMetricSelectedValue ? "#e6f0ff" : "transparent"
               }}
-              aria-pressed={isMetricSelected}
+              aria-pressed={isMetricSelectedValue}
               onClick={() => handleMetricSelect(metric.name)}
             >
               <div style={{ display: "flex", justifyContent: "space-between" }}>
@@ -260,13 +259,13 @@ export function IntranetPage() {
           
           // Check if this functor is related to any selected metric
           let isRelatedToMetric = false;
-          if (selectedMetricSlot !== null) {
+          if (selectedMetricName !== null) {
             // Find the metric that this functor feeds and check if it's the selected one
             for (const metric of intranet.metrics) {
               if (functor.feeds?.includes(metric.name)) {
                 const functorsFeedingThisMetric = getFunctorsFeedingMetric(metric.name);
                 if (functorsFeedingThisMetric.length > 0 && 
-                    functorsFeedingThisMetric[0].slot === selectedMetricSlot) {
+                    functorsFeedingThisMetric[0].slot === selectedFunctorSlot) {
                   isRelatedToMetric = true;
                   break;
                 }

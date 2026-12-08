@@ -33,8 +33,13 @@ const PUBLIC = { ...PUBLIC_VIEW, view_version: 14, intranet: INTRANET, servers: 
 
 // The card whose first line is exactly `firstLine`.
 function cardOf(firstLine: string): HTMLElement {
-  // Now looking for a button with the text content instead of a DIV
-  const button = screen.getAllByText((_, el) => el?.tagName === 'BUTTON' && el.textContent === firstLine)[0];
+  // Looking for a button with the text content within a functor card
+  const buttons = screen.getAllByText((_, el) => el?.tagName === 'BUTTON' && el.textContent === firstLine);
+  if (buttons.length === 0) {
+    throw new Error(`no button found with text ${firstLine}`);
+  }
+  const button = buttons[0];
+  // The card is the parent element of the button
   const card = button.parentElement;
   if (!card) throw new Error(`no card for ${firstLine}`);
   return card;
