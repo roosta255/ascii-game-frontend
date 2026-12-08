@@ -32,7 +32,7 @@ export function ServerPage() {
 
   // The server's intranet details (FE-420); none when the match has no intranet.
   const intranet = (isHider ? view : publicView)?.intranet;
-  const functorLabel = (slot: number) => {
+  const functorLabel = (slot: number): string | null => {
     const functor = intranet?.functors?.find((f: any) => f.slot === slot);
     return functor ? `${formatEnumName(functor.type).toUpperCase()} [${functor.on ? "ON" : "OFF"}]` : null;
   };
@@ -42,7 +42,12 @@ export function ServerPage() {
       <p>Type: {formatEnumName(server.type).toUpperCase()}</p>
       <p>Pips: {server.pips_used} / {server.pips}</p>
       <p>Traits: {server.traits?.length ? server.traits.map((trait: string) => formatEnumName(trait)).join(", ") : "None"}</p>
-      <p>Serving: {served.length ? served.join(", ") : "None"}</p>
+      <p>Serving: {served.length ? served.map((label, index) => (
+        <span key={index}>
+          {index > 0 && ", "}
+          <Link to={`/hs/${matchId}/intranet?functor=${server.functor_slots[index]}`}>{label}</Link>
+        </span>
+      )) : "None"}</p>
     </>
   );
   

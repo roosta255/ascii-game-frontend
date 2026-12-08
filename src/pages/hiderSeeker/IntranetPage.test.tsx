@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { screen, within } from '@testing-library/react';
+import { screen, within, fireEvent } from '@testing-library/react';
 import { renderAt, stubFetch, MATCH, HIDER_VIEW, PUBLIC_VIEW } from './testSupport';
 
 // Milestone 34b: the Intranet page shows what the view's `intranet` sends.
@@ -19,6 +19,7 @@ const INTRANET = {
       powered_by: [], required_traits: ['SECURE'], restricted_traits: ['PUBLIC_FACING'],
       eligible_server_ids: [], feeds: ['THROUGHPUT'] },
   ],
+  business_states: ["Customer Crisis", "Rapid Expansion"] // Added for FE-450
 };
 // The views' servers are 0, 1 and 3.
 const SERVER_INTRANET: Record<number, any> = {
@@ -32,8 +33,9 @@ const PUBLIC = { ...PUBLIC_VIEW, view_version: 14, intranet: INTRANET, servers: 
 
 // The card whose first line is exactly `firstLine`.
 function cardOf(firstLine: string): HTMLElement {
-  const line = screen.getAllByText((_, el) => el?.tagName === 'DIV' && el.textContent === firstLine)[0];
-  const card = line.parentElement;
+  // Now looking for a button with the text content instead of a DIV
+  const button = screen.getAllByText((_, el) => el?.tagName === 'BUTTON' && el.textContent === firstLine)[0];
+  const card = button.parentElement;
   if (!card) throw new Error(`no card for ${firstLine}`);
   return card;
 }
@@ -135,5 +137,190 @@ describe('IntranetPage', () => {
     await screen.findByText('Template: Commerce Cloud');
     expect(screen.getByText('Navigation:')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Intranet' }).getAttribute('href')).toBe('/hs/m1/intranet');
+  });
+
+  // FE-450: Test business state line
+  it('FE-450: Company state line displays correct values', async () => {
+    stubFetch({ '/views/hider/latest': HIDER, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/intranet');
+    await screen.findByText('Template: Commerce Cloud');
+    
+    // Check that the business states are displayed correctly
+    expect(screen.getByText('Company state: Customer Crisis, Rapid Expansion')).toBeTruthy();
+  });
+
+  it('FE-450: Company state line displays "Normal" when empty', async () => {
+    const emptyStates = { ...INTRANET, business_states: [] };
+    stubFetch({ '/views/hider/latest': { ...HIDER, intranet: emptyStates }, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/intranet');
+    await screen.findByText('Template: Commerce Cloud');
+    
+    // Check that "Normal" is displayed when the array is empty
+    expect(screen.getByText('Company state: Normal')).toBeTruthy();
+  });
+
+  it('FE-450: Company state line displays "Normal" when missing', async () => {
+    const noStates = { ...INTRANET };
+    // Create a new object without the business_states property
+    const { business_states, ...intranetWithoutStates } = noStates;
+    stubFetch({ '/views/hider/latest': { ...HIDER, intranet: intranetWithoutStates }, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/intranet');
+    await screen.findByText('Template: Commerce Cloud');
+    
+    // Check that "Normal" is displayed when the field is missing
+    expect(screen.getByText('Company state: Normal')).toBeTruthy();
+  });
+
+  // FE-451: Test metric selection and related functor highlighting
+  it('FE-451: Metric block selection behavior', async () => {
+    stubFetch({ '/views/hider/latest': HIDER, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/intranet');
+    await screen.findByText('Template: Commerce Cloud');
+    
+    // Find the Revenue metric button by its content
+    const revenueButton = screen.getByRole('button', { name: /Revenue.*1 \/ 8/ });
+    
+    // Click on the Revenue metric to select it
+    fireEvent.click(revenueButton);
+    
+    // Check that the Revenue button is selected (has aria-pressed=true)
+    expect(revenueButton.getAttribute('aria-pressed')).toBe('true');
+    
+    // Check that the related functor card is marked with data-related="true"
+    const onCard = cardOf('ORDER PROCESSING [ON]');
+    expect(onCard.getAttribute('data-related')).toBe('true');
+    
+    // Check that the other functor card is NOT marked
+    const offCard = cardOf('PAYMENT GATEWAY [OFF]');
+    expect(offCard.getAttribute('data-related')).not.toBe('true');
+  });
+
+  it('FE-451: Selecting a different metric switches selection', async () => {
+    stubFetch({ '/views/hider/latest': HIDER, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/intranet');
+    await screen.findByText('Template: Commerce Cloud');
+    
+    // Click on Revenue metric to select it
+    const revenueButton = screen.getByRole('button', { name: /Revenue.*1 \/ 8/ });
+    fireEvent.click(revenueButton);
+    
+    // Check that Revenue is selected
+    expect(revenueButton.getAttribute('aria-pressed')).toBe('true');
+    
+    // Click on Throughput metric to switch selection
+    const throughputButton = screen.getByRole('button', { name: /Throughput.*1 \/ 8/ });
+    fireEvent.click(throughputButton);
+    
+    // Check that Throughput is now selected
+    expect(throughputButton.getAttribute('aria-pressed')).toBe('true');
+    
+    // Check that Revenue is no longer selected
+    expect(revenueButton.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('FE-451: Selecting the same metric again clears selection', async () => {
+    stubFetch({ '/views/hider/latest': HIDER, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/intranet');
+    await screen.findByText('Template: Commerce Cloud');
+    
+    // Click on Revenue metric to select it
+    const revenueButton = screen.getByRole('button', { name: /Revenue.*1 \/ 8/ });
+    fireEvent.click(revenueButton);
+    
+    // Check that Revenue is selected
+    expect(revenueButton.getAttribute('aria-pressed')).toBe('true');
+    
+    // Click on Revenue again to deselect it
+    fireEvent.click(revenueButton);
+    
+    // Check that Revenue is no longer selected
+    expect(revenueButton.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  // FE-452: Test functor selection and related metric highlighting
+  it('FE-452: Functor title selection behavior', async () => {
+    stubFetch({ '/views/hider/latest': HIDER, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/intranet');
+    await screen.findByText('Template: Commerce Cloud');
+    
+    // Find the ORDER PROCESSING functor button
+    const processingButton = screen.getByRole('button', { name: /ORDER PROCESSING \[ON\]/ });
+    
+    // Click on the functor to select it
+    fireEvent.click(processingButton);
+    
+    // Check that the functor button is selected (has aria-pressed=true)
+    expect(processingButton.getAttribute('aria-pressed')).toBe('true');
+    
+    // Check that the related metric block is marked with data-related="true"
+    const revenueBlock = screen.getByRole('button', { name: /Revenue.*1 \/ 8/ });
+    expect(revenueBlock.getAttribute('data-related')).toBe('true');
+    
+    // Check that the details are open
+    const details = processingButton.parentElement?.querySelector('details') as HTMLElement;
+    expect(details.hasAttribute('open')).toBe(true);
+  });
+
+  it('FE-452: Selecting a different functor switches selection', async () => {
+    stubFetch({ '/views/hider/latest': HIDER, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/intranet');
+    await screen.findByText('Template: Commerce Cloud');
+    
+    // Click on ORDER PROCESSING functor to select it
+    const processingButton = screen.getByRole('button', { name: /ORDER PROCESSING \[ON\]/ });
+    fireEvent.click(processingButton);
+    
+    // Check that the functor is selected
+    expect(processingButton.getAttribute('aria-pressed')).toBe('true');
+    
+    // Click on PAYMENT GATEWAY functor to switch selection
+    const paymentButton = screen.getByRole('button', { name: /PAYMENT GATEWAY \[OFF\]/ });
+    fireEvent.click(paymentButton);
+    
+    // Check that the payment gateway is now selected
+    expect(paymentButton.getAttribute('aria-pressed')).toBe('true');
+    
+    // Check that ORDER PROCESSING is no longer selected
+    expect(processingButton.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('FE-452: Selecting the same functor again clears selection', async () => {
+    stubFetch({ '/views/hider/latest': HIDER, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/intranet');
+    await screen.findByText('Template: Commerce Cloud');
+    
+    // Click on ORDER PROCESSING functor to select it
+    const processingButton = screen.getByRole('button', { name: /ORDER PROCESSING \[ON\]/ });
+    fireEvent.click(processingButton);
+    
+    // Check that the functor is selected
+    expect(processingButton.getAttribute('aria-pressed')).toBe('true');
+    
+    // Click on ORDER PROCESSING again to deselect it
+    fireEvent.click(processingButton);
+    
+    // Check that the functor is no longer selected
+    expect(processingButton.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  // FE-453: Test deep linking via query parameter
+  it('FE-453: Deep linking with functor query parameter', async () => {
+    stubFetch({ '/views/hider/latest': HIDER, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/intranet?functor=0');
+    await screen.findByText('Template: Commerce Cloud');
+    
+    // Check that the functor with slot 0 is selected
+    const processingButton = screen.getByRole('button', { name: /ORDER PROCESSING \[ON\]/ });
+    expect(processingButton.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('FE-453: Deep linking with unknown functor slot does not select anything', async () => {
+    stubFetch({ '/views/hider/latest': HIDER, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/intranet?functor=99');
+    await screen.findByText('Template: Commerce Cloud');
+    
+    // Check that no functor is selected
+    const processingButton = screen.getByRole('button', { name: 'ORDER PROCESSING [ON]' });
+    expect(processingButton.getAttribute('aria-pressed')).toBe('false');
   });
 });

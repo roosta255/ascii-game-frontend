@@ -350,4 +350,20 @@ describe('ServerPage', () => {
     renderAt('alice', '/hs/m1/servers/1');
     expect(await screen.findByText('Serving: ORDER PROCESSING [ON]')).toBeTruthy();
   });
+
+  // FE-453: Test that functor links have correct hrefs
+  it('FE-453: Server page renders functor names as links with correct hrefs', async () => {
+    stubFetch({ '/views/hider/latest': HIDER_WITH_INTRANET, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/servers/1');
+    
+    // Wait for the heading to appear
+    await screen.findByRole('heading', { name: 'Server 1' });
+    
+    // Check that the links have correct hrefs
+    const firstLink = screen.getByRole('link', { name: 'ORDER PROCESSING [ON]' });
+    expect(firstLink.getAttribute('href')).toBe('/hs/m1/intranet?functor=0');
+    
+    const secondLink = screen.getByRole('link', { name: 'PAYMENT GATEWAY [OFF]' });
+    expect(secondLink.getAttribute('href')).toBe('/hs/m1/intranet?functor=1');
+  });
 });

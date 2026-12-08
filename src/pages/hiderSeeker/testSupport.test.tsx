@@ -24,6 +24,7 @@ describe('testSupport fixtures verification', () => {
           powered_by: [], required_traits: ['SECURE'], restricted_traits: ['PUBLIC_FACING'],
           eligible_server_ids: [], feeds: ['THROUGHPUT'] },
       ],
+      business_states: ["Customer Crisis", "Rapid Expansion"]
     });
 
     // Check server 1 has correct intranet fields
@@ -84,6 +85,7 @@ describe('testSupport fixtures verification', () => {
           powered_by: [], required_traits: ['SECURE'], restricted_traits: ['PUBLIC_FACING'],
           eligible_server_ids: [], feeds: ['THROUGHPUT'] },
       ],
+      business_states: ["Customer Crisis", "Rapid Expansion"]
     });
 
     // Check server 1 has correct intranet fields
