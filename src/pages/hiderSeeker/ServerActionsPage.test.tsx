@@ -138,7 +138,9 @@ describe('ServerActionsPage', () => {
     await screen.findByRole('table');
     
     // Should show the custom actions in order
-    const rows = within(screen.getByRole('table')).getAllByRole('row');
+    const tables = screen.getAllByRole('table');
+    const table = tables[0];  // Get first table (the one we care about)
+    const rows = within(table).getAllByRole('row');
     expect(rows.length).toBe(3); // Header + 2 actions
     
     // Check that the rows are in the correct order
@@ -162,7 +164,9 @@ describe('ServerActionsPage', () => {
     await screen.findByRole('table');
     
     // Should fall back to SERVER_ACTION_ROWS (6 rows + header = 7)
-    const rowsFallback = within(screen.getByRole('table')).getAllByRole('row');
+    const tablesFallback = screen.getAllByRole('table');
+    const tableFallback = tablesFallback[0];  // Get first table (the one we care about)
+    const rowsFallback = within(tableFallback).getAllByRole('row');
     expect(rowsFallback.length).toBe(7); // Header + 6 legacy actions
   });
 
@@ -190,7 +194,9 @@ describe('ServerActionsPage', () => {
     // Wait for the page to update with new data
     await screen.findByRole('table');
     
-    const rows = within(screen.getByRole('table')).getAllByRole('row');
+    const tables = screen.getAllByRole('table');
+    const table = tables[0];  // Get first table (the one we care about)
+    const rows = within(table).getAllByRole('row');
     
     // Check first action with multiple costs
     expect(rows[1].textContent).toContain('6 AP, 1 LOA');
@@ -226,7 +232,8 @@ describe('ServerActionsPage', () => {
     // Wait for the page to update with new data
     await screen.findByRole('table');
     
-    const rows = within(screen.getByRole('table')).getAllByRole('row');
+    const table = screen.getByRole('table');
+    const rows = within(table).getAllByRole('row');
     
     // Check first action with multiple effects
     expect(rows[1].textContent).toContain('Gain 2 CPU; Reduce errors');
@@ -271,7 +278,9 @@ describe('ServerActionsPage', () => {
     // Wait for the page to update with new data
     await screen.findByRole('table');
     
-    const rows = within(screen.getByRole('table')).getAllByRole('row');
+    const tables = screen.getAllByRole('table');
+    const table = tables[0];  // Get first table (the one we care about)
+    const rows = within(table).getAllByRole('row');
     fireEvent.click(within(rows[1]).getByRole('button', { name: 'Play' }));
     
     // Verify that fetch was called with correct payload
@@ -302,7 +311,8 @@ describe('ServerActionsPage', () => {
     await screen.findByRole('table');
     
     // Should show 3 rows (header + 2 actions)
-    const rows = within(screen.getByRole('table')).getAllByRole('row');
+    const table = screen.getByRole('table');
+    const rows = within(table).getAllByRole('row');
     expect(rows.length).toBe(3);
     
     // Check first action has correct cost and effect
@@ -329,7 +339,9 @@ describe('ServerActionsPage', () => {
     await screen.findByRole('table');
     
     // Should fall back to SERVER_ACTION_ROWS (6 rows + header = 7)
-    const rowsFallback = within(screen.getByRole('table')).getAllByRole('row');
+    const tablesFallback = screen.getAllByRole('table');
+    const tableFallback = tablesFallback[0];  // Get first table (the one we care about)
+    const rowsFallback = within(tableFallback).getAllByRole('row');
     expect(rowsFallback.length).toBe(7);
   });
 });
