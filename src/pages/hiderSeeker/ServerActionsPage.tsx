@@ -5,6 +5,7 @@ import { apCost, effectText, SERVER_ACTION_ROWS } from "../../hiderSeeker/action
 import { previewMove } from "../../hiderSeeker/turnPreview";
 import { moveBlockedReason } from "../../hiderSeeker/statusLine";
 import { actionName } from "../../hiderSeeker/viewText";
+import { resourceLabel } from "../../hiderSeeker/rewardText";
 import { Link, useParams } from "react-router-dom";
 
 function ServerActionsPageInner() {
@@ -32,6 +33,13 @@ function ServerActionsPageInner() {
   
   const blockedReason = moveBlockedReason(view);
   
+  // Get actions from the view, falling back to SERVER_ACTION_ROWS if not present
+  const server = view.servers.find((s: any) => s.server_id === n);
+  const actions = Array.isArray(server?.actions) ? server.actions : null;
+  
+  // If no actions available, fall back to legacy rows
+  const rowsToDisplay = actions || SERVER_ACTION_ROWS;
+  
   return (
     <table>
       <thead>
@@ -44,16 +52,49 @@ function ServerActionsPageInner() {
         </tr>
       </thead>
       <tbody>
-        {SERVER_ACTION_ROWS.map((type) => {
-          const ap = apCost(view, type);
-          const effect = effectText(view, type);
+        {rowsToDisplay.map((entry: any) => {
+          // Determine if this is a legacy row (string) or new action (object)
+          const isLegacyRow = !actions && SERVER_ACTION_ROWS.includes(entry);
+          
+          // For legacy rows, entry is a string type
+          const type = isLegacyRow ? entry : entry.type;
+          
+          // Handle cost rendering for legacy rows vs new actions
+          let costText = "0 AP";
+          if (isLegacyRow) {
+            // Legacy row - use apCost function
+            const ap = apCost(view, type);
+            costText = `${ap}`;
+          } else {
+            // New action - handle costs array
+            if (Array.isArray(entry.costs) && entry.costs.length > 0) {
+              const costParts = entry.costs.map((cost: any) => `${cost.amount} ${resourceLabel(cost.resource)}`);
+              costText = costParts.join(", ");
+            }
+          }
+          
+          // Handle effect rendering
+          let effectTextValue = "";
+          if (isLegacyRow) {
+            // Legacy row - use effectText function
+            effectTextValue = effectText(view, type);
+          } else {
+            // New action - handle effects array
+            if (Array.isArray(entry.effects) && entry.effects.length > 0) {
+              effectTextValue = entry.effects.join("; ");
+            } else if (SERVER_ACTION_ROWS.includes(type)) {
+              // FE-462: an old action with no effect texts keeps today's text
+              effectTextValue = effectText(view, type);
+            }
+          }
+          
           const preview = previewMove(view, type).summary;
           
           return (
             <tr key={type}>
               <td>{actionName(type)}</td>
-              <td>{ap}</td>
-              <td>{effect}</td>
+              <td>{costText}</td>
+              <td>{effectTextValue}</td>
               <td>{preview}</td>
               <td>
                 {blockedReason ? (

@@ -111,4 +111,57 @@ describe('ServerActionsPage', () => {
     expect(await screen.findByText("You're not connected to server 2.")).toBeTruthy();
     expect(screen.queryByRole('table')).toBeNull();
   });
+
+  // FE-464: a hider view whose server 1 lists its playable actions (46e).
+  const ACTIONS_VIEW = {
+    ...HIDER_VIEW,
+    servers: HIDER_VIEW.servers.map((server: any) => server.server_id !== 1 ? server : {
+      ...server,
+      actions: [
+        { type: 'CRASH_PAYMENTS', costs: [{ resource: 'ACTION_POINTS', amount: 4 }], effects: ['Withdraw PAYMENT_PROCESSING from the triggering server.'] },
+        { type: 'REROUTE_PAYMENTS', costs: [{ resource: 'ACTION_POINTS', amount: 6 }, { resource: 'LOA', amount: 1 }], effects: ['Move PAYMENT_PROCESSING to the triggering server.', 'Raise heat by 2.'] },
+        { type: 'BOOST_CPU', costs: [{ resource: 'ACTION_POINTS', amount: 2 }], effects: [] },
+        { type: 'DISCONNECT', costs: [{ resource: 'ACTION_POINTS', amount: 0 }], effects: [] },
+      ],
+    }),
+  };
+
+  it('FE-460/461/462: rows come from the server actions list, in order, with every cost and the effect texts', async () => {
+    stubFetch({ '/views/hider/latest': ACTIONS_VIEW, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/servers/1/actions');
+    expect(await screen.findByText('T17 — ACTIVE')).toBeTruthy();
+    const rows = within(screen.getByRole('table')).getAllByRole('row');
+    expect(rows.length).toBe(5); // header + 4 actions
+    expect(rows[1].textContent).toContain('4 AP');
+    expect(rows[1].textContent).toContain('Withdraw PAYMENT_PROCESSING from the triggering server.');
+    expect(rows[2].textContent).toContain('6 AP, 1 LOA');
+    expect(rows[2].textContent).toContain('Move PAYMENT_PROCESSING to the triggering server.; Raise heat by 2.');
+    // An old action without effect texts keeps today's effect text.
+    expect(rows[3].textContent).toContain('Boost CPU');
+    expect(rows[3].textContent).toContain('cpu +15');
+    expect(rows[4].textContent).toContain('0 AP');
+    expect(screen.queryByText('Configure server')).toBeNull();
+  });
+
+  it('FE-460: without an actions list the page falls back to the fixed rows', async () => {
+    stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/servers/1/actions');
+    expect(await screen.findByText('T17 — ACTIVE')).toBeTruthy();
+    const rows = within(screen.getByRole('table')).getAllByRole('row');
+    expect(rows.length).toBe(7); // header + the 6 fixed rows
+    expect(rows[3].textContent).toContain('Boost CPU');
+  });
+
+  it('FE-463: Play on a new action sends its type and the server id', async () => {
+    const fetchFn = stubFetch({ '/views/hider/latest': ACTIONS_VIEW, '/intents': MOVE_RESULT, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/servers/1/actions');
+    expect(await screen.findByText('T17 — ACTIVE')).toBeTruthy();
+    const rows = within(screen.getByRole('table')).getAllByRole('row');
+    fireEvent.click(within(rows[2]).getByRole('button', { name: 'Play' }));
+    expect(await screen.findByText('APPLIED: 0 ticks advanced, now tick 17.')).toBeTruthy();
+    const calls = fetchFn.mock.calls as unknown as [string, RequestInit | undefined][];
+    const post = calls.find(([, init]) => init?.method === 'POST')!;
+    const body = JSON.parse(String(post[1]!.body));
+    expect(body.intent).toEqual({ type: 'REROUTE_PAYMENTS', server_id: 1 });
+  });
 });
