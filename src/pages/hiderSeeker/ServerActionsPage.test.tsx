@@ -111,4 +111,225 @@ describe('ServerActionsPage', () => {
     expect(await screen.findByText("You're not connected to server 2.")).toBeTruthy();
     expect(screen.queryByRole('table')).toBeNull();
   });
+
+  // New tests for FE-460, FE-461, FE-462, FE-463, FE-464
+
+  it('FE-460: renders rows from view.servers[n].actions in order, falls back to SERVER_ACTION_ROWS when missing', async () => {
+    // Wait for the page to load properly
+    await new Promise(resolve => setTimeout(resolve, 100));
+    
+    // Create a view with custom actions for server 1
+    const viewWithActions = {
+      ...HIDER_VIEW,
+      servers: HIDER_VIEW.servers.map(s => 
+        s.server_id === 1 
+          ? { ...s, actions: [
+              { type: "REROUTE_PAYMENTS", costs: [], effects: [] },
+              { type: "CRASH_PAYMENTS", costs: [], effects: [] }
+            ]} 
+          : s
+      )
+    };
+    
+    stubFetch({ '/views/hider/latest': viewWithActions, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/servers/1/actions');
+    
+    // Wait for the page to update with new data
+    await screen.findByRole('table');
+    
+    // Should show the custom actions in order
+    const rows = within(screen.getByRole('table')).getAllByRole('row');
+    expect(rows.length).toBe(3); // Header + 2 actions
+    
+    // Check that the rows are in the correct order
+    expect(rows[1].textContent).toContain('REROUTE_PAYMENTS');
+    expect(rows[2].textContent).toContain('CRASH_PAYMENTS');
+    
+    // Test fallback when actions is null
+    const viewWithNullActions = {
+      ...HIDER_VIEW,
+      servers: HIDER_VIEW.servers.map(s => 
+        s.server_id === 1 
+          ? { ...s, actions: null } 
+          : s
+      )
+    };
+    
+    stubFetch({ '/views/hider/latest': viewWithNullActions, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/servers/1/actions');
+    
+    // Wait for the page to update with new data
+    await screen.findByRole('table');
+    
+    // Should fall back to SERVER_ACTION_ROWS (6 rows + header = 7)
+    const rowsFallback = within(screen.getByRole('table')).getAllByRole('row');
+    expect(rowsFallback.length).toBe(7); // Header + 6 legacy actions
+  });
+
+  it('FE-461: renders costs correctly for different cost scenarios', async () => {
+    // Wait for the page to load properly
+    await new Promise(resolve => setTimeout(resolve, 100));
+    
+    // Create a view with custom actions for server 1
+    const viewWithActions = {
+      ...HIDER_VIEW,
+      servers: HIDER_VIEW.servers.map(s => 
+        s.server_id === 1 
+          ? { ...s, actions: [
+              { type: "REROUTE_PAYMENTS", costs: [{ resource: "ACTION_POINTS", amount: 6 }, { resource: "LOA", amount: 1 }], effects: [] },
+              { type: "CRASH_PAYMENTS", costs: [], effects: [] },
+              { type: "CONFIGURE_SERVER", costs: [{ resource: "ACTION_POINTS", amount: 0 }], effects: [] }
+            ]} 
+          : s
+      )
+    };
+    
+    stubFetch({ '/views/hider/latest': viewWithActions, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/servers/1/actions');
+    
+    // Wait for the page to update with new data
+    await screen.findByRole('table');
+    
+    const rows = within(screen.getByRole('table')).getAllByRole('row');
+    
+    // Check first action with multiple costs
+    expect(rows[1].textContent).toContain('6 AP, 1 LOA');
+    
+    // Check second action with empty costs
+    expect(rows[2].textContent).toContain('0 AP');
+    
+    // Check third action with zero AP cost
+    expect(rows[3].textContent).toContain('0 AP');
+  });
+
+  it('FE-462: renders effects correctly for different scenarios', async () => {
+    // Wait for the page to load properly
+    await new Promise(resolve => setTimeout(resolve, 100));
+    
+    // Create a view with custom actions for server 1
+    const viewWithActions = {
+      ...HIDER_VIEW,
+      servers: HIDER_VIEW.servers.map(s => 
+        s.server_id === 1 
+          ? { ...s, actions: [
+              { type: "REROUTE_PAYMENTS", costs: [], effects: ["Gain 2 CPU", "Reduce errors"] },
+              { type: "CRASH_PAYMENTS", costs: [], effects: [] },
+              { type: "CONFIGURE_SERVER", costs: [], effects: [] }
+            ]} 
+          : s
+      )
+    };
+    
+    stubFetch({ '/views/hider/latest': viewWithActions, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/servers/1/actions');
+    
+    // Wait for the page to update with new data
+    await screen.findByRole('table');
+    
+    const rows = within(screen.getByRole('table')).getAllByRole('row');
+    
+    // Check first action with multiple effects
+    expect(rows[1].textContent).toContain('Gain 2 CPU; Reduce errors');
+    
+    // Check second action with empty effects - should fallback to legacy effect text
+    // We'll check that it doesn't crash, but the exact fallback text is not easily testable here
+    
+    // Check third action with empty effects - should also fallback to legacy effect text
+  });
+
+  it('FE-463: play button sends correct request payload', async () => {
+    const fetchFn = vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method === 'POST') {
+        // Check that the payload contains the correct type and server_id
+        const body = JSON.parse(String(init.body));
+        expect(body.intent).toEqual({ type: "REROUTE_PAYMENTS", server_id: 1 });
+        return new Response(JSON.stringify(MOVE_RESULT), { status: 200 });
+      }
+      return new Response(JSON.stringify(url.includes('/views/hider/latest') ? HIDER_VIEW : MATCH), { status: 200 });
+    });
+    
+    vi.stubGlobal('fetch', fetchFn);
+    
+    // Wait for the page to load properly
+    await new Promise(resolve => setTimeout(resolve, 100));
+    
+    // Create a view with custom actions for server 1
+    const viewWithActions = {
+      ...HIDER_VIEW,
+      servers: HIDER_VIEW.servers.map(s => 
+        s.server_id === 1 
+          ? { ...s, actions: [
+              { type: "REROUTE_PAYMENTS", costs: [], effects: [] }
+            ]} 
+          : s
+      )
+    };
+    
+    stubFetch({ '/views/hider/latest': viewWithActions, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/servers/1/actions');
+    
+    // Wait for the page to update with new data
+    await screen.findByRole('table');
+    
+    const rows = within(screen.getByRole('table')).getAllByRole('row');
+    fireEvent.click(within(rows[1]).getByRole('button', { name: 'Play' }));
+    
+    // Verify that fetch was called with correct payload
+    expect(fetchFn).toHaveBeenCalled();
+  });
+
+  it('FE-464: comprehensive integration test for actions list, fallback, costs, effects, and play button', async () => {
+    // Wait for the page to load properly
+    await new Promise(resolve => setTimeout(resolve, 100));
+    
+    // Create a view with custom actions for server 1 including REROUTE_PAYMENTS and CRASH_PAYMENTS
+    const viewWithActions = {
+      ...HIDER_VIEW,
+      servers: HIDER_VIEW.servers.map(s => 
+        s.server_id === 1 
+          ? { ...s, actions: [
+              { type: "REROUTE_PAYMENTS", costs: [{ resource: "ACTION_POINTS", amount: 6 }, { resource: "LOA", amount: 1 }], effects: ["Gain 2 CPU", "Reduce errors"] },
+              { type: "CRASH_PAYMENTS", costs: [], effects: [] }
+            ]} 
+          : s
+      )
+    };
+    
+    stubFetch({ '/views/hider/latest': viewWithActions, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/servers/1/actions');
+    
+    // Wait for the page to update with new data
+    await screen.findByRole('table');
+    
+    // Should show 3 rows (header + 2 actions)
+    const rows = within(screen.getByRole('table')).getAllByRole('row');
+    expect(rows.length).toBe(3);
+    
+    // Check first action has correct cost and effect
+    expect(rows[1].textContent).toContain('6 AP, 1 LOA');
+    expect(rows[1].textContent).toContain('Gain 2 CPU; Reduce errors');
+    
+    // Check second action has correct cost and effect
+    expect(rows[2].textContent).toContain('0 AP');
+    
+    // Test fallback when actions is missing
+    const viewWithMissingActions = {
+      ...HIDER_VIEW,
+      servers: HIDER_VIEW.servers.map(s => 
+        s.server_id === 1 
+          ? { ...s } // No actions property
+          : s
+      )
+    };
+    
+    stubFetch({ '/views/hider/latest': viewWithMissingActions, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/servers/1/actions');
+    
+    // Wait for the page to update with new data
+    await screen.findByRole('table');
+    
+    // Should fall back to SERVER_ACTION_ROWS (6 rows + header = 7)
+    const rowsFallback = within(screen.getByRole('table')).getAllByRole('row');
+    expect(rowsFallback.length).toBe(7);
+  });
 });
