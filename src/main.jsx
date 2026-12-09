@@ -7,6 +7,10 @@ import './index.css';
 import './App.css';
 import { AuthProvider } from "./AuthContext";
 import { bootstrapAudio } from "./audio/audioBootstrap";
+import { installTelemetry } from "./telemetry";
+
+// Client error beacons to the backend (browser_errors_total). See src/telemetry.ts.
+installTelemetry();
 
 document.addEventListener("pointerdown", () => {
   bootstrapAudio();

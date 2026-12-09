@@ -1,5 +1,6 @@
 // ErrorBoundary.tsx
 import React from "react";
+import { reportClientError } from "./telemetry";
 
 export class ErrorBoundary extends React.Component<
   { children: React.ReactNode },
@@ -12,6 +13,11 @@ export class ErrorBoundary extends React.Component<
 
   static getDerivedStateFromError(error: any) {
     return { hasError: true, error };
+  }
+
+  componentDidCatch() {
+    // Errors an ErrorBoundary catches never reach window "error" listeners.
+    reportClientError("js_error");
   }
 
   render() {
