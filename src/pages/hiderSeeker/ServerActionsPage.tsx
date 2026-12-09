@@ -82,6 +82,9 @@ function ServerActionsPageInner() {
             // New action - handle effects array
             if (Array.isArray(entry.effects) && entry.effects.length > 0) {
               effectTextValue = entry.effects.join("; ");
+            } else if (SERVER_ACTION_ROWS.includes(type)) {
+              // FE-462: an old action with no effect texts keeps today's text
+              effectTextValue = effectText(view, type);
             }
           }
           

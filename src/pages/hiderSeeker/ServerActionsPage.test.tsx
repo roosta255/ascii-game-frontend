@@ -112,236 +112,56 @@ describe('ServerActionsPage', () => {
     expect(screen.queryByRole('table')).toBeNull();
   });
 
-  // New tests for FE-460, FE-461, FE-462, FE-463, FE-464
+  // FE-464: a hider view whose server 1 lists its playable actions (46e).
+  const ACTIONS_VIEW = {
+    ...HIDER_VIEW,
+    servers: HIDER_VIEW.servers.map((server: any) => server.server_id !== 1 ? server : {
+      ...server,
+      actions: [
+        { type: 'CRASH_PAYMENTS', costs: [{ resource: 'ACTION_POINTS', amount: 4 }], effects: ['Withdraw PAYMENT_PROCESSING from the triggering server.'] },
+        { type: 'REROUTE_PAYMENTS', costs: [{ resource: 'ACTION_POINTS', amount: 6 }, { resource: 'LOA', amount: 1 }], effects: ['Move PAYMENT_PROCESSING to the triggering server.', 'Raise heat by 2.'] },
+        { type: 'BOOST_CPU', costs: [{ resource: 'ACTION_POINTS', amount: 2 }], effects: [] },
+        { type: 'DISCONNECT', costs: [{ resource: 'ACTION_POINTS', amount: 0 }], effects: [] },
+      ],
+    }),
+  };
 
-  it('FE-460: renders rows from view.servers[n].actions in order, falls back to SERVER_ACTION_ROWS when missing', async () => {
-    // Wait for the page to load properly
-    await new Promise(resolve => setTimeout(resolve, 100));
-    
-    // Create a view with custom actions for server 1
-    const viewWithActions = {
-      ...HIDER_VIEW,
-      servers: HIDER_VIEW.servers.map(s => 
-        s.server_id === 1 
-          ? { ...s, actions: [
-              { type: "REROUTE_PAYMENTS", costs: [], effects: [] },
-              { type: "CRASH_PAYMENTS", costs: [], effects: [] }
-            ]} 
-          : s
-      )
-    };
-    
-    stubFetch({ '/views/hider/latest': viewWithActions, '/matches/m1': MATCH });
+  it('FE-460/461/462: rows come from the server actions list, in order, with every cost and the effect texts', async () => {
+    stubFetch({ '/views/hider/latest': ACTIONS_VIEW, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/servers/1/actions');
-    
-    // Wait for the page to update with new data
-    await screen.findByRole('table');
-    
-    // Should show the custom actions in order
-    const tables = screen.getAllByRole('table');
-    const table = tables[0];  // Get first table (the one we care about)
-    const rows = within(table).getAllByRole('row');
-    expect(rows.length).toBe(3); // Header + 2 actions
-    
-    // Check that the rows are in the correct order
-    expect(rows[1].textContent).toContain('REROUTE_PAYMENTS');
-    expect(rows[2].textContent).toContain('CRASH_PAYMENTS');
-    
-    // Test fallback when actions is null
-    const viewWithNullActions = {
-      ...HIDER_VIEW,
-      servers: HIDER_VIEW.servers.map(s => 
-        s.server_id === 1 
-          ? { ...s, actions: null } 
-          : s
-      )
-    };
-    
-    stubFetch({ '/views/hider/latest': viewWithNullActions, '/matches/m1': MATCH });
-    renderAt('alice', '/hs/m1/servers/1/actions');
-    
-    // Wait for the page to update with new data
-    await screen.findByRole('table');
-    
-    // Should fall back to SERVER_ACTION_ROWS (6 rows + header = 7)
-    const tablesFallback = screen.getAllByRole('table');
-    const tableFallback = tablesFallback[0];  // Get first table (the one we care about)
-    const rowsFallback = within(tableFallback).getAllByRole('row');
-    expect(rowsFallback.length).toBe(7); // Header + 6 legacy actions
+    expect(await screen.findByText('T17 — ACTIVE')).toBeTruthy();
+    const rows = within(screen.getByRole('table')).getAllByRole('row');
+    expect(rows.length).toBe(5); // header + 4 actions
+    expect(rows[1].textContent).toContain('4 AP');
+    expect(rows[1].textContent).toContain('Withdraw PAYMENT_PROCESSING from the triggering server.');
+    expect(rows[2].textContent).toContain('6 AP, 1 LOA');
+    expect(rows[2].textContent).toContain('Move PAYMENT_PROCESSING to the triggering server.; Raise heat by 2.');
+    // An old action without effect texts keeps today's effect text.
+    expect(rows[3].textContent).toContain('Boost CPU');
+    expect(rows[3].textContent).toContain('cpu +15');
+    expect(rows[4].textContent).toContain('0 AP');
+    expect(screen.queryByText('Configure server')).toBeNull();
   });
 
-  it('FE-461: renders costs correctly for different cost scenarios', async () => {
-    // Wait for the page to load properly
-    await new Promise(resolve => setTimeout(resolve, 100));
-    
-    // Create a view with custom actions for server 1
-    const viewWithActions = {
-      ...HIDER_VIEW,
-      servers: HIDER_VIEW.servers.map(s => 
-        s.server_id === 1 
-          ? { ...s, actions: [
-              { type: "REROUTE_PAYMENTS", costs: [{ resource: "ACTION_POINTS", amount: 6 }, { resource: "LOA", amount: 1 }], effects: [] },
-              { type: "CRASH_PAYMENTS", costs: [], effects: [] },
-              { type: "CONFIGURE_SERVER", costs: [{ resource: "ACTION_POINTS", amount: 0 }], effects: [] }
-            ]} 
-          : s
-      )
-    };
-    
-    stubFetch({ '/views/hider/latest': viewWithActions, '/matches/m1': MATCH });
+  it('FE-460: without an actions list the page falls back to the fixed rows', async () => {
+    stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/servers/1/actions');
-    
-    // Wait for the page to update with new data
-    await screen.findByRole('table');
-    
-    const tables = screen.getAllByRole('table');
-    const table = tables[0];  // Get first table (the one we care about)
-    const rows = within(table).getAllByRole('row');
-    
-    // Check first action with multiple costs
-    expect(rows[1].textContent).toContain('6 AP, 1 LOA');
-    
-    // Check second action with empty costs
-    expect(rows[2].textContent).toContain('0 AP');
-    
-    // Check third action with zero AP cost
-    expect(rows[3].textContent).toContain('0 AP');
+    expect(await screen.findByText('T17 — ACTIVE')).toBeTruthy();
+    const rows = within(screen.getByRole('table')).getAllByRole('row');
+    expect(rows.length).toBe(7); // header + the 6 fixed rows
+    expect(rows[3].textContent).toContain('Boost CPU');
   });
 
-  it('FE-462: renders effects correctly for different scenarios', async () => {
-    // Wait for the page to load properly
-    await new Promise(resolve => setTimeout(resolve, 100));
-    
-    // Create a view with custom actions for server 1
-    const viewWithActions = {
-      ...HIDER_VIEW,
-      servers: HIDER_VIEW.servers.map(s => 
-        s.server_id === 1 
-          ? { ...s, actions: [
-              { type: "REROUTE_PAYMENTS", costs: [], effects: ["Gain 2 CPU", "Reduce errors"] },
-              { type: "CRASH_PAYMENTS", costs: [], effects: [] },
-              { type: "CONFIGURE_SERVER", costs: [], effects: [] }
-            ]} 
-          : s
-      )
-    };
-    
-    stubFetch({ '/views/hider/latest': viewWithActions, '/matches/m1': MATCH });
+  it('FE-463: Play on a new action sends its type and the server id', async () => {
+    const fetchFn = stubFetch({ '/views/hider/latest': ACTIONS_VIEW, '/intents': MOVE_RESULT, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/servers/1/actions');
-    
-    // Wait for the page to update with new data
-    await screen.findByRole('table');
-    
-    const table = screen.getByRole('table');
-    const rows = within(table).getAllByRole('row');
-    
-    // Check first action with multiple effects
-    expect(rows[1].textContent).toContain('Gain 2 CPU; Reduce errors');
-    
-    // Check second action with empty effects - should fallback to legacy effect text
-    // We'll check that it doesn't crash, but the exact fallback text is not easily testable here
-    
-    // Check third action with empty effects - should also fallback to legacy effect text
-  });
-
-  it('FE-463: play button sends correct request payload', async () => {
-    const fetchFn = vi.fn(async (url: string, init?: RequestInit) => {
-      if (init?.method === 'POST') {
-        // Check that the payload contains the correct type and server_id
-        const body = JSON.parse(String(init.body));
-        expect(body.intent).toEqual({ type: "REROUTE_PAYMENTS", server_id: 1 });
-        return new Response(JSON.stringify(MOVE_RESULT), { status: 200 });
-      }
-      return new Response(JSON.stringify(url.includes('/views/hider/latest') ? HIDER_VIEW : MATCH), { status: 200 });
-    });
-    
-    vi.stubGlobal('fetch', fetchFn);
-    
-    // Wait for the page to load properly
-    await new Promise(resolve => setTimeout(resolve, 100));
-    
-    // Create a view with custom actions for server 1
-    const viewWithActions = {
-      ...HIDER_VIEW,
-      servers: HIDER_VIEW.servers.map(s => 
-        s.server_id === 1 
-          ? { ...s, actions: [
-              { type: "REROUTE_PAYMENTS", costs: [], effects: [] }
-            ]} 
-          : s
-      )
-    };
-    
-    stubFetch({ '/views/hider/latest': viewWithActions, '/matches/m1': MATCH });
-    renderAt('alice', '/hs/m1/servers/1/actions');
-    
-    // Wait for the page to update with new data
-    await screen.findByRole('table');
-    
-    const tables = screen.getAllByRole('table');
-    const table = tables[0];  // Get first table (the one we care about)
-    const rows = within(table).getAllByRole('row');
-    fireEvent.click(within(rows[1]).getByRole('button', { name: 'Play' }));
-    
-    // Verify that fetch was called with correct payload
-    expect(fetchFn).toHaveBeenCalled();
-  });
-
-  it('FE-464: comprehensive integration test for actions list, fallback, costs, effects, and play button', async () => {
-    // Wait for the page to load properly
-    await new Promise(resolve => setTimeout(resolve, 100));
-    
-    // Create a view with custom actions for server 1 including REROUTE_PAYMENTS and CRASH_PAYMENTS
-    const viewWithActions = {
-      ...HIDER_VIEW,
-      servers: HIDER_VIEW.servers.map(s => 
-        s.server_id === 1 
-          ? { ...s, actions: [
-              { type: "REROUTE_PAYMENTS", costs: [{ resource: "ACTION_POINTS", amount: 6 }, { resource: "LOA", amount: 1 }], effects: ["Gain 2 CPU", "Reduce errors"] },
-              { type: "CRASH_PAYMENTS", costs: [], effects: [] }
-            ]} 
-          : s
-      )
-    };
-    
-    stubFetch({ '/views/hider/latest': viewWithActions, '/matches/m1': MATCH });
-    renderAt('alice', '/hs/m1/servers/1/actions');
-    
-    // Wait for the page to update with new data
-    await screen.findByRole('table');
-    
-    // Should show 3 rows (header + 2 actions)
-    const table = screen.getByRole('table');
-    const rows = within(table).getAllByRole('row');
-    expect(rows.length).toBe(3);
-    
-    // Check first action has correct cost and effect
-    expect(rows[1].textContent).toContain('6 AP, 1 LOA');
-    expect(rows[1].textContent).toContain('Gain 2 CPU; Reduce errors');
-    
-    // Check second action has correct cost and effect
-    expect(rows[2].textContent).toContain('0 AP');
-    
-    // Test fallback when actions is missing
-    const viewWithMissingActions = {
-      ...HIDER_VIEW,
-      servers: HIDER_VIEW.servers.map(s => 
-        s.server_id === 1 
-          ? { ...s } // No actions property
-          : s
-      )
-    };
-    
-    stubFetch({ '/views/hider/latest': viewWithMissingActions, '/matches/m1': MATCH });
-    renderAt('alice', '/hs/m1/servers/1/actions');
-    
-    // Wait for the page to update with new data
-    await screen.findByRole('table');
-    
-    // Should fall back to SERVER_ACTION_ROWS (6 rows + header = 7)
-    const tablesFallback = screen.getAllByRole('table');
-    const tableFallback = tablesFallback[0];  // Get first table (the one we care about)
-    const rowsFallback = within(tableFallback).getAllByRole('row');
-    expect(rowsFallback.length).toBe(7);
+    expect(await screen.findByText('T17 — ACTIVE')).toBeTruthy();
+    const rows = within(screen.getByRole('table')).getAllByRole('row');
+    fireEvent.click(within(rows[2]).getByRole('button', { name: 'Play' }));
+    expect(await screen.findByText('APPLIED: 0 ticks advanced, now tick 17.')).toBeTruthy();
+    const calls = fetchFn.mock.calls as unknown as [string, RequestInit | undefined][];
+    const post = calls.find(([, init]) => init?.method === 'POST')!;
+    const body = JSON.parse(String(post[1]!.body));
+    expect(body.intent).toEqual({ type: 'REROUTE_PAYMENTS', server_id: 1 });
   });
 });
