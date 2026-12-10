@@ -513,7 +513,7 @@ export default function MatchRenderer({ match, viewedRoomId, setViewedRoomId, ti
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ account }),
     });
-    if (res.ok) navigate('/');
+    if (res.ok) navigate('/pd');
   }
 
   function resolveLabel(name: string, typename: string): string {

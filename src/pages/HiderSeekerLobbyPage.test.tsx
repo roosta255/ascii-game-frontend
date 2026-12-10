@@ -141,4 +141,13 @@ describe('HiderSeekerLobbyPage', () => {
     fireEvent.click(await screen.findByRole('link', { name: 'hs-full' }));
     expect(await screen.findByText('Match page')).toBeTruthy();
   });
+
+  it('FE-482: includes a Main Menu link back to /', async () => {
+    stubApi([MATCHES]);
+    renderLobby('alice');
+    
+    // Check that the Main Menu link exists
+    const mainMenuLink = screen.getByRole('link', { name: 'Main Menu' });
+    expect(mainMenuLink.getAttribute('href')).toBe('/');
+  });
 });

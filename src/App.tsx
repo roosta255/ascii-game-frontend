@@ -8,6 +8,7 @@ import LobbyPage from "./pages/LobbyPage";
 import MatchPage from "./pages/MatchPage";
 import JoinMatchPage from "./pages/JoinMatchPage";
 import HiderSeekerLobbyPage from "./pages/HiderSeekerLobbyPage";
+import GameMenuPage from "./pages/GameMenuPage";
 import { HsMatchRoutes } from "./pages/hiderSeeker/HsRoutes";
 import type { JSX } from "react";
 
@@ -20,7 +21,8 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPageWrapper />} />
-      <Route path="/" element={<ProtectedRoute><ErrorBoundary><LobbyPage /></ErrorBoundary></ProtectedRoute>} />
+      <Route path="/" element={<ProtectedRoute><ErrorBoundary><GameMenuPage /></ErrorBoundary></ProtectedRoute>} />
+      <Route path="/pd" element={<ProtectedRoute><ErrorBoundary><LobbyPage /></ErrorBoundary></ProtectedRoute>} />
       <Route path="/match/:id" element={<ProtectedRoute><MatchPage /></ProtectedRoute>} />
       <Route path="/hs" element={<ProtectedRoute><ErrorBoundary><HiderSeekerLobbyPage /></ErrorBoundary></ProtectedRoute>} />
       <Route path="/hs/:matchId/*" element={<ProtectedRoute><ErrorBoundary><HsMatchRoutes /></ErrorBoundary></ProtectedRoute>} />
@@ -35,7 +37,7 @@ function LoginPageWrapper() {
 
   function handleLogin(account: string) {
     login(account);         // set auth state
-    navigate("/");          // redirect to LobbyPage
+    navigate("/");          // redirect to GameMenuPage
   }
 
   return <LoginPage onLogin={handleLogin} />;
