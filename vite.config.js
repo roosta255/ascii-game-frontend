@@ -6,7 +6,7 @@ import path from 'path'
 export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   return {
-    base: command === 'serve' ? '/' : '/ascii-game-frontend/',
+    base: '/',
 
     define: {
       API_BASE: JSON.stringify(
