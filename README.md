@@ -106,8 +106,8 @@ One-time setup (repo owner):
    - CLOUDFLARE_API_TOKEN (create from the "Edit Cloudflare Workers" template,
      scoped to your account and domain zone)
    - CLOUDFLARE_ACCOUNT_ID (Cloudflare dashboard -> Workers & Pages -> right sidebar)
-2. Set the custom domain in `wrangler.jsonc` under `routes` (DNS must be on
-   Cloudflare), then push to `main`.
+2. The custom domain `game.callawayservice.com` is set in `wrangler.jsonc` under
+   `routes` (DNS must be on Cloudflare); it is attached on deploy.
 3. Add the site's origin to the backend CORS allowlist.
 
 Manual deploy from a machine with `wrangler login`: `npm run deploy`.

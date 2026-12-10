@@ -6,7 +6,7 @@
     "directory": "./dist",
     // Unknown paths (/hs, /match/123, ...) serve index.html so client-side routing works.
     "not_found_handling": "single-page-application"
-  }
-  // Custom domain (DNS is on Cloudflare). Uncomment and set your hostname:
-  // "routes": [{ "pattern": "game.example.com", "custom_domain": true }]
+  },
+  // Custom domain (DNS is on Cloudflare). Wrangler creates the DNS record and certificate on deploy.
+  "routes": [{ "pattern": "game.callawayservice.com", "custom_domain": true }]
 }
