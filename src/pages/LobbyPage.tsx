@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../AuthContext";
 import { useIsMobile } from "../hooks/useIsMobile";
+import { Link } from "react-router-dom";
 
 interface MatchSummary {
   filename: string;
@@ -124,9 +125,9 @@ export default function LobbyPage() {
 
   return (
     <div style={{ padding: "1rem" }}>
-      <h1>Ian's Dungeon Server</h1>
+      <h1>Puzzle-Dungeon</h1>
 
-      <p><button onClick={() => navigate("/hs")}>Hider-Seeker</button></p>
+      <p><Link to="/">Main Menu</Link></p>
 
       <CreateMatchForm onCreate={reload} />
 

@@ -65,6 +65,8 @@ export default function HiderSeekerLobbyPage() {
   return (
     <div style={{ padding: 16 }}>
       
+      <p><Link to="/">Main Menu</Link></p>
+      
       <div>
         <h3>Create a new match</h3>
         
