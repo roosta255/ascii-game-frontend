@@ -18,7 +18,7 @@ document.addEventListener("pointerdown", () => {
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
-    <BrowserRouter basename="/ascii-game-frontend">
+    <BrowserRouter>
       <AuthProvider>
         <App />
       </AuthProvider>

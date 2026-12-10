@@ -6,7 +6,7 @@ This document explains how the frontend is structured, how it is deployed, how t
 
 # 1. Overview
 
-The ASCII Game frontend is a Vite + React + TypeScript application deployed to GitHub Pages.
+The ASCII Game frontend is a Vite + React + TypeScript application deployed to Cloudflare Workers (static assets).
 
 It communicates with a backend API that may run:
 
@@ -24,7 +24,7 @@ Frontend:
 - React
 - TypeScript
 - Vite
-- GitHub Pages (static hosting)
+- Cloudflare Workers static assets (hosting), deployed by GitHub Actions
 
 Backend:
 - Node API
@@ -39,21 +39,21 @@ The frontend uses Vite environment variables.
 
 Important variables:
 
-VITE_API_BASE
-The base URL for the backend API.
+VITE_API_URL
+The base URL (no trailing /api) for the backend API.
 
 Examples:
 
 Local development:
-VITE_API_BASE=http://localhost:3000/api
+VITE_API_URL=http://localhost:8080
 
-Production (GitHub Pages):
-VITE_API_BASE=https://game-backend.callawayservice.com/api
+Production (Cloudflare):
+VITE_API_URL=https://game-backend-prod.callawayservice.com
 
 Base path (auto-provided by Vite):
 import.meta.env.BASE_URL
 
-This controls routing when deployed to GitHub Pages.
+This controls routing when deployed to Cloudflare Workers (static assets).
 
 ---
 
@@ -86,26 +86,36 @@ http://localhost:3000
 
 In local mode:
 - The frontend talks to localhost
-- No GitHub Pages base path is applied
 
 ---
 
-# 5. Production Deployment (GitHub Pages)
+# 5. Production Deployment (Cloudflare Workers)
 
-The frontend is deployed using:
+Every push to `main` deploys automatically via `.github/workflows/deploy.yml`:
+npm ci -> npm test -> npm run build -> wrangler deploy.
 
-npm run deploy
+Pull requests run `.github/workflows/pr-validation.yml` (tests, build, and
+`wrangler deploy --dry-run`) and never deploy.
 
-This does:
-1. Build the project with VITE_API_BASE
-2. Outputs static files to /dist
-3. Publishes to gh-pages branch
+Worker config lives in `wrangler.jsonc`. Unknown paths serve index.html
+(`not_found_handling: single-page-application`) so deep links like `/hs` and
+`/match/123` work on refresh.
 
-GitHub Pages then serves the static build.
+One-time setup (repo owner):
+1. GitHub repo -> Settings -> Secrets and variables -> Actions, add:
+   - CLOUDFLARE_API_TOKEN (create from the "Edit Cloudflare Workers" template,
+     scoped to your account and domain zone)
+   - CLOUDFLARE_ACCOUNT_ID (Cloudflare dashboard -> Workers & Pages -> right sidebar)
+2. Set the custom domain in `wrangler.jsonc` under `routes` (DNS must be on
+   Cloudflare), then push to `main`.
+3. Add the site's origin to the backend CORS allowlist.
+
+Manual deploy from a machine with `wrangler login`: `npm run deploy`.
+Preview the production build locally: `npm run cf:dev`.
 
 Important:
 Environment variables are baked in at build time.
-If you change VITE_API_BASE, you must rebuild and redeploy.
+If you change VITE_API_URL, you must rebuild and redeploy.
 
 ---
 
@@ -153,33 +163,32 @@ Important notes:
 
 - Tunnel dies if machine sleeps
 - Tunnel must be restarted manually if connection drops
-- GitHub Pages frontend must use the tunnel URL in VITE_API_BASE
+- The deployed frontend must use the tunnel URL in VITE_API_URL
 
 ---
 
 # 8. Local vs Production Behavior
 
 Local Mode:
-- VITE_API_BASE points to localhost
+- VITE_API_URL points to localhost
 - import.meta.env.BASE_URL is '/'
 - No subdirectory routing
 
 Production Mode:
-- VITE_API_BASE points to public backend URL
-- BASE_URL is '/ascii-game-frontend/'
-- Routing must respect base path
+- VITE_API_URL points to public backend URL
+- BASE_URL is '/'
 
 Common Issue:
-If API_BASE is empty in production, the frontend will request:
+If VITE_API_URL is empty in production, the frontend will request:
 
-/ascii-game-frontend/api/...
+/api/...
 
 Which returns HTML instead of JSON and causes:
 
 JSON.parse: unexpected character at line 1 column 1
 
 Fix:
-Ensure VITE_API_BASE is correctly set before running npm run deploy.
+Ensure VITE_API_URL is correctly set (see .env.production) before building.
 
 ---
 
@@ -204,15 +213,14 @@ Local development:
 - Run frontend with npm run dev
 
 Production deploy:
-- Set VITE_API_BASE to production backend
-- Run npm run deploy
-- Verify GitHub Pages URL
+- Merge to main; GitHub Actions deploys to Cloudflare Workers
+- Verify the site URL
 
 ---
 
 # 11. Architecture Summary
 
-GitHub Pages (Static Frontend)
+Cloudflare Workers (Static Frontend)
         ↓
 Public Backend URL (Cloudflare or Hosted API)
         ↓
@@ -229,7 +237,7 @@ It only fetches JSON from the backend.
 - Changing .env requires rebuild.
 - Locking Windows is safe.
 - Sleeping Windows breaks tunnels.
-- Always verify API_BASE in production build.
+- Always verify VITE_API_URL in production build.
 
 This document describes the current infrastructure as of the ASCII Game project setup.
 

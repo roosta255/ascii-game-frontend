@@ -3,16 +3,15 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "homepage": "https://roosta255.github.io/ascii-game-frontend/",
   "scripts": {
     "dev": "vite",
     "test": "vitest run",
-    "build": "tsc -p . && vite build && cp dist/index.html dist/404.html",
+    "build": "tsc -p . && vite build",
     "typecheck": "tsc -p .",
     "lint": "eslint .",
     "preview": "vite preview",
-    "predeploy": "npm run build",
-    "deploy": "vite build && gh-pages -d dist"
+    "deploy": "npm run build && wrangler deploy",
+    "cf:dev": "npm run build && wrangler dev"
   },
   "dependencies": {
     "pako": "^2.1.0",
@@ -31,11 +30,11 @@
     "eslint": "^9.25.0",
     "eslint-plugin-react-hooks": "^5.2.0",
     "eslint-plugin-react-refresh": "^0.4.19",
-    "gh-pages": "^6.3.0",
     "globals": "^16.0.0",
     "jsdom": "^25.0.1",
     "typescript": "^5.6.3",
     "vite": "^6.3.5",
-    "vitest": "^4.0.18"
+    "vitest": "^4.0.18",
+    "wrangler": "^4.173.1"
   }
 }

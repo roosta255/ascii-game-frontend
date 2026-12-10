@@ -1,0 +1,12 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "ascii-game-frontend",
+  "compatibility_date": "2026-12-10",
+  "assets": {
+    "directory": "./dist",
+    // Unknown paths (/hs, /match/123, ...) serve index.html so client-side routing works.
+    "not_found_handling": "single-page-application"
+  }
+  // Custom domain (DNS is on Cloudflare). Uncomment and set your hostname:
+  // "routes": [{ "pattern": "game.example.com", "custom_domain": true }]
+}
