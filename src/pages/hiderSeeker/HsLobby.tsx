@@ -37,9 +37,9 @@ export function HsLobby() {
   // Handle intranet change
   const handleIntranetChange = async (event: React.ChangeEvent<HTMLSelectElement>) => {
     const newIntranet = event.target.value;
-    if (match.host === account && newIntranet !== match.intranet) {
+    if (match.host === account && newIntranet !== (match.intranet || "RANDOM")) {
       try {
-        const response = await act(() => client.setMatchIntranet(match.match_id, account, match.revision, newIntranet));
+        await act(() => client.setMatchIntranet(match.match_id, account, match.revision, newIntranet));
         // The UI will be refreshed automatically by the context update
       } catch (err) {
         // Error handling is done by the act wrapper
@@ -58,7 +58,7 @@ export function HsLobby() {
           id="intranet-select"
           value={match.intranet || "RANDOM"}
           onChange={handleIntranetChange}
-          disabled={match.host !== account || loading || errorLoading}
+          disabled={match.host !== account ? true : loading || errorLoading}
         >
           {errorLoading || intranets.length === 0 ? (
             <>

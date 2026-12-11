@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { screen, fireEvent } from '@testing-library/react';
 import { renderAt, stubFetch } from './testSupport';
+import { act } from 'react';
 
 const LOBBY = { match_id: 'm1', phase: 'LOBBY', revision: 2, host: 'alice',
   hiders: [{ hider_id: 0, account: 'alice' }, { hider_id: 1, account: null }] };
@@ -52,7 +53,14 @@ describe('HsLobby', () => {
     
     // Find the dropdown and change it
     const select = screen.getByRole('combobox', { name: /Intranet:/ });
-    fireEvent.change(select, { target: { value: 'CORNER_BAKERY' } });
+    
+    // Add act wrapper for the event
+    await act(async () => {
+      fireEvent.change(select, { target: { value: 'CORNER_BAKERY' } });
+    });
+    
+    // Wait a bit for async operations to complete
+    await new Promise(resolve => setTimeout(resolve, 50));
     
     // Check that setMatchIntranet was called with correct arguments
     const calls = fetchFn.mock.calls as unknown as [string, RequestInit | undefined][];
