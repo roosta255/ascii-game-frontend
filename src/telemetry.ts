@@ -118,7 +118,11 @@ export function createTelemetry(deps: TelemetryDeps) {
         return response;
       } catch (err) {
         const aborted = err instanceof DOMException && err.name === 'AbortError';
-        if (tracked && !aborted) report('api_error');
+        if (tracked && !aborted) {
+          // Report network error for failed requests
+          addEventToBatch({ type: 'error', kind: 'network' });
+          report('api_error');
+        }
         throw err;
       }
     };
