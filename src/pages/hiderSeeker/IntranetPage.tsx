@@ -62,7 +62,7 @@ export function IntranetPage() {
         // Scroll to the functor card after a short delay to ensure it's rendered
         setTimeout(() => {
           const element = document.getElementById(`functor-card-${slot}`);
-          if (element) {
+          if (element && typeof element.scrollIntoView === 'function') {
             element.scrollIntoView({ behavior: 'smooth', block: 'center' });
           }
         }, 100);
