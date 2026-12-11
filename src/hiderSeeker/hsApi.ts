@@ -15,7 +15,7 @@ export interface HsResponse {
 export type PlayMode = "PLAY";
 
 export interface HsClient {
-  createMatch(account: string, seed: number, modifiers?: string[]): Promise<HsResponse>;
+  createMatch(account: string, seed: number, intranet?: string, modifiers?: string[]): Promise<HsResponse>;
   getMatch(matchId: string): Promise<HsResponse>;
   joinMatch(matchId: string, account: string, expectedRevision: number): Promise<HsResponse>;
   startMatch(matchId: string, account: string, expectedRevision: number): Promise<HsResponse>;
@@ -57,12 +57,20 @@ async function toHsResponse(response: Response): Promise<HsResponse> {
  */
 export function createHsClient(apiBase: string, fetchFn: FetchFn, newKey: () => string): HsClient {
   const client: HsClient = {
-    async createMatch(account, seed, modifiers) {
+    async createMatch(account, seed, intranet, modifiers) {
       const url = `${apiBase}/api/v1/matches`;
       // Modifier preset names are sent only when some are picked.
-      const payload = modifiers && modifiers.length > 0
-        ? { account, seed, modifiers }
-        : { account, seed };
+      let payload: any = { account, seed };
+      
+      if (modifiers && modifiers.length > 0) {
+        payload = { ...payload, modifiers };
+      }
+      
+      // Add intranet to the payload only if it's not "RANDOM" or undefined
+      if (intranet && intranet !== "RANDOM") {
+        payload = { ...payload, intranet };
+      }
+      
       const init: RequestInit = {
         method: 'POST',
         headers: { "Content-Type": "application/json" },
