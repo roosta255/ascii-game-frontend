@@ -53,7 +53,7 @@ describe('isBackendApiUrl / isTurnUrl', () => {
 });
 
 describe('batching (OBS-200)', () => {
-  it('sends nothing until a flush and never an empty batch', () => {
+  it('sends only game and kind to /api/telemetry', () => {
     const { telemetry, sent } = setup();
     telemetry.flush();
     expect(sent).toHaveLength(0);
@@ -88,7 +88,7 @@ describe('batching (OBS-200)', () => {
 });
 
 describe('errors (OBS-201)', () => {
-  it('accepts each kind and caps each at 10 per minute', () => {
+  it('throttles each kind to 10 beacons per minute', () => {
     let t = 0;
     const { telemetry, sent } = setup({ now: () => t });
     for (const kind of ['js_error', 'api_error', 'syntax', 'unhandled_rejection', 'network'] as const) {
@@ -104,7 +104,7 @@ describe('errors (OBS-201)', () => {
     expect(telemetry.report('js_error')).toBe(true);
   });
 
-  it('wrapFetch adds api_error for a backend 5xx and network for a throw, backend calls only', async () => {
+  it('wrapFetch reports 5xx and network failures for backend calls only', async () => {
     const { telemetry, sent } = setup();
     const fake = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
@@ -129,7 +129,7 @@ describe('errors (OBS-201)', () => {
     expect(telemetry.pending()).toBe(0);
   });
 
-  it('never throws when sending throws', () => {
+  it('never throws when sending fails', () => {
     const telemetry = createTelemetry({
       apiBase: API,
       send: () => { throw new Error('blocked'); },
