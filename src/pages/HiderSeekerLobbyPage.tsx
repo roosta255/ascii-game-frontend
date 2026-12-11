@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { createHsClient } from "../hiderSeeker/hsApi";
 import { useAuth } from "../AuthContext";
+import { formatEnumName } from "../functions/formatEnumName";
 
 const client = createHsClient(API_BASE, (url, init) => fetch(url, init), () => crypto.randomUUID());
 
@@ -62,6 +63,14 @@ export default function HiderSeekerLobbyPage() {
     }
   };
 
+  // Helper to format intranet name for display
+  const formatIntranetName = (intranet: string | null | undefined) => {
+    if (!intranet || intranet === "RANDOM") {
+      return "Random";
+    }
+    return formatEnumName(intranet);
+  };
+
   return (
     <div style={{ padding: 16 }}>
       
@@ -95,6 +104,7 @@ export default function HiderSeekerLobbyPage() {
                     <div>Host: <span>{row.host}</span></div>
                     <div>Phase: <span>{row.phase}</span></div>
                     <div>Players: <span>{row.players}</span></div>
+                    <div>Intranet: <span>{formatIntranetName(row.intranet)}</span></div>
                     {row.joined ? (
                       <div><button onClick={() => handleLeave(row.match_id, account!, row.revision)}>Leave</button></div>
                     ) : !row.joined && row.open_slots > 0 ? (

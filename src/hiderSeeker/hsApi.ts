@@ -27,6 +27,8 @@ export interface HsClient {
   leaveMatch(matchId: string, account: string, expectedRevision: number): Promise<HsResponse>;
   autoTick(matchId: string, account: string): Promise<HsResponse>;
   listModifierPresets(): Promise<HsResponse>;
+  listIntranets(): Promise<HsResponse>; // Added for FE-493
+  setMatchIntranet(matchId: string, account: string, expectedRevision: number, intranet: string): Promise<HsResponse>; // Added for FE-493
 }
 
 export interface MatchRow {
@@ -185,6 +187,24 @@ export function createHsClient(apiBase: string, fetchFn: FetchFn, newKey: () => 
     // The modifier preset catalog: { modifiers: [{ name, title, trigger, effects }], max_modifiers }.
     async listModifierPresets() {
       return toHsResponse(await fetchFn(`${apiBase}/api/v1/modifiers`));
+    },
+
+    // Fetch the intranet catalog: { intranets: [{ name }] }
+    async listIntranets() {
+      return toHsResponse(await fetchFn(`${apiBase}/api/v1/intranets`));
+    },
+
+    // Set the match's intranet
+    async setMatchIntranet(matchId: string, account: string, expectedRevision: number, intranet: string) {
+      const url = `${apiBase}/api/v1/matches/${encodeURIComponent(matchId)}/intranet`;
+      const idempotencyKey = newKey();
+      const payload = { account, expected_revision: expectedRevision, idempotency_key: idempotencyKey, intranet };
+      const init: RequestInit = {
+        method: 'POST',
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      };
+      return toHsResponse(await fetchFn(url, init));
     }
   };
 

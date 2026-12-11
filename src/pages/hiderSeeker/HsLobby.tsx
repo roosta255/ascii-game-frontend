@@ -1,17 +1,74 @@
 import { useHsMatch } from "../../hiderSeeker/HsMatchContext";
+import { useState, useEffect } from "react";
+import { formatEnumName } from "../../functions/formatEnumName";
 
 export function HsLobby() {
   const { match, account, client, act, error } = useHsMatch();
+  const [intranets, setIntranets] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [errorLoading, setErrorLoading] = useState(false);
   
   if (!match) {
     return null;
   }
   
+  // Fetch intranet catalog
+  useEffect(() => {
+    const fetchIntranets = async () => {
+      try {
+        const response = await client.listIntranets();
+        if (response.status === 200 && response.body?.intranets) {
+          setIntranets(response.body.intranets);
+        } else {
+          setErrorLoading(true);
+        }
+      } catch (err) {
+        setErrorLoading(true);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchIntranets();
+  }, [client]);
+
   const isJoined = match.hiders.some((hider: any) => hider.account === account);
   
+  // Handle intranet change
+  const handleIntranetChange = async (event: React.ChangeEvent<HTMLSelectElement>) => {
+    const newIntranet = event.target.value;
+    if (match.host === account && newIntranet !== match.intranet) {
+      try {
+        const response = await act(() => client.setMatchIntranet(match.match_id, account, match.revision, newIntranet));
+        // The UI will be refreshed automatically by the context update
+      } catch (err) {
+        // Error handling is done by the act wrapper
+      }
+    }
+  };
+
   return (
     <div>
       <p>Match {match.match_id}, lobby</p>
+      
+      {/* Intranet dropdown */}
+      <div style={{ marginBottom: "1rem" }}>
+        <label htmlFor="intranet-select">Intranet:</label>
+        <select 
+          id="intranet-select"
+          value={match.intranet || "RANDOM"}
+          onChange={handleIntranetChange}
+          disabled={match.host !== account || loading || errorLoading}
+        >
+          <option value="RANDOM">Random</option>
+          {intranets.map((intranet) => (
+            <option key={intranet.name} value={intranet.name}>
+              {formatEnumName(intranet.name)}
+            </option>
+          ))}
+        </select>
+      </div>
+      
       <ul>
         {match.hiders.map((hider: any, index: number) => (
           <li key={index}>Hider {hider.hider_id}: {hider.account ?? "open"}</li>
