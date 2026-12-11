@@ -71,7 +71,7 @@ describe('match list and goal rewards', () => {
     const rows = within(table).getAllByRole('row');
     expect(within(rows[0]).getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Match']);
     expect(within(rows[1]).getAllByRole('cell').length).toBe(1);
-    expect(rows[1].textContent).toBe('hs-openHost: joPhase: LOBBYPlayers: 1Join');
+    expect(rows[1].textContent).toBe('hs-openHost: joPhase: LOBBYPlayers: 1Intranet: RandomJoin');
     expect(link.getAttribute('href')).toBe('/hs/hs-open');
   });
 

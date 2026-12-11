@@ -22,6 +22,7 @@ interface Functor {
   restricted_traits: string[];
   eligible_server_ids: number[];
   feeds: string[];
+  modifier_ids?: string[]; // Added for FE-490
 }
 
 interface IntranetData {
@@ -29,6 +30,7 @@ interface IntranetData {
   metrics: Metric[];
   functors: Functor[];
   business_states?: string[]; // Added for FE-450
+  modifier_ids?: string[]; // Added for FE-491
 }
 
 // The match's intranet data, as the backend describes it (milestone 34b).
@@ -60,7 +62,7 @@ export function IntranetPage() {
         // Scroll to the functor card after a short delay to ensure it's rendered
         setTimeout(() => {
           const element = document.getElementById(`functor-card-${slot}`);
-          if (element) {
+          if (element && typeof element.scrollIntoView === 'function') {
             element.scrollIntoView({ behavior: 'smooth', block: 'center' });
           }
         }, 100);
@@ -206,6 +208,39 @@ export function IntranetPage() {
     return selectedMetricName === metricName;
   };
 
+  // Helper to render modifier information for a functor or intranet
+  const renderModifiers = (modifierIds: string[] | undefined, modifiersArray: any[]) => {
+    if (!modifierIds || modifierIds.length === 0) {
+      return null;
+    }
+
+    return (
+      <div style={{ marginTop: "0.5rem", paddingLeft: "1rem" }}>
+        {modifierIds.map((id, index) => {
+          // Find the modifier by id in the array
+          const modifier = modifiersArray.find(mod => mod.name === id);
+          if (!modifier) return null;
+          
+          return (
+            <div key={index} style={{ marginBottom: "0.5rem" }}>
+              <div>
+                <Link to={`/hs/${matchId}/modifiers?focus=${id}`}>
+                  {modifier.title}{!modifier.enabled && " (off)"}
+                </Link>
+              </div>
+              <div>{modifier.trigger}</div>
+              {modifier.effects?.map((effect: any, effectIndex: number) => (
+                <div key={effectIndex}>
+                  {effect.text}
+                </div>
+              ))}
+            </div>
+          );
+        })}
+      </div>
+    );
+  };
+
   return (
     <>
       <div style={{ marginBottom: "1rem" }}>
@@ -309,10 +344,20 @@ export function IntranetPage() {
                   <div><strong>Eligible:</strong> {renderServerLinksOrNone(functor.eligible_server_ids)}</div>
                 </div>
               </details>
+              {/* Render functor modifiers if they exist */}
+              {functor.modifier_ids && renderModifiers(functor.modifier_ids, currentView.modifiers || [])}
             </div>
           );
         })}
       </div>
+      
+      {/* Intranet modifiers section */}
+      {intranet.modifier_ids && intranet.modifier_ids.length > 0 && (
+        <div>
+          <h3>Intranet modifiers</h3>
+          {renderModifiers(intranet.modifier_ids, currentView.modifiers || [])}
+        </div>
+      )}
     </>
   );
 }
