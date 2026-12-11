@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { screen, fireEvent } from '@testing-library/react';
+import { screen, fireEvent, waitFor } from '@testing-library/react';
 import { renderAt, stubFetch } from './testSupport';
 import { act } from 'react';
 
@@ -51,21 +51,20 @@ describe('HsLobby', () => {
     renderAt('alice', '/hs/m1');
     expect(await screen.findByText('Hider 1: open')).toBeTruthy();
     
-    // Find the dropdown and change it
+    // Wait for the catalog to load: the option exists and the host's dropdown is enabled
+    await screen.findByRole('option', { name: 'Corner Bakery' });
     const select = screen.getByRole('combobox', { name: /Intranet:/ });
+    await waitFor(() => expect(select.hasAttribute('disabled')).toBe(false));
     
     // Add act wrapper for the event
     await act(async () => {
       fireEvent.change(select, { target: { value: 'CORNER_BAKERY' } });
     });
     
-    // Wait a bit for async operations to complete
-    await new Promise(resolve => setTimeout(resolve, 50));
-    
     // Check that setMatchIntranet was called with correct arguments
     const calls = fetchFn.mock.calls as unknown as [string, RequestInit | undefined][];
+    await waitFor(() => expect(calls.some(([url]) => url.includes('/api/v1/matches/m1/intranet'))).toBe(true));
     const intranetCall = calls.find(([url]) => url.includes('/api/v1/matches/m1/intranet'));
-    expect(intranetCall).toBeDefined();
     expect(intranetCall![0]).toContain('/api/v1/matches/m1/intranet');
     
     // Verify the body of the request

@@ -7,11 +7,7 @@ export function HsLobby() {
   const [intranets, setIntranets] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorLoading, setErrorLoading] = useState(false);
-  
-  if (!match) {
-    return null;
-  }
-  
+
   // Fetch intranet catalog
   useEffect(() => {
     const fetchIntranets = async () => {
@@ -31,6 +27,10 @@ export function HsLobby() {
 
     fetchIntranets();
   }, [client]);
+
+  if (!match) {
+    return null;
+  }
 
   const isJoined = match.hiders.some((hider: any) => hider.account === account);
   
