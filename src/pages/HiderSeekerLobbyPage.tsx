@@ -103,7 +103,7 @@ export default function HiderSeekerLobbyPage() {
         
         <select value={selectedIntranet} onChange={(e) => setSelectedIntranet(e.target.value)}>
           <option value="RANDOM">Random</option>
-          {intranets.map((intranet) => (
+          {intranets?.map((intranet) => (
             <option key={intranet.name} value={intranet.name}>
               {formatEnumName(intranet.name)}
             </option>

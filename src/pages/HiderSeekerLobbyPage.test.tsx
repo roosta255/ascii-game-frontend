@@ -4,7 +4,7 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from '../AuthContext';
 import HiderSeekerLobbyPage from './HiderSeekerLobbyPage';
 
-// Mock the API client to control responses
+// Mock the createHsClient function to return our mock client
 const mockClient = {
   listMatches: vi.fn(),
   createMatch: vi.fn(),
@@ -12,11 +12,12 @@ const mockClient = {
   listIntranets: vi.fn()
 };
 
-// Mock the createHsClient function to return our mock client
-vi.mock('../hiderSeeker/hsApi', () => ({
-  createHsClient: () => mockClient,
-  isStaleRevision: vi.fn()
-}));
+vi.mock('../hiderSeeker/hsApi', () => {
+  return {
+    createHsClient: () => mockClient,
+    isStaleRevision: vi.fn()
+  };
+});
 
 const row = (match_id: string, host: string, phase: string, players: number, hider_count: number,
              open_slots: number, joined: boolean) =>
