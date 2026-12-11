@@ -13,6 +13,7 @@ const mockClient = {
 };
 
 vi.mock('../hiderSeeker/hsApi', () => {
+  // Return the mock client directly, not through a function that references itself
   return {
     createHsClient: () => mockClient,
     isStaleRevision: vi.fn()
