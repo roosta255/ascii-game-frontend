@@ -11,6 +11,8 @@ const client = createHsClient(API_BASE, (url, init) => fetch(url, init), () => c
 export default function HiderSeekerLobbyPage() {
   const [matches, setMatches] = useState<any[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [intranets, setIntranets] = useState<{ name: string }[]>([]);
+  const [selectedIntranet, setSelectedIntranet] = useState<string>("RANDOM");
   const navigate = useNavigate();
   const { account } = useAuth();
 
@@ -29,9 +31,29 @@ export default function HiderSeekerLobbyPage() {
     }
   }, [account, loadMatches]);
 
+  // Load intranets for the dropdown
+  useEffect(() => {
+    const fetchIntranets = async () => {
+      try {
+        const response = await client.listIntranets();
+        if (response.status === 200) {
+          setIntranets(response.body?.intranets ?? []);
+        } else {
+          // If fetch fails, we'll still show just "Random"
+          setIntranets([]);
+        }
+      } catch (err) {
+        // If fetch fails, we'll still show just "Random"
+        setIntranets([]);
+      }
+    };
+    
+    fetchIntranets();
+  }, []);
+
   const handleCreate = async () => {
     const seed = Math.floor(Math.random() * 1000000);
-    const response = await client.createMatch(account!, seed);
+    const response = await client.createMatch(account!, seed, undefined, selectedIntranet);
     
     if (response.status === 201) {
       // A new match has no players: seat its creator as the first hider.
@@ -79,6 +101,15 @@ export default function HiderSeekerLobbyPage() {
       <div>
         <h3>Create a new match</h3>
         
+        <label htmlFor="create-intranet">Intranet:</label>{" "}
+        <select id="create-intranet" value={selectedIntranet} onChange={(e) => setSelectedIntranet(e.target.value)}>
+          <option value="RANDOM">Random</option>
+          {intranets?.map((intranet) => (
+            <option key={intranet.name} value={intranet.name}>
+              {formatEnumName(intranet.name)}
+            </option>
+          ))}
+        </select>
         <button onClick={handleCreate}>Create</button>
       </div>
       

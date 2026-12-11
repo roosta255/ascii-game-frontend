@@ -18,9 +18,16 @@ const MATCHES = [
 
 // Answers the list request with each of lists in turn (the last one repeats)
 // and every other request with { status: postStatus, body: postBody }.
-function stubApi(lists: unknown[][], postStatus = 200, postBody: unknown = { revision: 5 }) {
+// catalog, when given, answers GET /api/v1/intranets: a body, or a status number for a failure.
+function stubApi(lists: unknown[][], postStatus = 200, postBody: unknown = { revision: 5 },
+                 catalog?: unknown) {
   let listed = 0;
   const fetchFn = vi.fn(async (url: string, _init?: RequestInit) => {
+    if (catalog !== undefined && url.includes('/api/v1/intranets')) {
+      return typeof catalog === 'number'
+        ? new Response('{}', { status: catalog })
+        : new Response(JSON.stringify(catalog), { status: 200 });
+    }
     if (url.includes('/api/v1/matches?')) {
       const matches = lists[Math.min(listed, lists.length - 1)];
       listed += 1;
@@ -149,5 +156,57 @@ describe('HiderSeekerLobbyPage', () => {
     // Check that the Main Menu link exists
     const mainMenuLink = screen.getByRole('link', { name: 'Main Menu' });
     expect(mainMenuLink.getAttribute('href')).toBe('/');
+  });
+
+  describe('FE-503: Intranet dropdown on the create form', () => {
+    const CATALOG = { intranets: [{ name: 'COMMERCE_CLOUD' }, { name: 'CORNER_BAKERY' }] };
+    const CREATED = { match_id: 'hs-new', revision: 0 };
+    const createBody = (fetchFn: ReturnType<typeof stubApi>) => {
+      const calls = fetchFn.mock.calls as unknown as [string, RequestInit | undefined][];
+      const create = calls.find(([url, init]) => init?.method === 'POST' && /\/api\/v1\/matches$/.test(url));
+      expect(create).toBeDefined();
+      return JSON.parse(create![1]!.body as string);
+    };
+
+    it('lists Random first, then every catalog name', async () => {
+      stubApi([MATCHES], 201, CREATED, CATALOG);
+      renderLobby('alice');
+      await screen.findByRole('option', { name: 'Corner Bakery' });
+      const select = screen.getByLabelText('Intranet:') as HTMLSelectElement;
+      expect(Array.from(select.options).map((o) => o.value)).toEqual(['RANDOM', 'COMMERCE_CLOUD', 'CORNER_BAKERY']);
+      expect(Array.from(select.options).map((o) => o.textContent)).toEqual(['Random', 'Commerce Cloud', 'Corner Bakery']);
+      expect(select.value).toBe('RANDOM');
+    });
+
+    it('Create with Corner Bakery posts intranet: "CORNER_BAKERY"', async () => {
+      const fetchFn = stubApi([MATCHES], 201, CREATED, CATALOG);
+      renderLobby('alice');
+      await screen.findByRole('option', { name: 'Corner Bakery' });
+      fireEvent.change(screen.getByLabelText('Intranet:'), { target: { value: 'CORNER_BAKERY' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+      expect(await screen.findByText('Match page')).toBeTruthy();
+      expect(createBody(fetchFn)).toMatchObject({ account: 'alice', intranet: 'CORNER_BAKERY' });
+    });
+
+    it('Create with Random posts no intranet field', async () => {
+      const fetchFn = stubApi([MATCHES], 201, CREATED, CATALOG);
+      renderLobby('alice');
+      await screen.findByRole('option', { name: 'Corner Bakery' });
+      fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+      expect(await screen.findByText('Match page')).toBeTruthy();
+      expect(createBody(fetchFn)).not.toHaveProperty('intranet');
+    });
+
+    it('a failed catalog fetch leaves only Random, and Create still posts', async () => {
+      const fetchFn = stubApi([MATCHES], 201, CREATED, 500);
+      renderLobby('alice');
+      await screen.findByRole('link', { name: 'hs-open' });
+      await waitFor(() => expect(fetchFn.mock.calls.some(([url]) => String(url).includes('/api/v1/intranets'))).toBe(true));
+      const select = screen.getByLabelText('Intranet:') as HTMLSelectElement;
+      expect(Array.from(select.options).map((o) => o.value)).toEqual(['RANDOM']);
+      fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+      expect(await screen.findByText('Match page')).toBeTruthy();
+      expect(createBody(fetchFn)).not.toHaveProperty('intranet');
+    });
   });
 });
