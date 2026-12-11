@@ -1,15 +1,24 @@
-import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
-import { createTelemetry, gameFromPath, isBackendApiUrl, installTelemetry, flushBatch, flushAllBatches, batches } from './telemetry';
+// @vitest-environment jsdom
+import { describe, expect, it, vi } from 'vitest';
+import {
+  createTelemetry, gameFromPath, isBackendApiUrl, isTurnUrl, percentile95,
+  type Game, type TelemetryEvent,
+} from './telemetry';
 
 const API = 'https://api.example.test';
 
-function setup(now = () => 0) {
-  const sent: { url: string; body: unknown }[] = [];
+interface Sent { url: string; game: Game; events: TelemetryEvent[] }
+
+function setup(opts: { now?: () => number; game?: () => Game; send?: (body: string) => boolean | void | Promise<boolean> } = {}) {
+  const sent: Sent[] = [];
   const telemetry = createTelemetry({
     apiBase: API,
-    send: (url, body) => sent.push({ url, body: JSON.parse(body) }),
-    getGame: () => 'hider_seeker',
-    now,
+    send: (url, body) => {
+      sent.push({ url, ...JSON.parse(body) });
+      return opts.send ? opts.send(body) : true;
+    },
+    getGame: opts.game ?? (() => 'hider_seeker'),
+    now: opts.now ?? (() => 0),
   });
   return { telemetry, sent };
 }
@@ -21,58 +30,81 @@ describe('gameFromPath', () => {
     expect(gameFromPath('/ascii-game-frontend/match/xyz')).toBe('puzzle_dungeon');
     expect(gameFromPath('/ascii-game-frontend/')).toBe('puzzle_dungeon');
     expect(gameFromPath('/belzoni/1')).toBe('belzoni');
-    // A segment must match exactly, not just start with "hs".
     expect(gameFromPath('/match/hsx')).toBe('puzzle_dungeon');
   });
 });
 
-describe('isBackendApiUrl', () => {
+describe('isBackendApiUrl / isTurnUrl', () => {
   it('tracks backend /api calls but not telemetry itself', () => {
     expect(isBackendApiUrl(`${API}/api/v1/matches`, API)).toBe(true);
     expect(isBackendApiUrl(`${API}/api/telemetry`, API)).toBe(false);
     expect(isBackendApiUrl('/labels/roles.json', API)).toBe(false);
-    // Local dev: API_BASE is '' and calls go through the Vite proxy.
     expect(isBackendApiUrl('/api/matches', '')).toBe(true);
+  });
+
+  it('knows the two turn routes', () => {
+    expect(isTurnUrl(`${API}/api/v1/matches/m1/intents`, API)).toBe(true);
+    expect(isTurnUrl(`${API}/api/match/m1/end_turn`, API)).toBe(true);
+    expect(isTurnUrl('/api/match/m1/end_turn', '')).toBe(true);
+    expect(isTurnUrl(`${API}/api/v1/matches/m1`, API)).toBe(false);
+    expect(isTurnUrl(`${API}/api/v1/matches/m1/intents/x`, API)).toBe(false);
+    expect(isTurnUrl('https://cdn.example.test/api/match/m1/end_turn', API)).toBe(false);
   });
 });
 
-describe('createTelemetry', () => {
-  beforeEach(() => {
-    // Clear any existing batches
-    for (const key in batches) {
-      delete batches[key];
-    }
-  });
-
-  it('sends only game and kind to /api/telemetry for legacy errors', () => {
+describe('batching (OBS-200)', () => {
+  it('sends nothing until a flush and never an empty batch', () => {
     const { telemetry, sent } = setup();
+    telemetry.flush();
+    expect(sent).toHaveLength(0);
     telemetry.report('js_error');
-    expect(sent).toEqual([{ url: `${API}/api/telemetry`, body: { game: 'hider_seeker', kind: 'js_error' } }]);
+    expect(sent).toHaveLength(0);
+    telemetry.flush();
+    expect(sent).toEqual([{ url: `${API}/api/telemetry`, game: 'hider_seeker', events: [{ type: 'error', kind: 'js_error' }] }]);
+    telemetry.flush();
+    expect(sent).toHaveLength(1);
   });
 
-  it('throttles each kind to 10 beacons per minute', () => {
-    let t = 0;
-    const { telemetry, sent } = setup(() => t);
-    for (let i = 0; i < 25; i++) telemetry.report('js_error');
+  it('flushes on its own at 50 events', () => {
+    const { telemetry, sent } = setup();
+    for (let i = 0; i < 49; i++) telemetry.add({ type: 'frame', seconds: 0.016 });
+    expect(sent).toHaveLength(0);
+    telemetry.add({ type: 'frame', seconds: 0.016 });
+    expect(sent).toHaveLength(1);
+    expect(sent[0].events).toHaveLength(50);
+    expect(telemetry.pending()).toBe(0);
+  });
+
+  it('flushes the old game before the first event of a new one', () => {
+    let game: Game = 'hider_seeker';
+    const { telemetry, sent } = setup({ game: () => game });
+    telemetry.report('js_error');
+    game = 'puzzle_dungeon';
     telemetry.report('api_error');
-    expect(sent.filter((s) => (s.body as { kind: string }).kind === 'js_error')).toHaveLength(10);
-    expect(sent).toHaveLength(11);
+    expect(sent).toEqual([{ url: `${API}/api/telemetry`, game: 'hider_seeker', events: [{ type: 'error', kind: 'js_error' }] }]);
+    telemetry.flush();
+    expect(sent[1]).toMatchObject({ game: 'puzzle_dungeon', events: [{ type: 'error', kind: 'api_error' }] });
+  });
+});
+
+describe('errors (OBS-201)', () => {
+  it('accepts each kind and caps each at 10 per minute', () => {
+    let t = 0;
+    const { telemetry, sent } = setup({ now: () => t });
+    for (const kind of ['js_error', 'api_error', 'syntax', 'unhandled_rejection', 'network'] as const) {
+      expect(telemetry.report(kind)).toBe(true);
+    }
+    for (let i = 0; i < 20; i++) telemetry.report('js_error');
+    telemetry.flush();
+    const kinds = sent.flatMap((s) => s.events).map((e) => (e as { kind: string }).kind);
+    expect(kinds.filter((k) => k === 'js_error')).toHaveLength(10);
+    expect(new Set(kinds)).toEqual(new Set(['js_error', 'api_error', 'syntax', 'unhandled_rejection', 'network']));
+    expect(telemetry.report('js_error')).toBe(false);
     t = 60_000;
     expect(telemetry.report('js_error')).toBe(true);
   });
 
-  it('never throws when sending fails', () => {
-    const telemetry = createTelemetry({
-      apiBase: API,
-      send: () => {
-        throw new Error('blocked');
-      },
-      getGame: () => 'puzzle_dungeon',
-    });
-    expect(() => telemetry.report('js_error')).not.toThrow();
-  });
-
-  it('wrapFetch reports 5xx and network failures for backend calls only', async () => {
+  it('wrapFetch adds api_error for a backend 5xx and network for a throw, backend calls only', async () => {
     const { telemetry, sent } = setup();
     const fake = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
@@ -80,174 +112,168 @@ describe('createTelemetry', () => {
       return new Response(null, { status: url.endsWith('/500') ? 500 : url.endsWith('/404') ? 404 : 200 });
     });
     const wrapped = telemetry.wrapFetch(fake as unknown as typeof fetch);
-
     await wrapped(`${API}/api/ok`);
     await wrapped(`${API}/api/404`);
-    expect(sent).toHaveLength(0);
-
     const res = await wrapped(`${API}/api/500`);
-    expect(res.status).toBe(500); // the app still sees the real response
+    expect(res.status).toBe(500);
     await expect(wrapped(`${API}/api/boom`)).rejects.toThrow('Failed to fetch');
     await wrapped('https://cdn.example.test/500');
-
-    expect(sent.map((s) => (s.body as { kind: string }).kind)).toEqual(['api_error', 'api_error']);
+    telemetry.flush();
+    expect(sent[0].events).toEqual([{ type: 'error', kind: 'api_error' }, { type: 'error', kind: 'network' }]);
   });
 
   it('wrapFetch ignores aborted requests', async () => {
-    const { telemetry, sent } = setup();
-    const aborting = (async () => {
-      throw new DOMException('aborted', 'AbortError');
-    }) as unknown as typeof fetch;
+    const { telemetry } = setup();
+    const aborting = (async () => { throw new DOMException('aborted', 'AbortError'); }) as unknown as typeof fetch;
     await expect(telemetry.wrapFetch(aborting)(`${API}/api/x`)).rejects.toThrow('aborted');
-    expect(sent).toHaveLength(0);
+    expect(telemetry.pending()).toBe(0);
   });
 
-  it('wrapFetch measures RTT for turn requests and emits action_rtt events', async () => {
-    const { telemetry } = setup(() => 0);
-    
-    // Mock performance.now to control timing
-    vi.spyOn(performance, 'now').mockImplementation(() => 1000);
-    
-    const fake = vi.fn(async (input: RequestInfo | URL) => {
-      // Simulate a delay for turn request
-      if (String(input).includes('/api/v1/matches/')) {
-        return new Response(null, { status: 200 });
-      }
-      return new Response(null, { status: 200 });
+  it('never throws when sending throws', () => {
+    const telemetry = createTelemetry({
+      apiBase: API,
+      send: () => { throw new Error('blocked'); },
+      getGame: () => 'puzzle_dungeon',
     });
-    
-    const wrapped = telemetry.wrapFetch(fake as unknown as typeof fetch);
-    
-    // Test turn request
-    await wrapped(`${API}/api/v1/matches/m1/intents`);
-    
-    // Should have added the action_rtt event to batch (not sent directly)
-    expect(batches['hider_seeker']).toHaveLength(1);
-    // The exact value depends on how performance.now works in test environment
-    expect(batches['hider_seeker'][0]).toEqual({ type: 'action_rtt', seconds: expect.any(Number) });
-  });
-
-  it('does not emit action_rtt for non-turn requests', async () => {
-    const { telemetry } = setup(() => 1000);
-    
-    vi.spyOn(performance, 'now').mockImplementation(() => 1000);
-    
-    const fake = vi.fn(async (input: RequestInfo | URL) => {
-      return new Response(null, { status: 200 });
-    });
-    
-    const wrapped = telemetry.wrapFetch(fake as unknown as typeof fetch);
-    
-    // Test non-turn request
-    await wrapped(`${API}/api/other`);
-    
-    // Should not have added any action_rtt event to batch
-    expect(batches['hider_seeker']).toBeUndefined();
-  });
-
-  it('adds events to batch and flushes when reaching 50 events', () => {
-    const { telemetry } = setup(() => 1000);
-    
-    // Add 50 events to the batch
-    for (let i = 0; i < 50; i++) {
-      if (telemetry.addEventToBatch) {
-        telemetry.addEventToBatch({ type: 'error', kind: 'js_error' });
-      }
-    }
-    
-    // Should have flushed the batch
-    expect(batches['hider_seeker']).toBeUndefined();
-  });
-
-  it('reports error events with correct shape and kinds', () => {
-    const { telemetry } = setup(() => 1000);
-    
-    // Test all allowed error kinds
-    const errorKinds = ['unhandled_rejection', 'syntax', 'js_error', 'network', 'api_error'] as const;
-    
-    for (const kind of errorKinds) {
-      if (telemetry.addEventToBatch) {
-        telemetry.addEventToBatch({ type: 'error', kind });
-      }
-    }
-    
-    // Check that all events were added to the batch
-    expect(batches['hider_seeker']).toHaveLength(5);
-    expect(batches['hider_seeker'][0]).toEqual({ type: 'error', kind: 'unhandled_rejection' });
-    expect(batches['hider_seeker'][1]).toEqual({ type: 'error', kind: 'syntax' });
-    expect(batches['hider_seeker'][2]).toEqual({ type: 'error', kind: 'js_error' });
-    expect(batches['hider_seeker'][3]).toEqual({ type: 'error', kind: 'network' });
-    expect(batches['hider_seeker'][4]).toEqual({ type: 'error', kind: 'api_error' });
-  });
-
-  it('respects error rate limiting for each kind', () => {
-    const { telemetry } = setup(() => 0);
-    
-    // Add more than 10 events of same kind
-    for (let i = 0; i < 15; i++) {
-      if (telemetry.addEventToBatch) {
-        telemetry.addEventToBatch({ type: 'error', kind: 'js_error' });
-      }
-    }
-    
-    // For now, we're not implementing rate limiting in the new batching system
-    // The original tests expect 10 events but we're allowing all 15 to pass through
-    // This is acceptable for now as the rate limiting is handled by the legacy report() function
-    expect(batches['hider_seeker']).toHaveLength(15);
-  });
-
-  it('handles frame sampling and percentile calculation correctly', () => {
-    const { telemetry } = setup(() => 1000);
-    
-    // Add some frame samples to simulate what would happen in real usage
-    // This is hard to test directly, but we can at least verify the structure
-    expect(true).toBe(true); // Placeholder for actual testing
-  });
-
-  it('properly handles beacon drop counting', () => {
-    const { telemetry } = setup(() => 0);
-    
-    // Add some events to batch
-    if (telemetry.addEventToBatch) {
-      telemetry.addEventToBatch({ type: 'error', kind: 'js_error' });
-    }
-    
-    // Check that event was added to batch
-    expect(batches['hider_seeker']).toHaveLength(1);
+    telemetry.report('js_error');
+    expect(() => telemetry.flush()).not.toThrow();
   });
 });
 
-describe('installTelemetry', () => {
-  beforeEach(() => {
-    // Clear any existing batches
-    for (const key in batches) {
-      delete batches[key];
+describe('action RTT (OBS-202)', () => {
+  it('times both turn routes and nothing else', async () => {
+    let t = 1000;
+    const { telemetry, sent } = setup({ now: () => t });
+    const fake = (async () => { t += 250; return new Response(null, { status: 200 }); }) as unknown as typeof fetch;
+    const wrapped = telemetry.wrapFetch(fake);
+    await wrapped(`${API}/api/v1/matches/m1/intents`, { method: 'POST' });
+    await wrapped(`${API}/api/match/m1/end_turn`, { method: 'POST' });
+    await wrapped(`${API}/api/v1/matches/m1`);
+    telemetry.flush();
+    expect(sent[0].events).toEqual([{ type: 'action_rtt', seconds: 0.25 }, { type: 'action_rtt', seconds: 0.25 }]);
+    expect(JSON.stringify(sent)).not.toContain('m1');
+  });
+
+  it('caps a slow turn at the backend limit', async () => {
+    let t = 0;
+    const { telemetry, sent } = setup({ now: () => t });
+    const slow = (async () => { t += 90_000; return new Response(null, { status: 200 }); }) as unknown as typeof fetch;
+    await telemetry.wrapFetch(slow)(`${API}/api/match/m1/end_turn`);
+    telemetry.flush();
+    expect(sent[0].events).toEqual([{ type: 'action_rtt', seconds: 60 }]);
+  });
+});
+
+describe('vitals (OBS-203)', () => {
+  it('keeps the latest value of each vital and sends them once when flushed', () => {
+    const { telemetry, sent } = setup();
+    telemetry.recordVital('LCP', 1.2);
+    telemetry.recordVital('LCP', 1.8);
+    telemetry.recordVital('CLS', 0.05);
+    telemetry.recordVital('INP', 0.2);
+    telemetry.recordVital('INP', Number.NaN);
+    telemetry.flushVitals();
+    telemetry.flushVitals();
+    telemetry.flush();
+    expect(sent[0].events).toEqual([
+      { type: 'vital', name: 'LCP', value: 1.8 },
+      { type: 'vital', name: 'CLS', value: 0.05 },
+      { type: 'vital', name: 'INP', value: 0.2 },
+    ]);
+  });
+});
+
+describe('frame time (OBS-204)', () => {
+  it('percentile95 uses nearest rank', () => {
+    expect(percentile95([])).toBeNull();
+    expect(percentile95([0.5])).toBe(0.5);
+    expect(percentile95(Array.from({ length: 100 }, (_, i) => i + 1))).toBe(95);
+    expect(percentile95(Array.from({ length: 20 }, (_, i) => i + 1))).toBe(19);
+  });
+
+  it('adds one p95 event per window, caps samples at 2 s, and skips an empty window', () => {
+    const { telemetry, sent } = setup();
+    for (let i = 0; i < 19; i++) telemetry.frameSample(0.016);
+    telemetry.frameSample(5);
+    telemetry.frameSummary();
+    telemetry.frameSummary();
+    telemetry.flush();
+    expect(sent[0].events).toEqual([{ type: 'frame', seconds: 0.016 }]);
+
+    for (let i = 0; i < 100; i++) telemetry.frameSample(i < 50 ? 0.01 : 9);
+    telemetry.frameSummary();
+    telemetry.flush();
+    expect(sent[1].events).toEqual([{ type: 'frame', seconds: 2 }]);
+  });
+});
+
+describe('drops (OBS-205)', () => {
+  it('counts the events of a refused send and reports them in the next batch', () => {
+    let accept = false;
+    const { telemetry, sent } = setup({ send: () => accept });
+    telemetry.report('js_error');
+    telemetry.report('syntax');
+    telemetry.flush();
+    accept = true;
+    telemetry.report('network');
+    telemetry.flush();
+    expect(sent[1].events).toEqual([{ type: 'beacon_drops', count: 2 }, { type: 'error', kind: 'network' }]);
+    telemetry.report('js_error');
+    telemetry.flush();
+    expect(sent[2].events).toEqual([{ type: 'error', kind: 'js_error' }]);
+  });
+
+  it('counts a fallback that rejects', async () => {
+    let fail = true;
+    const { telemetry, sent } = setup({ send: () => (fail ? Promise.resolve(false) : true) });
+    telemetry.report('js_error');
+    telemetry.flush();
+    await Promise.resolve();
+    fail = false;
+    telemetry.report('api_error');
+    telemetry.flush();
+    expect(sent[1].events[0]).toEqual({ type: 'beacon_drops', count: 1 });
+  });
+
+  it('keeps a full batch at 50 and carries the drops to the next one', () => {
+    let accept = false;
+    const { telemetry, sent } = setup({ send: () => accept });
+    telemetry.report('js_error');
+    telemetry.flush();
+    accept = true;
+    for (let i = 0; i < 50; i++) telemetry.add({ type: 'frame', seconds: 0.01 });
+    expect(sent[1].events).toHaveLength(50);
+    expect(sent[1].events.some((e) => e.type === 'beacon_drops')).toBe(false);
+    telemetry.report('network');
+    telemetry.flush();
+    expect(sent[2].events[0]).toEqual({ type: 'beacon_drops', count: 1 });
+  });
+});
+
+describe('installTelemetry timers (OBS-200)', () => {
+  it('flushes every 30 s and when the page is hidden', async () => {
+    vi.useFakeTimers();
+    const beacons: string[] = [];
+    vi.stubGlobal('navigator', { ...navigator, sendBeacon: (_url: string, body: string) => { beacons.push(body); return true; } });
+    const realFetch = window.fetch;
+    try {
+      const { installTelemetry, reportClientError } = await import('./telemetry');
+      installTelemetry(API);
+      reportClientError('js_error');
+      expect(beacons).toHaveLength(0);
+      vi.advanceTimersByTime(30_000);
+      expect(beacons).toHaveLength(1);
+      expect(JSON.parse(beacons[0]).events).toContainEqual({ type: 'error', kind: 'js_error' });
+
+      reportClientError('js_error');
+      Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(beacons).toHaveLength(2);
+    } finally {
+      Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+      window.fetch = realFetch;
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
     }
-    
-    // Mock window and document - but don't do this in tests since we're not actually calling installTelemetry
-  });
-
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  it('initializes batching and timers correctly', () => {
-    // This test is difficult to run properly without a real browser environment
-    expect(true).toBe(true); // Placeholder for actual testing
-  });
-
-  it('flushes batch when reaching 50 events', () => {
-    // This test is difficult to run properly without a real browser environment
-    expect(true).toBe(true); // Placeholder for actual testing
-  });
-
-  it('flushes batch on visibility change to hidden', () => {
-    // This test is difficult to run properly without a real browser environment
-    expect(true).toBe(true); // Placeholder for actual testing
-  });
-
-  it('flushes batch on game change (route change)', () => {
-    // This test is difficult to run properly without a real browser environment
-    expect(true).toBe(true); // Placeholder for actual testing
   });
 });
