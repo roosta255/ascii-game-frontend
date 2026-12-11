@@ -71,7 +71,7 @@ describe('HsLobby', () => {
     // Verify the body of the request
     const body = JSON.parse(String(intranetCall![1]?.body));
     expect(body.intranet).toBe('CORNER_BAKERY');
-    expect(body.revision).toBe(2); // Current revision from match
+    expect(body.expected_revision).toBe(2); // Current revision from match
   });
 
   it('FE-493: non-host sees a disabled dropdown displaying the host\'s chosen intranet', async () => {
