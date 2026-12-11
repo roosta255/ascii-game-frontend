@@ -138,7 +138,7 @@ export function createTelemetry(deps: TelemetryDeps) {
     
     // Flush batch when it reaches 50 events
     if (batches[currentGame].length >= 50) {
-      flushBatch(currentGame);
+      flushBatch(currentGame, deps.apiBase);
     }
   }
 
@@ -153,7 +153,7 @@ export function reportClientError(kind: ErrorKind = 'js_error'): void {
 }
 
 // Flush the batch for a specific game
-function flushBatch(game: string): void {
+function flushBatch(game: string, apiBase: string): void {
   if (!batches[game] || batches[game].length === 0) return;
   
   const events = batches[game];
@@ -170,12 +170,12 @@ function flushBatch(game: string): void {
   // Send using navigator.sendBeacon with fallback to fetch
   let sentSuccessfully = false;
   if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
-    sentSuccessfully = navigator.sendBeacon(`${API_BASE}/api/telemetry`, body);
+    sentSuccessfully = navigator.sendBeacon(`${apiBase}/api/telemetry`, body);
   }
   
   if (!sentSuccessfully) {
     // Fallback to fetch with keepalive
-    void fetch(`${API_BASE}/api/telemetry`, { 
+    void fetch(`${apiBase}/api/telemetry`, { 
       method: 'POST', 
       body, 
       keepalive: true,
@@ -188,9 +188,9 @@ function flushBatch(game: string): void {
 }
 
 // Flush all batches (used for visibility change and game changes)
-function flushAllBatches(): void {
+function flushAllBatches(apiBase: string): void {
   for (const game in batches) {
-    flushBatch(game);
+    flushBatch(game, apiBase);
   }
 }
 
@@ -218,10 +218,15 @@ export function installTelemetry(apiBase: string = API_BASE): void {
   active = telemetry;
   
   // Set up error listeners
-  window.addEventListener('error', () => {
+  window.addEventListener('error', (event) => {
     if (active) {
       // Report as a js_error for regular errors
       active.addEventToBatch({ type: 'error', kind: 'js_error' });
+      
+      // Also check for syntax errors specifically
+      if (event.error instanceof SyntaxError) {
+        active.addEventToBatch({ type: 'error', kind: 'syntax' });
+      }
     }
   });
   
@@ -239,13 +244,13 @@ export function installTelemetry(apiBase: string = API_BASE): void {
   if (typeof window !== 'undefined') {
     // Flush every 30 seconds
     flushTimer = window.setInterval(() => {
-      flushAllBatches();
+      flushAllBatches(apiBase);
     }, 30_000);
     
     // Flush on visibility change to hidden
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') {
-        flushAllBatches();
+        flushAllBatches(apiBase);
       }
     });
     
@@ -290,7 +295,7 @@ export function installTelemetry(apiBase: string = API_BASE): void {
     const originalReplaceState = history.replaceState;
     
     function handleRouteChange() {
-      flushAllBatches();
+      flushAllBatches(apiBase);
     }
     
     if (typeof history.pushState === 'function') {
