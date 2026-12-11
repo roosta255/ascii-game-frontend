@@ -209,7 +209,7 @@ export function IntranetPage() {
   };
 
   // Helper to render modifier information for a functor or intranet
-  const renderModifiers = (modifierIds: string[] | undefined, modifiersMap: Record<string, any>) => {
+  const renderModifiers = (modifierIds: string[] | undefined, modifiersArray: any[]) => {
     if (!modifierIds || modifierIds.length === 0) {
       return null;
     }
@@ -217,7 +217,8 @@ export function IntranetPage() {
     return (
       <div style={{ marginTop: "0.5rem", paddingLeft: "1rem" }}>
         {modifierIds.map((id, index) => {
-          const modifier = modifiersMap[id];
+          // Find the modifier by id in the array
+          const modifier = modifiersArray.find(mod => mod.name === id);
           if (!modifier) return null;
           
           return (
@@ -228,7 +229,7 @@ export function IntranetPage() {
                 </Link>
               </div>
               <div>{modifier.trigger}</div>
-              {modifier.effects.map((effect: any, effectIndex: number) => (
+              {modifier.effects?.map((effect: any, effectIndex: number) => (
                 <div key={effectIndex}>
                   {effect.text}
                 </div>
@@ -344,7 +345,7 @@ export function IntranetPage() {
                 </div>
               </details>
               {/* Render functor modifiers if they exist */}
-              {functor.modifier_ids && renderModifiers(functor.modifier_ids, currentView.modifiers || {})}
+              {functor.modifier_ids && renderModifiers(functor.modifier_ids, currentView.modifiers || [])}
             </div>
           );
         })}
@@ -354,7 +355,7 @@ export function IntranetPage() {
       {intranet.modifier_ids && intranet.modifier_ids.length > 0 && (
         <div>
           <h3>Intranet modifiers</h3>
-          {renderModifiers(intranet.modifier_ids, currentView.modifiers || {})}
+          {renderModifiers(intranet.modifier_ids, currentView.modifiers || [])}
         </div>
       )}
     </>

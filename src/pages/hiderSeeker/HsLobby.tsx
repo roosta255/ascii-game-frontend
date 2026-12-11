@@ -60,15 +60,19 @@ export function HsLobby() {
           onChange={handleIntranetChange}
           disabled={match.host !== account || loading || errorLoading}
         >
-          <option value="RANDOM">Random</option>
           {errorLoading || intranets.length === 0 ? (
-            <option value={match.intranet || "RANDOM"}>{formatEnumName(match.intranet || "RANDOM")}</option>
+            <>
+              <option value={match.intranet || "RANDOM"}>{formatEnumName(match.intranet || "RANDOM")}</option>
+            </>
           ) : (
-            intranets.map((intranet) => (
-              <option key={intranet.name} value={intranet.name}>
-                {formatEnumName(intranet.name)}
-              </option>
-            ))
+            <>
+              <option value="RANDOM">Random</option>
+              {intranets.map((intranet) => (
+                <option key={intranet.name} value={intranet.name}>
+                  {formatEnumName(intranet.name)}
+                </option>
+              ))}
+            </>
           )}
         </select>
       </div>

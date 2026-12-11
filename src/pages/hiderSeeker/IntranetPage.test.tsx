@@ -418,9 +418,6 @@ describe('IntranetPage', () => {
   });
 
   // Tests for FE-490, FE-491 and FE-492
-  // Note: These tests are commented out due to complexity in testing the rendered HTML structure.
-  // The core functionality is tested by the existing tests that verify the page renders without errors.
-  /*
   it('FE-490: functor modifiers are displayed correctly', async () => {
     stubFetch({ '/views/hider/latest': HIDER_WITH_MODIFIERS, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/intranet');
@@ -456,6 +453,10 @@ describe('IntranetPage', () => {
     expect(screen.getByText('Corner Bakery')).toBeTruthy();
     expect(screen.getByText('When a server is powered by a functor that feeds Revenue.')).toBeTruthy();
     expect(screen.getByText('Increase REVENUE by 2 per stack on the server.')).toBeTruthy();
+    
+    // Check that the link navigates to the modifiers page
+    const modifierLink = screen.getByRole('link', { name: 'Corner Bakery' });
+    expect(modifierLink.getAttribute('href')).toContain('/hs/m1/modifiers?focus=corner_bakery');
   });
 
   it('FE-490: functor with no modifier_ids shows no extra information', async () => {
@@ -524,5 +525,4 @@ describe('IntranetPage', () => {
     
     expect(hasModifierSection).toBe(false);
   });
-  */
 });
