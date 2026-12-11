@@ -54,8 +54,8 @@ describe('modifiers', () => {
     const fetchFn = vi.fn(async () => new Response(JSON.stringify(CATALOG), { status: 200 }));
     const client = createHsClient('http://api', fetchFn, () => 'k');
     expect((await client.listModifierPresets()).body).toEqual(CATALOG);
-    await client.createMatch('alice', 7, undefined, ['rush_hour']);
-    await client.createMatch('alice', 7, undefined, []);
+    await client.createMatch('alice', 7, ['rush_hour']);
+    await client.createMatch('alice', 7, []);
     await client.createMatch('alice', 7);
     const calls = fetchFn.mock.calls as unknown as Calls;
     expect(calls[0][0]).toBe('http://api/api/v1/modifiers');

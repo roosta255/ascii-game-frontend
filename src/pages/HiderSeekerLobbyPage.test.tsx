@@ -1,24 +1,8 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from '../AuthContext';
 import HiderSeekerLobbyPage from './HiderSeekerLobbyPage';
-
-// Mock the createHsClient function to return our mock client
-const mockClient = {
-  listMatches: vi.fn(),
-  createMatch: vi.fn(),
-  joinMatch: vi.fn(),
-  listIntranets: vi.fn()
-};
-
-vi.mock('../hiderSeeker/hsApi', () => {
-  // Return the mock client directly, not through a function that references itself
-  return {
-    createHsClient: () => mockClient,
-    isStaleRevision: vi.fn()
-  };
-});
 
 const row = (match_id: string, host: string, phase: string, players: number, hider_count: number,
              open_slots: number, joined: boolean) =>
@@ -31,6 +15,29 @@ const MATCHES = [
   row('hs-open', 'jo', 'LOBBY', 0, 3, 3, false),
   row('hs-full', 'kim', 'LOBBY', 1, 1, 0, false),
 ];
+
+// Answers the list request with each of lists in turn (the last one repeats)
+// and every other request with { status: postStatus, body: postBody }.
+// catalog, when given, answers GET /api/v1/intranets: a body, or a status number for a failure.
+function stubApi(lists: unknown[][], postStatus = 200, postBody: unknown = { revision: 5 },
+                 catalog?: unknown) {
+  let listed = 0;
+  const fetchFn = vi.fn(async (url: string, _init?: RequestInit) => {
+    if (catalog !== undefined && url.includes('/api/v1/intranets')) {
+      return typeof catalog === 'number'
+        ? new Response('{}', { status: catalog })
+        : new Response(JSON.stringify(catalog), { status: 200 });
+    }
+    if (url.includes('/api/v1/matches?')) {
+      const matches = lists[Math.min(listed, lists.length - 1)];
+      listed += 1;
+      return new Response(JSON.stringify({ matches }), { status: 200 });
+    }
+    return new Response(JSON.stringify(postBody), { status: postStatus });
+  });
+  vi.stubGlobal('fetch', fetchFn);
+  return fetchFn;
+}
 
 function renderLobby(account: string) {
   localStorage.setItem('currentAccount', account);
@@ -46,116 +53,160 @@ function renderLobby(account: string) {
   );
 }
 
-describe('HiderSeekerLobbyPage', () => {
-  beforeEach(() => {
-    // Reset all mocks before each test
-    vi.clearAllMocks();
-    localStorage.clear();
-    
-    // Set up default mock responses
-    mockClient.listMatches.mockResolvedValue({ status: 200, body: { matches: MATCHES }, etag: null });
-    mockClient.joinMatch.mockResolvedValue({ status: 200, body: {}, etag: null });
-    mockClient.createMatch.mockResolvedValue({ 
-      status: 201, 
-      body: { match_id: 'new-match-id', revision: 6, phase: 'LOBBY' }, 
-      etag: null 
-    });
-  });
+const rowOf = (matchId: string) => screen.getByRole('link', { name: matchId }).closest('tr') as HTMLElement;
 
+describe('HiderSeekerLobbyPage', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     localStorage.clear();
   });
 
-  // Simplified test - just verify the basic functionality works
-  it('FE-500: shows intranet dropdown with Random option and catalog entries', async () => {
-    // Mock the intranet catalog response
-    mockClient.listIntranets.mockResolvedValue({
-      status: 200,
-      body: { 
-        intranets: [
-          { name: "CORNER_BAKERY" },
-          { name: "OTHER_INTRANET" }
-        ] 
-      },
-      etag: null
-    });
-
+  it('HSUI-250: lists the matches in the order given, with host, phase and hiders', async () => {
+    const fetchFn = stubApi([MATCHES]);
     renderLobby('alice');
-    
-    // Wait for the dropdown to appear and check it has the right options
-    const dropdown = await screen.findByRole('combobox');
-    
-    // Check that Random is the first option
-    const options = dropdown.querySelectorAll('option');
-    expect(options[0].value).toBe('RANDOM');
-    expect(options[0].textContent).toBe('Random');
-    
-    // Check that catalog entries are present with formatted names
-    expect(options[1].value).toBe('CORNER_BAKERY');
-    expect(options[1].textContent).toBe('Corner Bakery');
-    
-    expect(options[2].value).toBe('OTHER_INTRANET');
-    expect(options[2].textContent).toBe('Other Intranet');
+
+    await screen.findByRole('link', { name: 'hs-mine-lobby' });
+    expect(fetchFn.mock.calls[0][0]).toContain('/api/v1/matches?account=alice');
+    const ids = screen.getAllByRole('row').slice(1).map((tr) => within(tr).getByRole('link').textContent);
+    expect(ids).toEqual(['hs-mine-lobby', 'hs-mine-active', 'hs-open', 'hs-full']);
+    expect(within(rowOf('hs-mine-lobby')).getByText('hank')).toBeTruthy();
+    expect(within(rowOf('hs-mine-lobby')).getByText('LOBBY')).toBeTruthy();
+    expect(within(rowOf('hs-mine-lobby')).getByText('1')).toBeTruthy();
+    expect(within(rowOf('hs-mine-active')).getByText('ivy')).toBeTruthy();
+    expect(within(rowOf('hs-mine-active')).getByText('ACTIVE')).toBeTruthy();
+    expect(within(rowOf('hs-open')).getByText('0')).toBeTruthy();
+    expect(screen.queryByLabelText(/Match ID/i)).toBeNull();
   });
 
-  it('FE-501: sends intranet field when a catalog entry is selected', async () => {
-    // Mock the intranet catalog response
-    mockClient.listIntranets.mockResolvedValue({
-      status: 200,
-      body: { 
-        intranets: [
-          { name: "CORNER_BAKERY" }
-        ] 
-      },
-      etag: null
-    });
-
+  it('HSUI-251: Leave on your lobby matches, Join on open ones, neither otherwise', async () => {
+    stubApi([MATCHES]);
     renderLobby('alice');
-    
-    // Wait for the dropdown to appear and select an option
-    const dropdown = await screen.findByRole('combobox');
-    fireEvent.change(dropdown, { target: { value: 'CORNER_BAKERY' } });
-    
-    // Click create button
-    const createButton = screen.getByRole('button', { name: 'Create' });
-    fireEvent.click(createButton);
-    
-    // Verify that createMatch was called with the intranet field
-    expect(mockClient.createMatch).toHaveBeenCalledWith(
-      'alice',
-      expect.any(Number),
-      'CORNER_BAKERY',  // This is the intranet parameter
-      undefined  // No modifiers
-    );
+    await screen.findByRole('link', { name: 'hs-mine-lobby' });
+
+    const buttons = (matchId: string) =>
+      within(rowOf(matchId)).queryAllByRole('button').map((button) => button.textContent);
+    expect(buttons('hs-mine-lobby')).toEqual(['Leave']);
+    expect(buttons('hs-mine-active')).toEqual(['Leave']);
+    expect(buttons('hs-open')).toEqual(['Join']);
+    expect(buttons('hs-full')).toEqual([]);
   });
 
-  it('FE-502: handles intranet catalog fetch failures gracefully', async () => {
-    // Mock the intranet catalog response to fail
-    mockClient.listIntranets.mockResolvedValue({
-      status: 500,
-      body: null,
-      etag: null
-    });
+  it('HSUI-252: Join posts to the join endpoint, then reloads the table', async () => {
+    const joined = [row('hs-open', 'jo', 'LOBBY', 1, 3, 2, true)];
+    const fetchFn = stubApi([MATCHES, joined]);
+    renderLobby('alice');
+    await screen.findByRole('link', { name: 'hs-open' });
 
+    fireEvent.click(within(rowOf('hs-open')).getByRole('button', { name: 'Join' }));
+
+    await waitFor(() => expect(screen.queryByRole('link', { name: 'hs-full' })).toBeNull());
+    // The first POST (the catalog GET may come before it).
+    const [url, init] = fetchFn.mock.calls.find(([, call]) => call?.method === 'POST')!;
+    expect(url).toContain('/api/v1/matches/hs-open/join');
+    expect(init?.method).toBe('POST');
+    expect(JSON.parse(init?.body as string)).toMatchObject({ account: 'alice', expected_revision: 4 });
+    expect(within(rowOf('hs-open')).getByRole('button').textContent).toBe('Leave');
+  });
+
+  it('HSUI-253: Leave posts to the leave endpoint, then reloads the table', async () => {
+    const left = [row('hs-mine-lobby', 'hank', 'LOBBY', 0, 2, 2, false)];
+    const fetchFn = stubApi([MATCHES, left]);
+    renderLobby('alice');
+    await screen.findByRole('link', { name: 'hs-mine-lobby' });
+
+    fireEvent.click(within(rowOf('hs-mine-lobby')).getByRole('button', { name: 'Leave' }));
+
+    await waitFor(() => expect(screen.queryByRole('link', { name: 'hs-open' })).toBeNull());
+    // The first POST (the catalog GET may come before it).
+    const [url, init] = fetchFn.mock.calls.find(([, call]) => call?.method === 'POST')!;
+    expect(url).toContain('/api/v1/matches/hs-mine-lobby/leave');
+    expect(init?.method).toBe('POST');
+    expect(JSON.parse(init?.body as string)).toMatchObject({ account: 'alice', expected_revision: 4 });
+    expect(within(rowOf('hs-mine-lobby')).getByRole('button').textContent).toBe('Join');
+  });
+
+  it('HSUI-254: a refused join shows the server message', async () => {
+    stubApi([MATCHES], 409, { error: 'MATCH_FULL', message: 'Every hider slot is taken' });
+    renderLobby('alice');
+    await screen.findByRole('link', { name: 'hs-open' });
+
+    fireEvent.click(within(rowOf('hs-open')).getByRole('button', { name: 'Join' }));
+
+    expect(await screen.findByText('Every hider slot is taken')).toBeTruthy();
+  });
+
+  it('HSUI-255: no matches shows "No matches yet."', async () => {
+    stubApi([[]]);
+    renderLobby('alice');
+    expect(await screen.findByText('No matches yet.')).toBeTruthy();
+    expect(screen.queryByRole('table')).toBeNull();
+  });
+
+  it('HSUI-256: a match id links to its match page', async () => {
+    stubApi([MATCHES]);
+    renderLobby('alice');
+    fireEvent.click(await screen.findByRole('link', { name: 'hs-full' }));
+    expect(await screen.findByText('Match page')).toBeTruthy();
+  });
+
+  it('FE-482: includes a Main Menu link back to /', async () => {
+    stubApi([MATCHES]);
     renderLobby('alice');
     
-    // Wait for the dropdown to appear and verify only Random option exists
-    const dropdown = await screen.findByRole('combobox');
-    const options = dropdown.querySelectorAll('option');
-    expect(options.length).toBe(1);
-    expect(options[0].value).toBe('RANDOM');
-    
-    // Click create button - should still work
-    const createButton = screen.getByRole('button', { name: 'Create' });
-    fireEvent.click(createButton);
-    
-    // Verify that createMatch was called with the intranet field set to "RANDOM"
-    expect(mockClient.createMatch).toHaveBeenCalledWith(
-      'alice',
-      expect.any(Number),
-      'RANDOM',  // This is the intranet parameter (default)
-      undefined  // No modifiers
-    );
+    // Check that the Main Menu link exists
+    const mainMenuLink = screen.getByRole('link', { name: 'Main Menu' });
+    expect(mainMenuLink.getAttribute('href')).toBe('/');
+  });
+
+  describe('FE-503: Intranet dropdown on the create form', () => {
+    const CATALOG = { intranets: [{ name: 'COMMERCE_CLOUD' }, { name: 'CORNER_BAKERY' }] };
+    const CREATED = { match_id: 'hs-new', revision: 0 };
+    const createBody = (fetchFn: ReturnType<typeof stubApi>) => {
+      const calls = fetchFn.mock.calls as unknown as [string, RequestInit | undefined][];
+      const create = calls.find(([url, init]) => init?.method === 'POST' && /\/api\/v1\/matches$/.test(url));
+      expect(create).toBeDefined();
+      return JSON.parse(create![1]!.body as string);
+    };
+
+    it('lists Random first, then every catalog name', async () => {
+      stubApi([MATCHES], 201, CREATED, CATALOG);
+      renderLobby('alice');
+      await screen.findByRole('option', { name: 'Corner Bakery' });
+      const select = screen.getByLabelText('Intranet:') as HTMLSelectElement;
+      expect(Array.from(select.options).map((o) => o.value)).toEqual(['RANDOM', 'COMMERCE_CLOUD', 'CORNER_BAKERY']);
+      expect(Array.from(select.options).map((o) => o.textContent)).toEqual(['Random', 'Commerce Cloud', 'Corner Bakery']);
+      expect(select.value).toBe('RANDOM');
+    });
+
+    it('Create with Corner Bakery posts intranet: "CORNER_BAKERY"', async () => {
+      const fetchFn = stubApi([MATCHES], 201, CREATED, CATALOG);
+      renderLobby('alice');
+      await screen.findByRole('option', { name: 'Corner Bakery' });
+      fireEvent.change(screen.getByLabelText('Intranet:'), { target: { value: 'CORNER_BAKERY' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+      expect(await screen.findByText('Match page')).toBeTruthy();
+      expect(createBody(fetchFn)).toMatchObject({ account: 'alice', intranet: 'CORNER_BAKERY' });
+    });
+
+    it('Create with Random posts no intranet field', async () => {
+      const fetchFn = stubApi([MATCHES], 201, CREATED, CATALOG);
+      renderLobby('alice');
+      await screen.findByRole('option', { name: 'Corner Bakery' });
+      fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+      expect(await screen.findByText('Match page')).toBeTruthy();
+      expect(createBody(fetchFn)).not.toHaveProperty('intranet');
+    });
+
+    it('a failed catalog fetch leaves only Random, and Create still posts', async () => {
+      const fetchFn = stubApi([MATCHES], 201, CREATED, 500);
+      renderLobby('alice');
+      await screen.findByRole('link', { name: 'hs-open' });
+      await waitFor(() => expect(fetchFn.mock.calls.some(([url]) => String(url).includes('/api/v1/intranets'))).toBe(true));
+      const select = screen.getByLabelText('Intranet:') as HTMLSelectElement;
+      expect(Array.from(select.options).map((o) => o.value)).toEqual(['RANDOM']);
+      fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+      expect(await screen.findByText('Match page')).toBeTruthy();
+      expect(createBody(fetchFn)).not.toHaveProperty('intranet');
+    });
   });
 });

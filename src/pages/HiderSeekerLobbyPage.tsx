@@ -37,7 +37,7 @@ export default function HiderSeekerLobbyPage() {
       try {
         const response = await client.listIntranets();
         if (response.status === 200) {
-          setIntranets(response.body.intranets);
+          setIntranets(response.body?.intranets ?? []);
         } else {
           // If fetch fails, we'll still show just "Random"
           setIntranets([]);
@@ -53,7 +53,7 @@ export default function HiderSeekerLobbyPage() {
 
   const handleCreate = async () => {
     const seed = Math.floor(Math.random() * 1000000);
-    const response = await client.createMatch(account!, seed, selectedIntranet);
+    const response = await client.createMatch(account!, seed, undefined, selectedIntranet);
     
     if (response.status === 201) {
       // A new match has no players: seat its creator as the first hider.
@@ -101,7 +101,8 @@ export default function HiderSeekerLobbyPage() {
       <div>
         <h3>Create a new match</h3>
         
-        <select value={selectedIntranet} onChange={(e) => setSelectedIntranet(e.target.value)}>
+        <label htmlFor="create-intranet">Intranet:</label>{" "}
+        <select id="create-intranet" value={selectedIntranet} onChange={(e) => setSelectedIntranet(e.target.value)}>
           <option value="RANDOM">Random</option>
           {intranets?.map((intranet) => (
             <option key={intranet.name} value={intranet.name}>
