@@ -15,7 +15,6 @@ describe('AllPages', () => {
     '/hs/m1/team',
     '/hs/m1/goals',
     '/hs/m1/goals/1',
-    '/hs/m1/events',
     '/hs/m1/json',
     '/hs/m1/intranet'
   ];
@@ -25,6 +24,12 @@ describe('AllPages', () => {
     renderAt('alice', '/hs/m1/queue');
     expect(await screen.findByText('No such page.')).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Move queue' })).toBeNull();
+  });
+
+  it('Milestone 51: the Events page is gone', async () => {
+    stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/events');
+    expect(await screen.findByText('No such page.')).toBeTruthy();
   });
 
   it('classic route is unreachable', async () => {

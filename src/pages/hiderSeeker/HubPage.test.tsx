@@ -70,11 +70,11 @@ describe('HubPage', () => {
     expect(await screen.findByText('Navigation:')).toBeTruthy();
     
     // Check that the menu contains a ul with li items in correct order for hiders
-    const ul = screen.getByRole('list');
+    const ul = screen.getByText('Navigation:').nextElementSibling as HTMLElement; // the event log is a list too
     const listItems = ul.querySelectorAll('li');
     
-    // Should have 11 items (Hub, Player, Team, Goals, Rack, Intranet, Modifiers, Events, Last result, Json, Main Menu)
-    expect(listItems.length).toBe(11);
+    // Should have 10 items (Hub, Player, Team, Goals, Rack, Intranet, Modifiers, Last result, Json, Main Menu)
+    expect(listItems.length).toBe(10);
     
     // Check the order of links
     const linkNames = Array.from(listItems).map(item => item.textContent?.trim());
@@ -86,7 +86,6 @@ describe('HubPage', () => {
       'Rack',
       'Intranet',
       'Modifiers',
-      'Events',
       'Last result',
       'Json',
       'Main Menu'
@@ -101,10 +100,9 @@ describe('HubPage', () => {
     expect(links[4].getAttribute('href')).toBe('/hs/m1/rack');
     expect(links[5].getAttribute('href')).toBe('/hs/m1/intranet');
     expect(links[6].getAttribute('href')).toBe('/hs/m1/modifiers');
-    expect(links[7].getAttribute('href')).toBe('/hs/m1/events');
-    expect(links[8].getAttribute('href')).toBe('/hs/m1/result');
-    expect(links[9].getAttribute('href')).toBe('/hs/m1/json');
-    expect(links[10].getAttribute('href')).toBe('/hs'); // Main Menu
+    expect(links[7].getAttribute('href')).toBe('/hs/m1/result');
+    expect(links[8].getAttribute('href')).toBe('/hs/m1/json');
+    expect(links[9].getAttribute('href')).toBe('/hs'); // Main Menu
   });
 
   it('HSUI-330: navigation menu displays correct structure for spectators', async () => {
@@ -115,11 +113,11 @@ describe('HubPage', () => {
     expect(await screen.findByText('Navigation:')).toBeTruthy();
     
     // Check that the menu contains a ul with li items in correct order for spectators
-    const ul = screen.getByRole('list');
+    const ul = screen.getByText('Navigation:').nextElementSibling as HTMLElement; // the event log is a list too
     const listItems = ul.querySelectorAll('li');
     
-    // Should have 8 items (Hub, Player, Team, Intranet, Modifiers, Events, Json, Main Menu)
-    expect(listItems.length).toBe(8);
+    // Should have 7 items (Hub, Player, Team, Intranet, Modifiers, Json, Main Menu)
+    expect(listItems.length).toBe(7);
     
     // Check the order of links
     const linkNames = Array.from(listItems).map(item => item.textContent?.trim());
@@ -129,7 +127,6 @@ describe('HubPage', () => {
       'Team',
       'Intranet',
       'Modifiers',
-      'Events',
       'Json',
       'Main Menu'
     ]);
@@ -141,8 +138,7 @@ describe('HubPage', () => {
     expect(links[2].getAttribute('href')).toBe('/hs/m1/team');
     expect(links[3].getAttribute('href')).toBe('/hs/m1/intranet');
     expect(links[4].getAttribute('href')).toBe('/hs/m1/modifiers');
-    expect(links[5].getAttribute('href')).toBe('/hs/m1/events');
-    expect(links[6].getAttribute('href')).toBe('/hs/m1/json');
-    expect(links[7].getAttribute('href')).toBe('/hs'); // Main Menu
+    expect(links[5].getAttribute('href')).toBe('/hs/m1/json');
+    expect(links[6].getAttribute('href')).toBe('/hs'); // Main Menu
   });
 });

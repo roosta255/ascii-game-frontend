@@ -1,6 +1,8 @@
 import { useHsMatch } from "../../hiderSeeker/HsMatchContext";
 import { Outlet, Link } from "react-router-dom";
 import { connectionCounts } from "../../hiderSeeker/statusLine";
+import { EventLog } from "../../hiderSeeker/EventLog";
+import { eventLogLines, PHONE_WIDTH_PX } from "../../hiderSeeker/eventLog";
 import { HsMenu } from "../../hiderSeeker/HsMenu";
 import { HsLobby } from "./HsLobby";
 import { HsMatchProvider } from "../../hiderSeeker/HsMatchContext";
@@ -51,8 +53,10 @@ function LayoutContent() {
   // Render status header based on mode and view
   const isHider = mode === "PLAY";
   
+  // Milestone 51: the event log tops the header.
   return (
-    <div style={{ padding: 16 }}>
+    <div style={{ padding: 16, width: "100%", maxWidth: PHONE_WIDTH_PX, boxSizing: "border-box" }}>
+      <EventLog lines={eventLogLines(selectedView, isHider ? selectedView.hider_id : null)} />
       {isHider ? (
         <>
           <p>T{selectedView.tick} — {selectedView.phase}</p>
