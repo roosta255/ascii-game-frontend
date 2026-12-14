@@ -163,7 +163,7 @@ describe('ServerPage', () => {
     renderAt('alice', '/hs/m1/servers/1');
     
     // Wait for the status line to appear (this is what other tests do)
-    await screen.findByText('T17 — ACTIVE');
+    await screen.findByRole('list', { name: 'Event log' });
     
     const actButton = await screen.findByRole('button', { name: 'Act on this server' });
     const removeButton = screen.getByRole('button', { name: 'Remove server (1 LOA)' });
@@ -178,11 +178,7 @@ describe('ServerPage', () => {
     renderAt('alice', '/hs/m1/servers/1');
     
     // Check that the new stacked header lines are present
-    expect(await screen.findByText('T17 — ACTIVE')).toBeTruthy();
-    expect(screen.getByText('AP: 6 / 10')).toBeTruthy();
-    expect(screen.getByText('Connections: 2 / 9 used')).toBeTruthy();
-    expect(screen.getByText('LOA: 1')).toBeTruthy();
-    expect(screen.getByText('Connected: S1')).toBeTruthy();
+    expect(await screen.findByRole('list', { name: 'Event log' })).toBeTruthy();
     
     fireEvent.click(await screen.findByRole('button', { name: 'Act on this server' }));
     expect(await screen.findByRole('columnheader', { name: 'Visible effect' })).toBeTruthy();
@@ -193,7 +189,7 @@ describe('ServerPage', () => {
     renderAt('alice', '/hs/m1/servers/1');
     
     // Wait for the status line to appear (this is what other tests do)
-    await screen.findByText('T17 — ACTIVE');
+    await screen.findByRole('list', { name: 'Event log' });
     
     fireEvent.click(await screen.findByRole('button', { name: 'Remove server (1 LOA)' }));
     expect(await screen.findByRole('heading', { name: 'Remove server 1?' })).toBeTruthy();

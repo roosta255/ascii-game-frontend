@@ -47,11 +47,7 @@ describe('AllPages', () => {
       stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
       renderAt('alice', route);
       
-      expect(await screen.findByText('T17 — ACTIVE')).toBeTruthy();
-      expect(screen.getByText('AP: 6 / 10')).toBeTruthy();
-      expect(screen.getByText('Connections: 2 / 9 used')).toBeTruthy();
-      expect(screen.getByText('LOA: 1')).toBeTruthy();
-      expect(screen.getByText('Connected: S1')).toBeTruthy();
+      expect(await screen.findByRole('list', { name: 'Event log' })).toBeTruthy();
       expect(screen.queryAllByRole('table').length).toBeLessThanOrEqual(1);
     });
 
@@ -59,8 +55,7 @@ describe('AllPages', () => {
       stubFetch({ '/views/public/latest': PUBLIC_VIEW, '/matches/m1': MATCH });
       renderAt('dave', route);
       
-      expect(await screen.findByText('T17 — ACTIVE')).toBeTruthy();
-      expect(screen.getByText('Watching')).toBeTruthy();
+      expect(await screen.findByRole('list', { name: 'Event log' })).toBeTruthy();
       expect(screen.queryAllByRole('table').length).toBeLessThanOrEqual(1);
     });
 
@@ -69,11 +64,7 @@ describe('AllPages', () => {
       stubFetch({ '/views/hider/latest': HIDER_VIEW_NO_INTRANET, '/matches/m1': MATCH });
       renderAt('alice', route);
       
-      expect(await screen.findByText('T17 — ACTIVE')).toBeTruthy();
-      expect(screen.getByText('AP: 6 / 10')).toBeTruthy();
-      expect(screen.getByText('Connections: 2 / 9 used')).toBeTruthy();
-      expect(screen.getByText('LOA: 1')).toBeTruthy();
-      expect(screen.getByText('Connected: S1')).toBeTruthy();
+      expect(await screen.findByRole('list', { name: 'Event log' })).toBeTruthy();
       expect(screen.queryAllByRole('table').length).toBeLessThanOrEqual(1);
     });
 
@@ -81,8 +72,7 @@ describe('AllPages', () => {
       stubFetch({ '/views/public/latest': PUBLIC_VIEW_NO_INTRANET, '/matches/m1': MATCH });
       renderAt('dave', route);
       
-      expect(await screen.findByText('T17 — ACTIVE')).toBeTruthy();
-      expect(screen.getByText('Watching')).toBeTruthy();
+      expect(await screen.findByRole('list', { name: 'Event log' })).toBeTruthy();
       expect(screen.queryAllByRole('table').length).toBeLessThanOrEqual(1);
     });
 
@@ -91,11 +81,7 @@ describe('AllPages', () => {
       stubFetch({ '/views/hider/latest': HIDER_VIEW_WITH_INTRANET, '/matches/m1': MATCH });
       renderAt('alice', route);
       
-      expect(await screen.findByText('T17 — ACTIVE')).toBeTruthy();
-      expect(screen.getByText('AP: 6 / 10')).toBeTruthy();
-      expect(screen.getByText('Connections: 2 / 9 used')).toBeTruthy();
-      expect(screen.getByText('LOA: 1')).toBeTruthy();
-      expect(screen.getByText('Connected: S1')).toBeTruthy();
+      expect(await screen.findByRole('list', { name: 'Event log' })).toBeTruthy();
       expect(screen.queryAllByRole('table').length).toBeLessThanOrEqual(1);
     });
 
@@ -103,8 +89,7 @@ describe('AllPages', () => {
       stubFetch({ '/views/public/latest': PUBLIC_VIEW_WITH_INTRANET, '/matches/m1': MATCH });
       renderAt('dave', route);
       
-      expect(await screen.findByText('T17 — ACTIVE')).toBeTruthy();
-      expect(screen.getByText('Watching')).toBeTruthy();
+      expect(await screen.findByRole('list', { name: 'Event log' })).toBeTruthy();
       expect(screen.queryAllByRole('table').length).toBeLessThanOrEqual(1);
     });
 
@@ -117,7 +102,7 @@ describe('AllPages', () => {
       it(`renders ${route} as alice when the match is over (${shape})`, async () => {
         stubFetch({ '/views/hider/latest': { ...base, phase: 'COMPLETE' }, '/matches/m1': MATCH });
         renderAt('alice', route);
-        expect(await screen.findByText('T17 — COMPLETE')).toBeTruthy();
+        expect(await screen.findByRole('list', { name: 'Event log' })).toBeTruthy();
         expect(screen.queryAllByRole('table').length).toBeLessThanOrEqual(1);
       });
     });

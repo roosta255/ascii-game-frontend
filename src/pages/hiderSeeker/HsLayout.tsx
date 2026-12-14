@@ -1,6 +1,5 @@
 import { useHsMatch } from "../../hiderSeeker/HsMatchContext";
 import { Outlet, Link } from "react-router-dom";
-import { connectionCounts } from "../../hiderSeeker/statusLine";
 import { EventLog } from "../../hiderSeeker/EventLog";
 import { eventLogLines, PHONE_WIDTH_PX } from "../../hiderSeeker/eventLog";
 import { HsMenu } from "../../hiderSeeker/HsMenu";
@@ -50,30 +49,12 @@ function LayoutContent() {
     );
   }
   
-  // Render status header based on mode and view
+  // Milestone 51: the header is the event log.
   const isHider = mode === "PLAY";
   
-  // Milestone 51: the event log tops the header.
   return (
     <div style={{ padding: 16, width: "100%", maxWidth: PHONE_WIDTH_PX, boxSizing: "border-box" }}>
       <EventLog lines={eventLogLines(selectedView, isHider ? selectedView.hider_id : null)} />
-      {isHider ? (
-        <>
-          <p>T{selectedView.tick} — {selectedView.phase}</p>
-          <p>AP: {selectedView.self.action_points} / {selectedView.rules.ap_cap}</p>
-          <p>Connections: {connectionCounts(selectedView).inUse} / {connectionCounts(selectedView).total} used</p>
-          <p>LOA: {selectedView.self.loa}</p>
-          <p>{selectedView.self.connected_server_ids && selectedView.self.connected_server_ids.length > 0 
-            ? `Connected: ${selectedView.self.connected_server_ids.map((id: number) => `S${id}`).join(', ')}`
-            : 'Connected: none'
-          }</p>
-        </>
-      ) : (
-        <>
-          <p>T{selectedView.tick} — {selectedView.phase}</p>
-          <p>Watching</p>
-        </>
-      )}
       <Outlet />
       {error && <p style={{ color: "red" }}>{error}</p>}
       <HsMenu />

@@ -107,7 +107,7 @@ describe('auto-advance', () => {
 
     stubFetch({ '/views/public/latest': PUBLIC_VIEW, '/matches/m1': MATCH });
     renderAt('dave', '/hs/m1/player');
-    await screen.findByText('T17 — ACTIVE');
+    await screen.findByRole('list', { name: 'Event log' });
     expect(screen.queryByRole('button', { name: /Auto-advance/ })).toBeNull();
   });
 

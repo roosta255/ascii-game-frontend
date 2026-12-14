@@ -6,8 +6,7 @@ describe('HubPage', () => {
   it('HSUI-171: a hider sees the status line, Hub, menu and no table', async () => {
     stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1');
-    expect(await screen.findByText('T17 — ACTIVE')).toBeTruthy();
-    expect(screen.getByText('AP: 6 / 10')).toBeTruthy();
+    expect(await screen.findByRole('list', { name: 'Event log' })).toBeTruthy();
     expect(screen.getByText(/Team reward 1 \/ 3/)).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Last result' })).toBeTruthy();
     expect(screen.queryAllByRole('table').length).toBe(0);
@@ -32,7 +31,7 @@ describe('HubPage', () => {
     renderAt('alice', '/hs/m1');
     
     // Wait for the page to fully load and show the content
-    await screen.findByText('T17 — ACTIVE');
+    await screen.findByRole('list', { name: 'Event log' });
     
     // Verify initial fetch was called
     expect(fetchMock).toHaveBeenCalledTimes(2); // One for /matches/m1, one for /views/hider/latest
@@ -55,8 +54,7 @@ describe('HubPage', () => {
   it('HSUI-175: a spectator sees the watching status line and the Hub', async () => {
     stubFetch({ '/views/public/latest': PUBLIC_VIEW, '/matches/m1': MATCH });
     renderAt('dave', '/hs/m1');
-    expect(await screen.findByText('T17 — ACTIVE')).toBeTruthy();
-    expect(screen.getByText('Watching')).toBeTruthy();
+    expect(await screen.findByRole('list', { name: 'Event log' })).toBeTruthy();
     expect(screen.getByText('m1, ACTIVE, tick 17, revision 11')).toBeTruthy();
     expect(screen.queryByText(/Team reward/)).toBeNull();
     expect(screen.queryAllByRole('table').length).toBe(0);

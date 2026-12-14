@@ -28,8 +28,7 @@ describe('ResultPage', () => {
   it('as a spectator', async () => {
     stubFetch({ '/views/public/latest': PUBLIC_VIEW, '/matches/m1': MATCH });
     renderAt('dave', '/hs/m1/result');
-    expect(await screen.findByText('T17 — ACTIVE')).toBeTruthy();
-    expect(screen.getByText('Watching')).toBeTruthy();
+    expect(await screen.findByRole('list', { name: 'Event log' })).toBeTruthy();
     expect(screen.queryAllByRole('table').length).toBeLessThanOrEqual(1);
   });
 });
