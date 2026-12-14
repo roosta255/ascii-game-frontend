@@ -68,7 +68,7 @@ describe('Main menu', () => {
     expect(await screen.findByText('Navigation:')).toBeTruthy();
     
     // Check that Main Menu link is the last item in the list
-    const ul = screen.getByRole('list');
+    const ul = screen.getByText('Navigation:').nextElementSibling as HTMLElement; // the event log is a list too
     const listItems = ul.querySelectorAll('li');
     const lastItem = listItems[listItems.length - 1];
     expect(lastItem.textContent?.trim()).toBe('Main Menu');

@@ -23,7 +23,6 @@ export function HsMenu() {
     { name: "Rack", href: `/hs/${matchId}/rack` },
     { name: "Intranet", href: `/hs/${matchId}/intranet` },
     { name: "Modifiers", href: `/hs/${matchId}/modifiers` },
-    { name: "Events", href: `/hs/${matchId}/events` },
     { name: "Last result", href: `/hs/${matchId}/result` },
     { name: "Json", href: `/hs/${matchId}/json` },
     { name: "Main Menu", href: `/hs` }
@@ -35,7 +34,6 @@ export function HsMenu() {
     { name: "Team", href: `/hs/${matchId}/team` },
     { name: "Intranet", href: `/hs/${matchId}/intranet` },
     { name: "Modifiers", href: `/hs/${matchId}/modifiers` },
-    { name: "Events", href: `/hs/${matchId}/events` },
     { name: "Json", href: `/hs/${matchId}/json` },
     { name: "Main Menu", href: `/hs` }
   ];

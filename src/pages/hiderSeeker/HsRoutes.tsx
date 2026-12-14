@@ -11,7 +11,6 @@ import { GoalsPage } from "./GoalsPage";
 import { GoalPage } from "./GoalPage";
 import { PlayerPage } from "./PlayerPage";
 import { TeamPage } from "./TeamPage";
-import { EventsPage } from "./EventsPage";
 import { JsonPage } from "./JsonPage";
 import { ModifiersPage } from "./ModifiersPage";
 import { IntranetPage } from "./IntranetPage";
@@ -30,7 +29,6 @@ export function HsMatchRoutes() {
         <Route path="result" element={<ResultPage />} />
         <Route path="player" element={<PlayerPage />} />
         <Route path="team" element={<TeamPage />} />
-        <Route path="events" element={<EventsPage />} />
         <Route path="json" element={<JsonPage />} />
         <Route path="modifiers" element={<ModifiersPage />} />
         <Route path="intranet" element={<IntranetPage />} />
