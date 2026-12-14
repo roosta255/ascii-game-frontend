@@ -8,7 +8,7 @@ describe('PlayerPage', () => {
     renderAt('alice', '/hs/m1/player');
     
     // Wait for the status line to appear (this is what other tests do)
-    await screen.findByText('T17 — ACTIVE');
+    await screen.findByRole('list', { name: 'Event log' });
     
     // Verify there's only one table
     expect(screen.queryAllByRole('table').length).toBeLessThanOrEqual(1);

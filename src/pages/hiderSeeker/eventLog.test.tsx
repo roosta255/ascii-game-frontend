@@ -29,6 +29,15 @@ describe('event log header', () => {
     ]);
   });
 
+  it('the old status lines are gone', async () => {
+    stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1');
+    await screen.findByRole('list', { name: 'Event log' });
+    for (const text of [/^T17 — /, /^AP: /, /^Connections: /, /^LOA: /, /^Connected: /]) {
+      expect(screen.queryByText(text)).toBeNull();
+    }
+  });
+
   it('always five lines, blank until there are enough events', async () => {
     stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1');
@@ -36,11 +45,12 @@ describe('event log header', () => {
     expect(logLines()).toEqual(['T11 Seeker probed server 0, miss', 'T0 Server added', ' ', ' ', ' ']);
   });
 
-  it('a spectator sees the public events', async () => {
+  it('a spectator sees the public events, and no Watching line', async () => {
     stubFetch({ '/views/public/latest': PUBLIC_VIEW, '/matches/m1': MATCH });
     renderAt('dave', '/hs/m1');
     await screen.findByText('T11 Seeker probed server 0, miss');
     expect(logLines().slice(0, 2)).toEqual(['T11 Seeker probed server 0, miss', 'T0 Server added']);
+    expect(screen.queryByText('Watching')).toBeNull();
   });
 
   it('has a fixed height of five one-line rows', async () => {
