@@ -16,7 +16,7 @@ export function HsLayout() {
 }
 
 function LayoutContent() {
-  const { match, mode, error, view, publicView } = useHsMatch();
+  const { match, mode, error, view, publicView, resultLines } = useHsMatch();
   
   if (match === null) {
     return (
@@ -49,13 +49,19 @@ function LayoutContent() {
     );
   }
   
-  // Milestone 51: the header is the event log.
+  // Milestone 51: the header is the event log; a move's result shows on the
+  // page it was played from, below the page's own content.
   const isHider = mode === "PLAY";
   
   return (
     <div style={{ padding: 16, width: "100%", maxWidth: PHONE_WIDTH_PX, boxSizing: "border-box" }}>
       <EventLog lines={eventLogLines(selectedView, isHider ? selectedView.hider_id : null)} />
       <Outlet />
+      {isHider && resultLines.length > 0 && (
+        <ul aria-label="Last move">
+          {resultLines.map((line, i) => <li key={i}>{line}</li>)}
+        </ul>
+      )}
       {error && <p style={{ color: "red" }}>{error}</p>}
       <HsMenu />
     </div>

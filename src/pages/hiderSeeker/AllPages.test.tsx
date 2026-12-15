@@ -8,9 +8,7 @@ describe('AllPages', () => {
     '/hs/m1/rack',
     '/hs/m1/servers/0',
     '/hs/m1/servers/1',
-    '/hs/m1/servers/0/remove',
     '/hs/m1/servers/1/actions',
-    '/hs/m1/result',
     '/hs/m1/player',
     '/hs/m1/team',
     '/hs/m1/goals',
@@ -26,10 +24,13 @@ describe('AllPages', () => {
     expect(screen.queryByRole('link', { name: 'Move queue' })).toBeNull();
   });
 
-  it('Milestone 51: the Events page is gone', async () => {
-    stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
-    renderAt('alice', '/hs/m1/events');
-    expect(await screen.findByText('No such page.')).toBeTruthy();
+  it('Milestone 51: the Events, Last result and Remove server pages are gone', async () => {
+    for (const path of ['/hs/m1/events', '/hs/m1/result', '/hs/m1/servers/0/remove']) {
+      stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
+      const { unmount } = renderAt('alice', path);
+      expect(await screen.findByText('No such page.')).toBeTruthy();
+      unmount();
+    }
   });
 
   it('classic route is unreachable', async () => {
@@ -47,7 +48,9 @@ describe('AllPages', () => {
       stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
       renderAt('alice', route);
       
-      expect(await screen.findByRole('list', { name: 'Event log' })).toBeTruthy();
+      const log = await screen.findByRole('list', { name: 'Event log' });
+      expect(log.querySelectorAll('li').length).toBe(5);
+      expect(screen.queryByText(/^AP: /)).toBeNull();
       expect(screen.queryAllByRole('table').length).toBeLessThanOrEqual(1);
     });
 
@@ -55,7 +58,9 @@ describe('AllPages', () => {
       stubFetch({ '/views/public/latest': PUBLIC_VIEW, '/matches/m1': MATCH });
       renderAt('dave', route);
       
-      expect(await screen.findByRole('list', { name: 'Event log' })).toBeTruthy();
+      const log = await screen.findByRole('list', { name: 'Event log' });
+      expect(log.querySelectorAll('li').length).toBe(5);
+      expect(screen.queryByText('Watching')).toBeNull();
       expect(screen.queryAllByRole('table').length).toBeLessThanOrEqual(1);
     });
 
@@ -64,7 +69,9 @@ describe('AllPages', () => {
       stubFetch({ '/views/hider/latest': HIDER_VIEW_NO_INTRANET, '/matches/m1': MATCH });
       renderAt('alice', route);
       
-      expect(await screen.findByRole('list', { name: 'Event log' })).toBeTruthy();
+      const log = await screen.findByRole('list', { name: 'Event log' });
+      expect(log.querySelectorAll('li').length).toBe(5);
+      expect(screen.queryByText(/^AP: /)).toBeNull();
       expect(screen.queryAllByRole('table').length).toBeLessThanOrEqual(1);
     });
 
@@ -72,7 +79,9 @@ describe('AllPages', () => {
       stubFetch({ '/views/public/latest': PUBLIC_VIEW_NO_INTRANET, '/matches/m1': MATCH });
       renderAt('dave', route);
       
-      expect(await screen.findByRole('list', { name: 'Event log' })).toBeTruthy();
+      const log = await screen.findByRole('list', { name: 'Event log' });
+      expect(log.querySelectorAll('li').length).toBe(5);
+      expect(screen.queryByText('Watching')).toBeNull();
       expect(screen.queryAllByRole('table').length).toBeLessThanOrEqual(1);
     });
 
@@ -81,7 +90,9 @@ describe('AllPages', () => {
       stubFetch({ '/views/hider/latest': HIDER_VIEW_WITH_INTRANET, '/matches/m1': MATCH });
       renderAt('alice', route);
       
-      expect(await screen.findByRole('list', { name: 'Event log' })).toBeTruthy();
+      const log = await screen.findByRole('list', { name: 'Event log' });
+      expect(log.querySelectorAll('li').length).toBe(5);
+      expect(screen.queryByText(/^AP: /)).toBeNull();
       expect(screen.queryAllByRole('table').length).toBeLessThanOrEqual(1);
     });
 
@@ -89,7 +100,9 @@ describe('AllPages', () => {
       stubFetch({ '/views/public/latest': PUBLIC_VIEW_WITH_INTRANET, '/matches/m1': MATCH });
       renderAt('dave', route);
       
-      expect(await screen.findByRole('list', { name: 'Event log' })).toBeTruthy();
+      const log = await screen.findByRole('list', { name: 'Event log' });
+      expect(log.querySelectorAll('li').length).toBe(5);
+      expect(screen.queryByText('Watching')).toBeNull();
       expect(screen.queryAllByRole('table').length).toBeLessThanOrEqual(1);
     });
 

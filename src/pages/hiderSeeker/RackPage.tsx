@@ -53,7 +53,7 @@ export function RackPage() {
             <div>
               {canMove && access === "DISCONNECTED" && (
                 <button disabled={currentView.team_connections === 0}
-                        onClick={() => run(() => client.submitMove(currentView.match_id, currentView.self.account, currentView.revision, "PLAY", { type: "CONNECT", server_id: id }), "rack")}>
+                        onClick={() => run(() => client.submitMove(currentView.match_id, currentView.self.account, currentView.revision, "PLAY", { type: "CONNECT", server_id: id }))}>
                   Connect
                 </button>
               )}
@@ -63,8 +63,14 @@ export function RackPage() {
                 </button>
               )}
               {canMove && access === "HERE" && (
-                <button onClick={() => run(() => client.submitMove(currentView.match_id, currentView.self.account, currentView.revision, "PLAY", { type: "DISCONNECT", server_id: id }), "rack")}>
+                <button onClick={() => run(() => client.submitMove(currentView.match_id, currentView.self.account, currentView.revision, "PLAY", { type: "DISCONNECT", server_id: id }))}>
                   Disconnect
+                </button>
+              )}
+              {canMove && (
+                <button disabled={currentView.self.loa < 1}
+                        onClick={() => run(() => client.submitMove(currentView.match_id, currentView.self.account, currentView.revision, "PLAY", { type: "REMOVE_SERVER", server_id: id }))}>
+                  Remove server (1 LOA)
                 </button>
               )}
             </div>
@@ -91,7 +97,7 @@ export function RackPage() {
       <>
         {table}
         <button disabled={currentView.self.loa < 1}
-                onClick={() => run(() => client.submitMove(currentView.match_id, currentView.self.account, currentView.revision, "PLAY", { type: "ADD_SERVER" }), "rack")}>
+                onClick={() => run(() => client.submitMove(currentView.match_id, currentView.self.account, currentView.revision, "PLAY", { type: "ADD_SERVER" }))}>
           Add server (1 LOA)
         </button>
         <p>{previewMove(currentView, "ADD_SERVER").summary}</p>

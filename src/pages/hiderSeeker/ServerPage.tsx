@@ -155,7 +155,7 @@ export function ServerPage() {
       {isHider && view && access === "DISCONNECTED" && (
         <>
           <button disabled={view.team_connections === 0}
-            onClick={() => run(() => client.submitMove(view.match_id, view.self.account, view.revision, "PLAY", { type: "CONNECT", server_id: n }), `servers/${n}`)}>
+            onClick={() => run(() => client.submitMove(view.match_id, view.self.account, view.revision, "PLAY", { type: "CONNECT", server_id: n }))}>
             Connect (uses 1 of {view.team_connections} team connections)
           </button>
         </>
@@ -169,7 +169,10 @@ export function ServerPage() {
       
       {isHider && view && (
         <div>
-          <button onClick={() => navigate(`/hs/${matchId}/servers/${n}/remove`)}>Remove server (1 LOA)</button>
+          <button disabled={view.self.loa < 1}
+            onClick={() => run(() => client.submitMove(view.match_id, view.self.account, view.revision, "PLAY", { type: "REMOVE_SERVER", server_id: n }))}>
+            Remove server (1 LOA)
+          </button>
         </div>
       )}
     </>
