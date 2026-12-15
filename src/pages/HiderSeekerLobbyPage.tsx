@@ -8,6 +8,15 @@ const client = createHsClient(API_BASE, (url, init) => fetch(url, init), () => c
 
 // /hs: create a hider-seeker match (its creator joins it as the first hider),
 // or join, leave or open one from the table.
+
+// Milestone 52: the same block as the puzzle-dungeon lobby's match cards
+// (LobbyPage.tsx cardStyle).
+const MATCH_CARD_STYLE: React.CSSProperties = {
+  border: "1px solid #444",
+  borderRadius: "4px",
+  padding: "0.75rem",
+  marginBottom: "0.5rem",
+};
 export default function HiderSeekerLobbyPage() {
   const [matches, setMatches] = useState<any[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -129,8 +138,11 @@ export default function HiderSeekerLobbyPage() {
             <tbody>
               {matches.map((row) => (
                 // One tall entry per match, so the table fits a phone's width.
+                // Milestone 52: each entry is a bordered block, like the
+                // puzzle-dungeon lobby's match cards.
                 <tr key={row.match_id}>
                   <td>
+                    <div data-testid="match-card" style={MATCH_CARD_STYLE}>
                     <div><Link to={`/hs/${row.match_id}`}>{row.match_id}</Link></div>
                     <div>Host: <span>{row.host}</span></div>
                     <div>Phase: <span>{row.phase}</span></div>
@@ -141,6 +153,7 @@ export default function HiderSeekerLobbyPage() {
                     ) : !row.joined && row.open_slots > 0 ? (
                       <div><button onClick={() => handleJoin(row.match_id, account!, row.revision)}>Join</button></div>
                     ) : null}
+                    </div>
                   </td>
                 </tr>
               ))}

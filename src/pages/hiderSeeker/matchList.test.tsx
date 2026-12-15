@@ -75,6 +75,19 @@ describe('match list and goal rewards', () => {
     expect(link.getAttribute('href')).toBe('/hs/hs-open');
   });
 
+  it('Milestone 52: each match entry is a bordered block like the puzzle-dungeon match cards', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ matches: [LIST_ROW] }), { status: 200 })));
+    renderLobbyPage('alice');
+
+    const link = await screen.findByRole('link', { name: 'hs-open' });
+    const card = screen.getByTestId('match-card');
+    expect(card.contains(link)).toBe(true);
+    expect(card.textContent).toBe('hs-openHost: joPhase: LOBBYPlayers: 1Intranet: RandomJoin');
+    expect(card.style.border).toBe('1px solid rgb(68, 68, 68)'); // #444
+    expect(card.style.borderRadius).toBe('4px');
+    expect(card.style.padding).toBe('0.75rem');
+  });
+
   it('HSUI-315: a goal page names the modifier its completion turns on', async () => {
     const view = { ...HIDER_VIEW, goals: [
       { ...HIDER_VIEW.goals[0], reward_modifier: { id: 0, title: 'Overclocked' } },
