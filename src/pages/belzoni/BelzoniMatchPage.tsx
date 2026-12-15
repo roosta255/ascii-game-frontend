@@ -1,0 +1,106 @@
+import { useState, useEffect, useCallback } from "react";
+import { useParams, Link } from "react-router-dom";
+import { createBzClient } from "../../belzoni/bzApi";
+import { roomLines } from "../../belzoni/roomRows";
+import { useAuth } from "../../AuthContext";
+import { formatEnumName } from "../../functions/formatEnumName";
+import { CARD_STYLE } from "../../hiderSeeker/cards";
+
+const client = createBzClient(API_BASE, (url, init) => fetch(url, init));
+
+// The match is re-read this often, so other players' moves show up.
+export const BZ_REFRESH_MS = 5000;
+
+// /bz/<id> (milestone 54): a lobby shows its seats (and Start for the host);
+// a started match shows a table of its rooms and what is in them, each room
+// in its own box like the /hs match rows.
+export default function BelzoniMatchPage() {
+  const { matchId } = useParams<{ matchId: string }>();
+  const { account } = useAuth();
+  const [view, setView] = useState<any | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    const response = await client.getMatch(matchId!, account!);
+    if (response.status === 200) {
+      setView(response.body);
+      setError(null);
+    } else {
+      setError(response.body?.message ?? `Could not load the match (${response.status})`);
+    }
+  }, [matchId, account]);
+
+  useEffect(() => {
+    load();
+    const timer = setInterval(load, BZ_REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [load]);
+
+  const start = async () => {
+    const response = await client.startMatch(matchId!, account!, view.revision);
+    if (response.status === 200) {
+      load();
+    } else {
+      setError(response.body?.message ?? `Start failed (${response.status})`);
+    }
+  };
+
+  const back = <p><Link to="/bz">Belzoni matches</Link> · <Link to="/">Main Menu</Link></p>;
+
+  if (!view) {
+    return <div style={{ padding: 16 }}>{back}<p>{error ?? "Loading..."}</p></div>;
+  }
+
+  let body;
+  if (view.closed) {
+    body = <p>This match is closed.</p>;
+  } else if (view.phase === "LOBBY") {
+    body = (
+      <>
+        <p>Match {view.match_id}, lobby</p>
+        <p>Host: {view.host}</p>
+        <ul aria-label="Players" style={{ listStyle: "none", padding: 0 }}>
+          {view.seats.map((seat: any) => (
+            <li key={seat.player} style={CARD_STYLE}>Player {seat.player}: {seat.account}</li>
+          ))}
+        </ul>
+        {view.host === account && <button onClick={start}>Start</button>}
+      </>
+    );
+  } else {
+    const meters = view.meters;
+    body = (
+      <>
+        <p>Match {view.match_id} · Turn {view.turn} · {view.phase}
+          {view.phase === "COMPLETE" && view.outcome !== "NONE" ? ` · ${formatEnumName(view.outcome)}` : ""}</p>
+        <p>Objective {meters.objective} / {meters.objective_threshold} · Forfeit {meters.forfeit} / {meters.forfeit_threshold}</p>
+        <table aria-label="Rooms">
+          <thead>
+            <tr>
+              <th>Room</th>
+            </tr>
+          </thead>
+          <tbody>
+            {view.rooms.map((room: any) => (
+              <tr key={room.id}>
+                <td>
+                  <div data-testid="room-card" style={CARD_STYLE}>
+                    {roomLines(view, room).map((line, index) => <div key={index}>{line}</div>)}
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </>
+    );
+  }
+
+  return (
+    <div style={{ padding: 16 }}>
+      {back}
+      {body}
+      {error && <p style={{ color: "red" }}>{error}</p>}
+    </div>
+  );
+}
