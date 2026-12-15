@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { MainMenuNav } from "../MainMenuNav";
 import { useAuth } from "../AuthContext";
 import { useIsMobile } from "../hooks/useIsMobile";
-import { Link } from "react-router-dom";
 
 interface MatchSummary {
   filename: string;
@@ -127,8 +127,6 @@ export default function LobbyPage() {
     <div style={{ padding: "1rem" }}>
       <h1>Puzzle-Dungeon</h1>
 
-      <p><Link to="/">Main Menu</Link></p>
-
       <CreateMatchForm onCreate={reload} />
 
       <h2>Your Matches</h2>
@@ -237,6 +235,7 @@ export default function LobbyPage() {
       ) : (
         <p>No open matches available to join.</p>
       )}
+      <MainMenuNav />
     </div>
   );
 }

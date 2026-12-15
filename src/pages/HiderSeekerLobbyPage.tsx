@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate, Link } from "react-router-dom";
+import { MainMenuNav } from "../MainMenuNav";
 import { createHsClient } from "../hiderSeeker/hsApi";
 import { useAuth } from "../AuthContext";
 import { formatEnumName } from "../functions/formatEnumName";
@@ -102,9 +103,6 @@ export default function HiderSeekerLobbyPage() {
 
   return (
     <div style={{ padding: 16 }}>
-      
-      <p><Link to="/">Main Menu</Link></p>
-      
       <div>
         <h3>Create a new match</h3>
         
@@ -161,6 +159,7 @@ export default function HiderSeekerLobbyPage() {
       </div>
       
       {error && <p style={{ color: "red" }}>{error}</p>}
+      <MainMenuNav />
     </div>
   );
 }

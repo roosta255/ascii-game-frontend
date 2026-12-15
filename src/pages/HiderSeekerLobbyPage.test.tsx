@@ -153,9 +153,10 @@ describe('HiderSeekerLobbyPage', () => {
     stubApi([MATCHES]);
     renderLobby('alice');
     
-    // Check that the Main Menu link exists
-    const mainMenuLink = screen.getByRole('link', { name: 'Main Menu' });
+    // Check that the Main Menu link exists (milestone 58: under Navigation, at the bottom)
+    const mainMenuLink = await screen.findByRole('link', { name: 'Main Menu' });
     expect(mainMenuLink.getAttribute('href')).toBe('/');
+    expect(screen.getByRole('list', { name: 'Navigation' }).contains(mainMenuLink)).toBe(true);
   });
 
   describe('FE-503: Intranet dropdown on the create form', () => {
