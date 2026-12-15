@@ -13,16 +13,6 @@ export const SERVER_ACTION_ROWS = [
 ];
 
 /**
- * Returns the AP cost for a given action type.
- * @param view - The hider view
- * @param type - The action type
- * @returns The AP cost, or 0 if not found
- */
-export function apCost(view: any, type: string): number {
-  return view.rules.action_ap_costs[type] ?? 0;
-}
-
-/**
  * Returns the visible effect text for a given action type.
  * @param view - The hider view
  * @param type - The action type
@@ -34,7 +24,7 @@ export function effectText(view: any, type: string): string {
     if (view.completable_goal_id !== null) {
       return `Completes goal ${view.completable_goal_id}`;
     } else {
-      return "No goal is ready: the AP is spent for nothing";
+      return "No goal is ready: nothing happens";
     }
   }
   

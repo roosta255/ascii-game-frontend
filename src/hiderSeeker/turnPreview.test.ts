@@ -1,86 +1,28 @@
-// The rules object of a hider view, with the backend's values today.
-const RULES = {
-  ap_regen_per_tick: 2,
-  ap_cap: 10,
-  max_advance_ticks: 16,
-  action_ap_costs: {
-    ADD_SERVER: 0, REMOVE_SERVER: 0, CONFIGURE_SERVER: 5, SUPPRESS_ERROR: 3,
-    BOOST_CPU: 2, ROTATE_ROUTE: 4, PAY_GOAL: 10, CONNECT: 0, DISCONNECT: 0,
-  },
-};
-
-// The part of a hider view previewMove reads.
-function viewWith(actionPoints: number, loa: number, rules: any = RULES) {
-  return { self: { action_points: actionPoints, loa }, rules };
+// The part of a hider view previewMove reads (milestone 55: no action points).
+function viewWith(loa: number) {
+  return { self: { loa }, rules: { max_advance_ticks: 16 } };
 }
 
 import { describe, it, expect } from 'vitest';
 import * as turnPreview from './turnPreview';
 
 describe('turnPreview module', () => {
-  describe('ticksToAfford function', () => {
-    it('should return 0 when current AP >= cost', () => {
-      expect(turnPreview.ticksToAfford(4, 4, RULES)).toBe(0);
-      expect(turnPreview.ticksToAfford(5, 2, RULES)).toBe(0);
-    });
-
-    it('should calculate correct ticks for various inputs', () => {
-      expect(turnPreview.ticksToAfford(0, 10, RULES)).toBe(5);
-      expect(turnPreview.ticksToAfford(1, 4, RULES)).toBe(2);
-      expect(turnPreview.ticksToAfford(3, 5, RULES)).toBe(1);
-    });
-
-    it('should return null when cost exceeds AP_CAP', () => {
-      expect(turnPreview.ticksToAfford(0, 11, RULES)).toBeNull();
-    });
-    
-    it('should handle custom ap_regen_per_tick', () => {
-      expect(turnPreview.ticksToAfford(0, 4, { ...RULES, ap_regen_per_tick: 1 })).toBe(4);
-    });
-
-    it('should return null when cost exceeds max_advance_ticks', () => {
-      expect(turnPreview.ticksToAfford(0, 10, { ...RULES, max_advance_ticks: 4 })).toBeNull();
-    });
-  });
-
   describe('previewMove function', () => {
-    it('should handle PLAY mode with 0 ticks', () => {
-      const result = turnPreview.previewMove(viewWith(2, 1), 'BOOST_CPU');
-      expect(result).toEqual({
-        ticks: 0,
-        summary: 'Applies now. No ticks pass.'
-      });
+    it('milestone 55: every play takes one tick', () => {
+      for (const type of ['BOOST_CPU', 'PAY_GOAL', 'CONFIGURE_SERVER', 'ADD_SERVER', 'CONNECT']) {
+        expect(turnPreview.previewMove(viewWith(1), type)).toEqual({
+          ticks: 1,
+          summary: 'Takes 1 tick. The seeker acts in it.'
+        });
+      }
     });
 
-    it('should handle PLAY mode with ticks', () => {
-      const result = turnPreview.previewMove(viewWith(0, 1), 'PAY_GOAL');
-      expect(result).toEqual({
-        ticks: 5,
-        summary: 'Advances 5 ticks, then applies. The seeker acts each tick.'
-      });
-    });
-
-    it('should handle unaffordable moves', () => {
-      const result = turnPreview.previewMove(viewWith(10, 0), 'ADD_SERVER');
-      expect(result).toEqual({
+    it('ADD_SERVER without LOA cannot be played', () => {
+      expect(turnPreview.previewMove(viewWith(0), 'ADD_SERVER')).toEqual({
         ticks: null,
-        summary: 'Never affordable within 16 ticks.'
+        summary: 'Needs 1 LOA.'
       });
-    });
-
-    it('should access ticks property correctly', () => {
-      const result = turnPreview.previewMove(viewWith(0, 1), 'ADD_SERVER');
-      expect(result.ticks).toBe(0);
-    });
-    
-    it('should handle custom action_ap_costs', () => {
-      const result = turnPreview.previewMove(viewWith(0, 1, { ...RULES, action_ap_costs: { BOOST_CPU: 6 } }), 'BOOST_CPU');
-      expect(result.ticks).toBe(3);
-    });
-    
-    it('should handle custom max_advance_ticks in summary', () => {
-      const result = turnPreview.previewMove(viewWith(10, 0, { ...RULES, max_advance_ticks: 8 }), 'ADD_SERVER');
-      expect(result.summary).toBe('Never affordable within 8 ticks.');
+      expect(turnPreview.previewMove(viewWith(0), 'BOOST_CPU').ticks).toBe(1);
     });
   });
 

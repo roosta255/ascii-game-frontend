@@ -40,9 +40,9 @@ export function matchSummary(view: any): string {
   return `${view.match_id}, ${view.phase}, tick ${view.tick}, revision ${view.revision}`;
 }
 
-// "Hider <id>, <status>, <AP> AP, <LOA> LOA, <servers>" (HS-362).
+// "Hider <id>, <status>, <LOA> LOA, <servers>" (HS-362; milestone 55 removed AP).
 export function selfSummary(view: any): string {
-  return `Hider ${view.self.hider_id}, ${view.self.status}, ${view.self.action_points} AP, ${view.self.loa} LOA, ${serversText(view.self)}`;
+  return `Hider ${view.self.hider_id}, ${view.self.status}, ${view.self.loa} LOA, ${serversText(view.self)}`;
 }
 
 // "Hider <id> (<account or open>), <status>, <servers>"

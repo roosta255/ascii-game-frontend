@@ -16,14 +16,11 @@ export function connectionCounts(view: {
 export function hiderStatusLine(view: {
   phase: string;
   tick: number;
-  self: { server_id: number | null; connected_server_ids: number[]; action_points: number; status: string; loa: number };
-  rules: { ap_cap: number };
+  self: { server_id: number | null; connected_server_ids: number[]; status: string; loa: number };
   team_connections: number;
   team_connections_total: number;
   team: Array<{ server_id: number | null; connected_server_ids: number[] }>;
 }): string {
-  const ap = view.self.action_points;
-  const cap = view.rules.ap_cap;
   const loa = view.self.loa;
   
   const counts = connectionCounts(view);
@@ -36,7 +33,7 @@ export function hiderStatusLine(view: {
     status = `ON ${connectedServerIds.map(id => `S${id}`).join(' ')}`;
   }
   
-  return `T${view.tick} ${view.phase} │ AP ${ap}/${cap} │ CONN ${available} free · ${inUse} in use │ LOA ${loa} │ ${status}`;
+  return `T${view.tick} ${view.phase} │ CONN ${available} free · ${inUse} in use │ LOA ${loa} │ ${status}`;
 }
 
 export function spectatorStatusLine(view: {

@@ -5,8 +5,6 @@ import { resourceLabel } from "./rewardText";
 // resources count as 0.
 export function availableAmount(view: any, resource: string): number {
   switch (resource) {
-    case "ACTION_POINTS":
-      return view.self.action_points;
     case "LOA":
       return view.self.loa;
     case "CONNECTIONS":
@@ -15,7 +13,7 @@ export function availableAmount(view: any, resource: string): number {
   return view.self.resources_by_name?.[resource] ?? view.team_resources?.[resource] ?? 0;
 }
 
-// "6 AP available", or "6 AP, 2 Cash available" for several resources.
+// "1 LOA available", or "1 LOA, 2 Cash available" for several resources.
 export function availableText(view: any, resources: string[]): string {
   const parts = resources.map((resource) => `${availableAmount(view, resource)} ${resourceLabel(resource)}`);
   return `${parts.join(", ")} available`;
