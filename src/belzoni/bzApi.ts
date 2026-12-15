@@ -21,7 +21,7 @@ export interface BzMatchRow {
 
 export interface BzClient {
   listMatches(account: string): Promise<BzResponse>;
-  createMatch(account: string): Promise<BzResponse>;
+  createMatch(account: string, biome?: string): Promise<BzResponse>;
   joinMatch(matchId: string, account: string, expectedRevision: number): Promise<BzResponse>;
   leaveMatch(matchId: string, account: string, expectedRevision: number): Promise<BzResponse>;
   startMatch(matchId: string, account: string, expectedRevision: number): Promise<BzResponse>;
@@ -53,8 +53,9 @@ export function createBzClient(apiBase: string, fetchFn: FetchFn): BzClient {
     async listMatches(account) {
       return toBzResponse(await fetchFn(`${base}?account=${encodeURIComponent(account)}`));
     },
-    createMatch(account) {
-      return post(base, { account });
+    // Milestone 6g: the biome is sent only when one is chosen.
+    createMatch(account, biome) {
+      return post(base, biome ? { account, biome } : { account });
     },
     joinMatch: lobbyMove("join"),
     leaveMatch: lobbyMove("leave"),
