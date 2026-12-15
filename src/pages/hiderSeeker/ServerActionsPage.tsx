@@ -45,12 +45,10 @@ function ServerActionsPageInner() {
   return (
     <table style={CARD_TABLE_STYLE}>
       <thead>
+        {/* Milestone 54: one narrow column; each action is a tall card whose
+            lines carry their own labels. */}
         <tr style={CARD_HEAD_ROW_STYLE}>
           <th style={CARD_HEAD_CELL_STYLE}>Action</th>
-          <th style={CARD_HEAD_CELL_STYLE}>AP</th>
-          <th style={CARD_HEAD_CELL_STYLE}>Visible effect</th>
-          <th style={CARD_HEAD_CELL_STYLE}>If played now</th>
-          <th style={CARD_HEAD_CELL_STYLE}>Buttons</th>
         </tr>
       </thead>
       <tbody>
@@ -98,10 +96,10 @@ function ServerActionsPageInner() {
           
           return (
             <tr key={type} style={CARD_ROW_STYLE}>
-              <td style={CARD_CELL_STYLE}>{actionName(type)}</td>
-              <td style={CARD_CELL_STYLE}>{costText}</td>
-              <td style={CARD_CELL_STYLE}>{effectTextValue}</td>
-              <td style={CARD_CELL_STYLE}>{preview}</td>
+              <td style={CARD_CELL_STYLE}><strong>{actionName(type)}</strong></td>
+              <td style={CARD_CELL_STYLE}>Cost: {isLegacyRow ? `${costText} AP` : costText}</td>
+              <td style={CARD_CELL_STYLE}>Effect: {effectTextValue || "none"}</td>
+              <td style={CARD_CELL_STYLE}>If played now: {preview}</td>
               <td style={CARD_CELL_STYLE}>
                 {blockedReason ? (
                   <p>{blockedReason}</p>
