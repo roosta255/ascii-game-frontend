@@ -26,6 +26,7 @@ export interface BzClient {
   leaveMatch(matchId: string, account: string, expectedRevision: number): Promise<BzResponse>;
   startMatch(matchId: string, account: string, expectedRevision: number): Promise<BzResponse>;
   getMatch(matchId: string, account: string): Promise<BzResponse>;
+  getRuleset(): Promise<BzResponse>;
 }
 
 async function toBzResponse(response: Response): Promise<BzResponse> {
@@ -60,6 +61,10 @@ export function createBzClient(apiBase: string, fetchFn: FetchFn): BzClient {
     startMatch: lobbyMove("start"),
     async getMatch(matchId, account) {
       return toBzResponse(await fetchFn(`${base}/${encodeURIComponent(matchId)}?account=${encodeURIComponent(account)}`));
+    },
+    // Milestone 6d: titles and costs of work orders, object kinds and traits.
+    async getRuleset() {
+      return toBzResponse(await fetchFn(`${apiBase}/api/v1/belzoni/ruleset`));
     },
   };
 }

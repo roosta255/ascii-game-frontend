@@ -11,6 +11,7 @@ import HiderSeekerLobbyPage from "./pages/HiderSeekerLobbyPage";
 import GameMenuPage from "./pages/GameMenuPage";
 import BelzoniLobbyPage from "./pages/BelzoniLobbyPage";
 import BelzoniMatchPage from "./pages/belzoni/BelzoniMatchPage";
+import BelzoniRoomPage from "./pages/belzoni/BelzoniRoomPage";
 import { HsMatchRoutes } from "./pages/hiderSeeker/HsRoutes";
 import type { JSX } from "react";
 
@@ -30,6 +31,7 @@ export default function App() {
       <Route path="/hs/:matchId/*" element={<ProtectedRoute><ErrorBoundary><HsMatchRoutes /></ErrorBoundary></ProtectedRoute>} />
       <Route path="/bz" element={<ProtectedRoute><ErrorBoundary><BelzoniLobbyPage /></ErrorBoundary></ProtectedRoute>} />
       <Route path="/bz/:matchId" element={<ProtectedRoute><ErrorBoundary><BelzoniMatchPage /></ErrorBoundary></ProtectedRoute>} />
+      <Route path="/bz/:matchId/rooms/:roomId" element={<ProtectedRoute><ErrorBoundary><BelzoniRoomPage /></ErrorBoundary></ProtectedRoute>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
