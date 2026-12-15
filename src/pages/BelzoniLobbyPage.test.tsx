@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, within, waitFor } from '@testing-library/react';
+import { render, screen, within, waitFor, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from '../AuthContext';
 import BelzoniLobbyPage from './BelzoniLobbyPage';
@@ -17,11 +17,20 @@ const MATCHES = [
 
 type Call = [string, RequestInit | undefined];
 
+let BIOMES: { name: string; title: string }[] = [];
+
+// The requests other than the ruleset read (milestone 6g), in order.
+const callsOf = (fetchFn: { mock: { calls: unknown[] } }) =>
+  (fetchFn.mock.calls as unknown as Call[]).filter(([url]) => !url.includes('/api/v1/belzoni/ruleset'));
+
 // Answers the list request with each of lists in turn (the last one repeats)
 // and every other request with { status: postStatus, body: postBody }.
 function stubApi(lists: unknown[][], postStatus = 200, postBody: unknown = { revision: 5 }) {
   let listed = 0;
   const fetchFn = vi.fn(async (url: string, _init?: RequestInit) => {
+    if (url.includes('/api/v1/belzoni/ruleset')) {
+      return new Response(JSON.stringify({ biomes: BIOMES }), { status: 200 });
+    }
     if (url.includes('/api/v1/belzoni/matches?')) {
       const matches = lists[Math.min(listed, lists.length - 1)];
       listed += 1;
@@ -99,7 +108,7 @@ describe('BelzoniLobbyPage (milestone 54)', () => {
     await screen.findByText('bz-mine-lobby');
     within(cardOf('bz-mine-lobby')).getByRole('button', { name: 'Leave' }).click();
     await waitFor(() => expect(screen.queryByText('bz-mine-lobby')).toBeNull());
-    const calls = fetchFn.mock.calls as unknown as Call[];
+    const calls = callsOf(fetchFn);
     expect(calls[1][0]).toBe('/api/v1/belzoni/matches/bz-mine-lobby/leave');
     expect(JSON.parse(String(calls[1][1]!.body))).toEqual({ account: 'alice', expected_revision: 4 });
   });
@@ -113,7 +122,7 @@ describe('BelzoniLobbyPage (milestone 54)', () => {
     expect(within(card).getAllByRole('button').map((b) => b.textContent)).toEqual(['Join']);
     within(card).getByRole('button', { name: 'Join' }).click();
     await waitFor(() => expect(within(screen.getByRole('table', { name: 'Your matches' })).queryByText('bz-open')).toBeTruthy());
-    const calls = fetchFn.mock.calls as unknown as Call[];
+    const calls = callsOf(fetchFn);
     expect(calls[1][0]).toBe('/api/v1/belzoni/matches/bz-open/join');
     expect(JSON.parse(String(calls[1][1]!.body))).toEqual({ account: 'alice', expected_revision: 4 });
   });
@@ -125,9 +134,35 @@ describe('BelzoniLobbyPage (milestone 54)', () => {
     expect(screen.getByText('No matches to join.')).toBeTruthy();
     screen.getByRole('button', { name: 'Create' }).click();
     expect(await screen.findByText('Belzoni match page')).toBeTruthy();
-    const calls = fetchFn.mock.calls as unknown as Call[];
+    const calls = callsOf(fetchFn);
     expect(calls[1][0]).toBe('/api/v1/belzoni/matches');
     expect(JSON.parse(String(calls[1][1]!.body))).toEqual({ account: 'alice' });
+  });
+
+  it('Milestone 6g: the create form has a Biome dropdown from the ruleset, and Create sends the pick', async () => {
+    BIOMES = [{ name: 'EGYPTIAN_TOMB', title: 'Egyptian tomb' }, { name: 'MAYAN_TEMPLE', title: '' }];
+    const fetchFn = stubApi([[]], 201, { match_id: 'bz-new', player: 0, revision: 0 });
+    renderLobby('alice');
+    const select = await screen.findByLabelText('Biome:') as HTMLSelectElement;
+    await waitFor(() => expect(Array.from(select.options).map((o) => o.textContent)).toEqual(['Egyptian tomb', 'Mayan Temple']));
+    expect(select.value).toBe('EGYPTIAN_TOMB');
+    fireEvent.change(select, { target: { value: 'MAYAN_TEMPLE' } });
+    screen.getByRole('button', { name: 'Create' }).click();
+    expect(await screen.findByText('Belzoni match page')).toBeTruthy();
+    const post = (fetchFn.mock.calls as unknown as Call[]).find(([url, init]) => url === '/api/v1/belzoni/matches' && init?.method === 'POST')!;
+    expect(JSON.parse(String(post[1]!.body))).toEqual({ account: 'alice', biome: 'MAYAN_TEMPLE' });
+    BIOMES = [];
+  });
+
+  it('Milestone 6g: without the ruleset the dropdown shows Default and Create sends no biome', async () => {
+    const fetchFn = stubApi([[]], 201, { match_id: 'bz-new', player: 0, revision: 0 });
+    renderLobby('alice');
+    const select = await screen.findByLabelText('Biome:') as HTMLSelectElement;
+    expect(select.disabled).toBe(true);
+    screen.getByRole('button', { name: 'Create' }).click();
+    expect(await screen.findByText('Belzoni match page')).toBeTruthy();
+    const post = (fetchFn.mock.calls as unknown as Call[]).find(([url, init]) => url === '/api/v1/belzoni/matches' && init?.method === 'POST')!;
+    expect(JSON.parse(String(post[1]!.body))).toEqual({ account: 'alice' });
   });
 
   it('FE-545: a refused move shows the backend message', async () => {

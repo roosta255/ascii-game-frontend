@@ -3,6 +3,7 @@ import { useNavigate, Link } from "react-router-dom";
 import { createBzClient, type BzMatchRow } from "../belzoni/bzApi";
 import { useAuth } from "../AuthContext";
 import { CARD_STYLE } from "../hiderSeeker/cards";
+import { formatEnumName } from "../functions/formatEnumName";
 
 const client = createBzClient(API_BASE, (url, init) => fetch(url, init));
 
@@ -12,6 +13,9 @@ const client = createBzClient(API_BASE, (url, init) => fetch(url, init));
 export default function BelzoniLobbyPage() {
   const [matches, setMatches] = useState<BzMatchRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Milestone 6g: the biomes from the ruleset; the first is chosen by default.
+  const [biomes, setBiomes] = useState<{ name: string; title: string }[]>([]);
+  const [biome, setBiome] = useState<string>("");
   const navigate = useNavigate();
   const { account } = useAuth();
 
@@ -28,6 +32,14 @@ export default function BelzoniLobbyPage() {
     if (account) loadMatches();
   }, [account, loadMatches]);
 
+  useEffect(() => {
+    client.getRuleset().then((response) => {
+      const list = response.status === 200 ? response.body?.biomes ?? [] : [];
+      setBiomes(list);
+      if (list.length > 0) setBiome((current) => current || list[0].name);
+    }).catch(() => setBiomes([]));
+  }, []);
+
   const afterMove = (response: { status: number; body: any }, what: string) => {
     if (response.status === 200) {
       setError(null);
@@ -38,7 +50,7 @@ export default function BelzoniLobbyPage() {
   };
 
   const handleCreate = async () => {
-    const response = await client.createMatch(account!);
+    const response = await client.createMatch(account!, biome || undefined);
     if (response.status === 201) {
       navigate(`/bz/${response.body.match_id}`);
     } else {
@@ -100,6 +112,13 @@ export default function BelzoniLobbyPage() {
       <p><Link to="/">Main Menu</Link></p>
       <div>
         <h3>Create a new match</h3>
+        <label htmlFor="create-biome">Biome:</label>{" "}
+        <select id="create-biome" value={biome} onChange={(e) => setBiome(e.target.value)} disabled={biomes.length === 0}>
+          {biomes.length === 0 && <option value="">Default</option>}
+          {biomes.map((b) => (
+            <option key={b.name} value={b.name}>{b.title || formatEnumName(b.name)}</option>
+          ))}
+        </select>{" "}
         <button onClick={handleCreate}>Create</button>
       </div>
       {matches === null ? (
