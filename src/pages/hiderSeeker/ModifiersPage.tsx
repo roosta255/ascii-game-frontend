@@ -1,4 +1,5 @@
 import { useHsMatch } from "../../hiderSeeker/HsMatchContext";
+import { CARD_TABLE_STYLE, CARD_HEAD_ROW_STYLE, CARD_HEAD_CELL_STYLE, CARD_ROW_STYLE, CARD_CELL_STYLE } from "../../hiderSeeker/cards";
 
 // The match's modifiers, as the backend describes them (milestone 26).
 // One single-column table so it fits a phone's width; every text comes
@@ -18,16 +19,16 @@ export function ModifiersPage() {
       {modifiers.length === 0 ? (
         <p>No modifiers in this match.</p>
       ) : (
-        <table>
+        <table style={CARD_TABLE_STYLE}>
           <thead>
-            <tr>
-              <th>Modifier</th>
+            <tr style={CARD_HEAD_ROW_STYLE}>
+              <th style={CARD_HEAD_CELL_STYLE}>Modifier</th>
             </tr>
           </thead>
           <tbody>
             {modifiers.map((modifier) => (
-              <tr key={modifier.id}>
-                <td>
+              <tr key={modifier.id} style={CARD_ROW_STYLE}>
+                <td style={CARD_CELL_STYLE}>
                   <div>
                     <strong>{modifier.title}</strong>
                     {!modifier.enabled && " (off)"}

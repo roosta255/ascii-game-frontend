@@ -5,6 +5,7 @@ import { requirementText } from "../../hiderSeeker/goals";
 import { rewardText } from "../../hiderSeeker/rewardText";
 import { apCost } from "../../hiderSeeker/actions";
 import { moveBlockedReason } from "../../hiderSeeker/statusLine";
+import { CARD_TABLE_STYLE, CARD_HEAD_ROW_STYLE, CARD_HEAD_CELL_STYLE, CARD_ROW_STYLE, CARD_CELL_STYLE } from "../../hiderSeeker/cards";
 
 export function GoalsPage() {
   const { matchId, view, publicView, client, run } = useHsMatch();
@@ -47,18 +48,18 @@ export function GoalsPage() {
     <HiderOnly>
       <p>Team reward {view.team_reward} / {view.reward_target}</p>
       
-      <table>
+      <table style={CARD_TABLE_STYLE}>
         <thead>
-          <tr>
-            <th>Requirements</th>
-            <th>Rewards</th>
-            <th></th>
+          <tr style={CARD_HEAD_ROW_STYLE}>
+            <th style={CARD_HEAD_CELL_STYLE}>Requirements</th>
+            <th style={CARD_HEAD_CELL_STYLE}>Rewards</th>
+            <th style={CARD_HEAD_CELL_STYLE}></th>
           </tr>
         </thead>
         <tbody>
           {openGoals.map((goal: any) => (
-            <tr key={goal.goal_id}>
-              <td>
+            <tr key={goal.goal_id} style={CARD_ROW_STYLE}>
+              <td style={CARD_CELL_STYLE}>
                 {/* Requirement text without link */}
                 {goal.requirements.map((req: any, index: number) => (
                   <span key={index}>
@@ -67,8 +68,8 @@ export function GoalsPage() {
                   </span>
                 ))}
               </td>
-              <td>{rewardText(goal)}</td>
-              <td>
+              <td style={CARD_CELL_STYLE}>{rewardText(goal)}</td>
+              <td style={CARD_CELL_STYLE}>
                 <button
                   disabled={!goal.ready || !canPay}
                   onClick={() => run(() => client.submitMove(matchId, view.self.account, view.revision, "PLAY",
