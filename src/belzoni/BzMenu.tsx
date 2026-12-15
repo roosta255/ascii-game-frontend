@@ -1,0 +1,27 @@
+import { Link } from "react-router-dom";
+
+// Milestone 6f: the navigation bar at the bottom of every Belzoni match page,
+// in the style of the hider-seeker Menu: a "Navigation:" line, then one
+// bulleted link per line.
+export function BzMenu({ matchId }: { matchId: string }) {
+  const links = [
+    { name: "Rooms", href: `/bz/${matchId}` },
+    { name: "Expedition", href: `/bz/${matchId}/expedition` },
+    { name: "Goals", href: `/bz/${matchId}/goals` },
+    { name: "Modifiers", href: `/bz/${matchId}/modifiers` },
+    { name: "Belzoni matches", href: "/bz" },
+    { name: "Main Menu", href: "/" },
+  ];
+  return (
+    <>
+      <p>Navigation:</p>
+      <ul aria-label="Navigation">
+        {links.map((link) => (
+          <li key={link.name}>
+            <Link to={link.href}>{link.name}</Link>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}

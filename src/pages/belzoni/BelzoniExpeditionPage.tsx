@@ -1,0 +1,76 @@
+import { Link } from "react-router-dom";
+import { BzMatchFrame } from "./BzMatchFrame";
+import { depotLine, pillagerLines } from "../../belzoni/expeditionRows";
+import { CARD_STYLE } from "../../hiderSeeker/cards";
+
+// /bz/<id>/expedition (milestone 6f): the goal and loss meters, the depot's
+// resources and every pillager, each boxed.
+export default function BelzoniExpeditionPage() {
+  return (
+    <BzMatchFrame>
+      {(view, ruleset) => {
+        const meters = view.meters;
+        const depot = Object.keys(view.team.owned).filter(
+          (name) => view.team.owned[name] > 0 || view.team.available[name] > 0);
+        return (
+          <>
+            <h3>Expedition</h3>
+            <div data-testid="meters-card" style={CARD_STYLE}>
+              <div>Goal (objective): {meters.objective} / {meters.objective_threshold}</div>
+              <div>Loss (forfeit): {meters.forfeit} / {meters.forfeit_threshold}</div>
+            </div>
+            <h3>Depot</h3>
+            {depot.length === 0 ? (
+              <p>The depot is empty.</p>
+            ) : (
+              <table aria-label="Depot">
+                <thead>
+                  <tr>
+                    <th>Resource</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {depot.map((name) => (
+                    <tr key={name}>
+                      <td>
+                        <div data-testid="depot-card" style={CARD_STYLE}>
+                          {depotLine(ruleset, name, view.team.owned[name], view.team.available[name])}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+            <h3>Pillagers</h3>
+            {view.pillagers.length === 0 ? (
+              <p>No pillagers.</p>
+            ) : (
+              <table aria-label="Pillagers">
+                <thead>
+                  <tr>
+                    <th>Pillager</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {view.pillagers.map((pillager: any) => (
+                    <tr key={pillager.id}>
+                      <td>
+                        <div data-testid="pillager-card" style={CARD_STYLE}>
+                          {pillagerLines(view, pillager).map((line, index) => <div key={index}>{line}</div>)}
+                          <div>
+                            In <Link to={`/bz/${view.match_id}/rooms/${pillager.room}`}>room {pillager.room}</Link>
+                          </div>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </>
+        );
+      }}
+    </BzMatchFrame>
+  );
+}

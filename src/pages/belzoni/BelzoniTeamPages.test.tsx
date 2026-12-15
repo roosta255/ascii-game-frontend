@@ -1,0 +1,155 @@
+// @vitest-environment jsdom
+import { render, screen, within, waitFor } from '@testing-library/react';
+import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import { AuthProvider } from '../../AuthContext';
+import BelzoniMatchPage from './BelzoniMatchPage';
+import BelzoniRoomPage from './BelzoniRoomPage';
+import BelzoniExpeditionPage from './BelzoniExpeditionPage';
+import BelzoniGoalsPage from './BelzoniGoalsPage';
+import BelzoniModifiersPage from './BelzoniModifiersPage';
+import { curseEffectText } from '../../belzoni/expeditionRows';
+
+const RULESET = {
+  resources: [
+    { name: 'CASH', class: 'CURRENCY', objective_value: 0 },
+    { name: 'COIN', class: 'LOOT', objective_value: 0.125 },
+    { name: 'MUMMY', class: 'LOOT', objective_value: 1 },
+    { name: 'TORCH', class: 'SUPPLY', objective_value: 0 },
+  ],
+  work_orders: [], object_kinds: [],
+};
+
+const zeros = { CASH: 0, COIN: 0, MUMMY: 0, TORCH: 0 };
+const VIEW = {
+  match_id: 'bz-1', phase: 'ACTIVE', outcome: 'NONE', revision: 9, turn: 3, host: 'alice', closed: false,
+  audience: 'PLAYER', player: 0, entrance: 0, exit: 0,
+  seats: [{ player: 0, account: 'alice' }, { player: 1, account: 'bob' }],
+  meters: { objective: 1.5, objective_threshold: 8, forfeit: 0.5, forfeit_threshold: 8 },
+  team: { owned: { ...zeros, CASH: 20, COIN: 4 }, available: { ...zeros, CASH: 18, COIN: 4 } },
+  rooms: [{ id: 0, kind: 'ENTRY_HALL', lock: 'NONE', flags: [], neighbors: [null, null, null, null, null, null],
+    depot: true, traits: [], knowledge: [], offered: [] }],
+  objects: [], dropped: [],
+  pillagers: [
+    { id: 0, type: 'DIGGER', owner: 0, room: 0, command: 'IDLE', carry: [{ kind: 'RESOURCE', id: 'COIN', amount: 2, state: 'HELD' }],
+      flags: ['TIRED'], assessed_stats: { STRENGTH: 5, NERVE: 3 }, assessed_turn: 2 },
+    { id: 1, type: 'PORTER', owner: 1, room: 0, command: 'HAUL', carry: [], flags: [], assessed_stats: null, assessed_turn: 0 },
+    { id: 2, type: 'THIEF', owner: null, room: 0, command: 'IDLE', carry: [{ kind: 'OBJECT', id: 4, amount: 1, state: 'HELD' }],
+      flags: [], assessed_stats: null, assessed_turn: 0 },
+  ],
+  triggered_curses: [
+    { curse: 'BURIAL_WRATH', status: 'ACTIVE', charge: null, rooms: [0, 3], triggered_turn: 2,
+      effects: [{ kind: 'PILLAGER_FLAG', scope: 'ROOM_PILLAGERS', subject: 'CURSED_WRATH', amount: 0.125, delay_turns: 0 },
+                { kind: 'FORFEIT', scope: 'TRIGGERING_PILLAGER', subject: null, amount: 0.5, delay_turns: 1 }] },
+  ],
+};
+
+function stub(view: unknown) {
+  vi.stubGlobal('fetch', vi.fn(async (url: string) =>
+    new Response(JSON.stringify(url.includes('/ruleset') ? RULESET : view), { status: 200 })));
+}
+
+function renderAt(path: string) {
+  localStorage.setItem('currentAccount', 'alice');
+  return render(
+    <AuthProvider>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="/bz/:matchId" element={<BelzoniMatchPage />} />
+          <Route path="/bz/:matchId/rooms/:roomId" element={<BelzoniRoomPage />} />
+          <Route path="/bz/:matchId/expedition" element={<BelzoniExpeditionPage />} />
+          <Route path="/bz/:matchId/goals" element={<BelzoniGoalsPage />} />
+          <Route path="/bz/:matchId/modifiers" element={<BelzoniModifiersPage />} />
+        </Routes>
+      </MemoryRouter>
+    </AuthProvider>
+  );
+}
+
+const linesOf = (card: HTMLElement) => Array.from(card.children).map((line) => line.textContent);
+const expectBoxed = (cards: HTMLElement[]) => cards.forEach((card) => {
+  expect(card.style.border).toBe('1px solid rgb(68, 68, 68)'); // #444
+  expect(card.style.borderRadius).toBe('4px');
+});
+
+describe('Belzoni navigation, Expedition, Goals and Modifiers (milestone 6f)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    localStorage.clear();
+  });
+
+  it.each(['/bz/bz-1', '/bz/bz-1/rooms/0', '/bz/bz-1/expedition', '/bz/bz-1/goals', '/bz/bz-1/modifiers'])(
+    'FE-550: %s ends with the navigation bar', async (path) => {
+      stub(VIEW);
+      renderAt(path);
+      await waitFor(() => expect(screen.queryByText('Loading...')).toBeNull());
+      const nav = screen.getByRole('list', { name: 'Navigation' });
+      expect(nav.previousElementSibling!.textContent).toBe('Navigation:');
+      expect(nav.nextElementSibling).toBeNull(); // last on the page
+      const links = within(nav).getAllByRole('link');
+      expect(links.map((l) => l.textContent)).toEqual(['Rooms', 'Expedition', 'Goals', 'Modifiers', 'Belzoni matches', 'Main Menu']);
+      expect(links.map((l) => l.getAttribute('href'))).toEqual(
+        ['/bz/bz-1', '/bz/bz-1/expedition', '/bz/bz-1/goals', '/bz/bz-1/modifiers', '/bz', '/']);
+    });
+
+  it('FE-551: the Expedition page shows the goal and loss meters, the depot and every pillager, boxed', async () => {
+    stub(VIEW);
+    renderAt('/bz/bz-1/expedition');
+    await screen.findByText('Coin: 4 (4 free) · worth 0.125 objective each');
+    expect(linesOf(screen.getByTestId('meters-card'))).toEqual(['Goal (objective): 1.5 / 8', 'Loss (forfeit): 0.5 / 8']);
+    const depot = screen.getAllByTestId('depot-card');
+    expect(depot.map((c) => c.textContent)).toEqual(['Cash: 20 (18 free)', 'Coin: 4 (4 free) · worth 0.125 objective each']);
+    const pillagers = screen.getAllByTestId('pillager-card');
+    expectBoxed([...depot, ...pillagers, screen.getByTestId('meters-card')]);
+    expect(linesOf(pillagers[0])).toEqual(['P0 Digger (you)', 'Command: Idle', 'Carrying: 2 Coin', 'Flags: Tired',
+      'Stats (turn 2): Strength 5, Nerve 3', 'In room 0']);
+    expect(linesOf(pillagers[1])[0]).toBe('P1 Porter (bob)');
+    expect(linesOf(pillagers[2]).slice(0, 3)).toEqual(['P2 Thief (the team)', 'Command: Idle', 'Carrying: object #4']);
+    expect(within(pillagers[0]).getByRole('link', { name: 'room 0' }).getAttribute('href')).toBe('/bz/bz-1/rooms/0');
+  });
+
+  it('FE-552: the Goals page boxes the win goal, the loss and each loot resource', async () => {
+    stub(VIEW);
+    renderAt('/bz/bz-1/goals');
+    await screen.findByText('Loot: Mummy');
+    const cards = screen.getAllByTestId('goal-card');
+    expectBoxed(cards);
+    expect(cards.map(linesOf)).toEqual([
+      ['Win: pillage the tomb', 'Objective 1.5 / 8', 'Reaching it ends the match: Pillaged.'],
+      ['Loss: forfeit the tomb', 'Forfeit 0.5 / 8', 'Reaching it ends the match: Forfeited.'],
+      ['Loot: Coin', 'Worth 0.125 objective each', 'In the depot: 4'],
+      ['Loot: Mummy', 'Worth 1 objective each', 'In the depot: 0'],
+    ]);
+  });
+
+  it('FE-553: the Modifiers page boxes each triggered curse; none yet says so', async () => {
+    stub(VIEW);
+    const first = renderAt('/bz/bz-1/modifiers');
+    const table = await screen.findByRole('table', { name: 'Modifiers' });
+    const cards = within(table).getAllByTestId('modifier-card');
+    expectBoxed(cards);
+    expect(linesOf(cards[0])).toEqual(['Burial Wrath: Active', 'Rooms: 0, 3', 'Last triggered on turn 2', 'Charges left: unlimited',
+      'Cursed Wrath on every pillager in its rooms', 'Forfeit +0.5 after 1 turn']);
+    first.unmount();
+    stub({ ...VIEW, triggered_curses: [] });
+    renderAt('/bz/bz-1/modifiers');
+    expect(await screen.findByText('No curses have been triggered.')).toBeTruthy();
+  });
+
+  it('FE-553: curse effect texts', () => {
+    expect(curseEffectText({ kind: 'PILLAGER_STAT', scope: 'TRIGGERING_PILLAGER', subject: 'NERVE', amount: -1, delay_turns: 0 }))
+      .toBe('Nerve -1 for the pillager who set it off');
+    expect(curseEffectText({ kind: 'OBJECT_TRAIT', scope: 'ALL_ROOMS_IN_MASK', subject: null, amount: 0, delay_turns: 2 }))
+      .toBe('a hidden trait on objects in its rooms after 2 turns');
+  });
+
+  it('FE-550: a lobby or closed match says so on these pages, with the navigation bar', async () => {
+    stub({ ...VIEW, phase: 'LOBBY' });
+    const first = renderAt('/bz/bz-1/goals');
+    expect(await screen.findByText('The match has not started yet.')).toBeTruthy();
+    expect(screen.getByRole('list', { name: 'Navigation' })).toBeTruthy();
+    first.unmount();
+    stub({ ...VIEW, closed: true });
+    renderAt('/bz/bz-1/expedition');
+    expect(await screen.findByText('This match is closed.')).toBeTruthy();
+  });
+});
