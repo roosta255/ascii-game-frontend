@@ -30,13 +30,11 @@ describe('match list and goal rewards', () => {
     localStorage.clear();
   });
 
-  it('HSUI-313: the create form has no modifier picks; Create seats the creator as the first hider', async () => {
+  it('HSUI-313: the create form has no modifier picks; Create alone seats the creator (milestone 56)', async () => {
     const fetchFn = vi.fn(async (url: string, init?: RequestInit) => {
-      if (url.includes('/join')) {
-        return new Response(JSON.stringify({ hider_id: 0, revision: 1 }), { status: 200 });
-      }
       if (init?.method === 'POST') {
-        return new Response(JSON.stringify({ match_id: 'hs-new', revision: 0, phase: 'LOBBY' }), { status: 201 });
+        return new Response(JSON.stringify({ match_id: 'hs-new', revision: 1, phase: 'LOBBY', hider_id: 0 }),
+                            { status: 201 });
       }
       return new Response(JSON.stringify({ matches: [] }), { status: 200 });
     });
@@ -52,14 +50,28 @@ describe('match list and goal rewards', () => {
     const calls = fetchFn.mock.calls as unknown as Calls;
     expect(calls.some(([url]) => url.includes('/api/v1/modifiers'))).toBe(false);
     const posts = calls.filter(([, init]) => init?.method === 'POST');
-    expect(posts.length).toBe(2);
+    expect(posts.length).toBe(1);
     expect(posts[0][0]).toContain('/api/v1/matches');
     const created = JSON.parse(String(posts[0][1]!.body));
     expect(created.account).toBe('alice');
     expect('modifiers' in created).toBe(false);
     expect('hider_count' in created).toBe(false);
-    expect(posts[1][0]).toContain('/api/v1/matches/hs-new/join');
-    expect(JSON.parse(String(posts[1][1]!.body))).toMatchObject({ account: 'alice', expected_revision: 0 });
+  });
+
+  it('Milestone 56: a refused create shows its message and stays on the list', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
+      if (init?.method === 'POST') {
+        return new Response(JSON.stringify({ error: 'ALREADY_HOSTING',
+                                             message: 'This account already hosts an open match' }), { status: 409 });
+      }
+      return new Response(JSON.stringify({ matches: [] }), { status: 200 });
+    }));
+    renderLobbyPage('alice');
+
+    await screen.findByText('No matches yet.');
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+    expect(await screen.findByText('This account already hosts an open match')).toBeTruthy();
+    expect(screen.queryByText('Match page')).toBeNull();
   });
 
   it('HSUI-314: each match is one tall entry in a single column', async () => {

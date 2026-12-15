@@ -51,9 +51,14 @@ describe('Main menu', () => {
       hiders: [{ hider_id: 0, account: 'alice' }, { hider_id: 1, account: null }] };
     stubFetch({ '/matches/m1': lobby });
     renderWithList('alice', '/hs/m1');
+    await screen.findByText('Match m1, lobby');
     const mainMenuLink = await screen.findByRole('link', { name: 'Main Menu' });
     expect(mainMenuLink).toBeTruthy();
     expect(mainMenuLink.getAttribute('href')).toBe('/hs');
+    // Milestone 56: in the lobby it is listed under "Navigation:".
+    const nav = screen.getByRole('list', { name: 'Navigation' });
+    expect(nav.contains(mainMenuLink)).toBe(true);
+    expect(nav.previousElementSibling?.textContent).toBe('Navigation:');
     
     // Click the link to navigate to match list
     fireEvent.click(mainMenuLink);
