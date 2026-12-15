@@ -85,7 +85,12 @@ export default function BelzoniMatchPage() {
               <tr key={room.id}>
                 <td>
                   <div data-testid="room-card" style={CARD_STYLE}>
-                    {roomLines(view, room).map((line, index) => <div key={index}>{line}</div>)}
+                    {roomLines(view, room).map((line, index) => (
+                      <div key={index}>
+                        {/* Milestone 6d: the room's first line links to its own page. */}
+                        {index === 0 ? <Link to={`/bz/${view.match_id}/rooms/${room.id}`}>{line}</Link> : line}
+                      </div>
+                    ))}
                   </div>
                 </td>
               </tr>
