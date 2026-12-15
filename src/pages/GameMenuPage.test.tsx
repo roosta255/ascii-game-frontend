@@ -18,4 +18,15 @@ describe("GameMenuPage", () => {
     // Verify that the component renders without crashing
     // The actual content verification would require more complex setup
   });
+
+  it("milestone 54: links to all three games, Belzoni last", () => {
+    render(
+      <MemoryRouter>
+        <GameMenuPage />
+      </MemoryRouter>
+    );
+    const links = screen.getAllByRole("link");
+    expect(links.map((link) => link.textContent)).toEqual(["Puzzle-Dungeon", "Hider-Seeker", "Belzoni"]);
+    expect(links[2].getAttribute("href")).toBe("/bz");
+  });
 });

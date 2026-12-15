@@ -1,0 +1,65 @@
+// Milestone 54: the Belzoni API client (backend /api/v1/belzoni).
+
+export type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
+
+export interface BzResponse {
+  status: number;
+  body: any;
+}
+
+// One row of GET /api/v1/belzoni/matches?account=<a>. Closed matches are not listed.
+export interface BzMatchRow {
+  match_id: string;
+  host: string;
+  phase: "LOBBY" | "ACTIVE" | "COMPLETE";
+  players: number;
+  open_slots: number;   // free seats a join could take; 0 once started
+  revision: number;
+  turn: number;
+  seated: boolean;      // the account has a seat in it
+}
+
+export interface BzClient {
+  listMatches(account: string): Promise<BzResponse>;
+  createMatch(account: string): Promise<BzResponse>;
+  joinMatch(matchId: string, account: string, expectedRevision: number): Promise<BzResponse>;
+  leaveMatch(matchId: string, account: string, expectedRevision: number): Promise<BzResponse>;
+  startMatch(matchId: string, account: string, expectedRevision: number): Promise<BzResponse>;
+  getMatch(matchId: string, account: string): Promise<BzResponse>;
+}
+
+async function toBzResponse(response: Response): Promise<BzResponse> {
+  let body: any = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+  return { status: response.status, body };
+}
+
+export function createBzClient(apiBase: string, fetchFn: FetchFn): BzClient {
+  const base = `${apiBase}/api/v1/belzoni/matches`;
+  const post = async (url: string, payload: Record<string, unknown>) =>
+    toBzResponse(await fetchFn(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }));
+  const lobbyMove = (move: string) => (matchId: string, account: string, expectedRevision: number) =>
+    post(`${base}/${encodeURIComponent(matchId)}/${move}`, { account, expected_revision: expectedRevision });
+  return {
+    async listMatches(account) {
+      return toBzResponse(await fetchFn(`${base}?account=${encodeURIComponent(account)}`));
+    },
+    createMatch(account) {
+      return post(base, { account });
+    },
+    joinMatch: lobbyMove("join"),
+    leaveMatch: lobbyMove("leave"),
+    startMatch: lobbyMove("start"),
+    async getMatch(matchId, account) {
+      return toBzResponse(await fetchFn(`${base}/${encodeURIComponent(matchId)}?account=${encodeURIComponent(account)}`));
+    },
+  };
+}
