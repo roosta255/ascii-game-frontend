@@ -9,6 +9,7 @@ export default function GameMenuPage() {
       <ul>
         <li><Link to="/pd">Puzzle-Dungeon</Link></li>
         <li><Link to="/hs">Hider-Seeker</Link></li>
+        <li><Link to="/bz">Belzoni</Link></li>
       </ul>
     </div>
   );
