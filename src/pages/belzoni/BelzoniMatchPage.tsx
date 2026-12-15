@@ -5,6 +5,7 @@ import { roomLines } from "../../belzoni/roomRows";
 import { useAuth } from "../../AuthContext";
 import { formatEnumName } from "../../functions/formatEnumName";
 import { CARD_STYLE } from "../../hiderSeeker/cards";
+import { BzMenu } from "../../belzoni/BzMenu";
 
 const client = createBzClient(API_BASE, (url, init) => fetch(url, init));
 
@@ -48,7 +49,7 @@ export default function BelzoniMatchPage() {
   const back = <p><Link to="/bz">Belzoni matches</Link> · <Link to="/">Main Menu</Link></p>;
 
   if (!view) {
-    return <div style={{ padding: 16 }}>{back}<p>{error ?? "Loading..."}</p></div>;
+    return <div style={{ padding: 16 }}>{back}<p>{error ?? "Loading..."}</p><BzMenu matchId={matchId!} /></div>;
   }
 
   let body;
@@ -106,6 +107,7 @@ export default function BelzoniMatchPage() {
       {back}
       {body}
       {error && <p style={{ color: "red" }}>{error}</p>}
+      <BzMenu matchId={matchId!} />
     </div>
   );
 }
