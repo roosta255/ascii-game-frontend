@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from "./AuthContext";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { useNavigate } from "react-router-dom";
 import LoginPage from "./pages/LoginPage";
+import AccountPage from "./pages/AccountPage";
 import LobbyPage from "./pages/LobbyPage";
 import MatchPage from "./pages/MatchPage";
 import JoinMatchPage from "./pages/JoinMatchPage";
@@ -27,6 +28,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPageWrapper />} />
+      <Route path="/account" element={<ProtectedRoute><AccountPage /></ProtectedRoute>} />
       <Route path="/" element={<ProtectedRoute><ErrorBoundary><GameMenuPage /></ErrorBoundary></ProtectedRoute>} />
       <Route path="/pd" element={<ProtectedRoute><ErrorBoundary><LobbyPage /></ErrorBoundary></ProtectedRoute>} />
       <Route path="/match/:id" element={<ProtectedRoute><MatchPage /></ProtectedRoute>} />
@@ -44,7 +46,7 @@ export default function App() {
 }
 
 function LoginPageWrapper() {
-  const { login } = useAuth();
+  const { login, mode, client } = useAuth();
   const navigate = useNavigate();
 
   function handleLogin(account: string) {
@@ -52,5 +54,5 @@ function LoginPageWrapper() {
     navigate("/");          // redirect to GameMenuPage
   }
 
-  return <LoginPage onLogin={handleLogin} />;
+  return <LoginPage onLogin={handleLogin} mode={mode} client={client} />;
 }

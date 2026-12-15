@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import GameMenuPage from "./GameMenuPage";
+import { AuthProvider } from "../AuthContext";
 
 describe("GameMenuPage", () => {
   it("renders the game menu with correct heading and links", () => {
@@ -25,8 +26,22 @@ describe("GameMenuPage", () => {
         <GameMenuPage />
       </MemoryRouter>
     );
-    const links = screen.getAllByRole("link");
+    const links = within(screen.getByRole("list")).getAllByRole("link");
     expect(links.map((link) => link.textContent)).toEqual(["Puzzle-Dungeon", "Hider-Seeker", "Belzoni"]);
     expect(links[2].getAttribute("href")).toBe("/bz");
+  });
+
+  it("57c: shows who is playing and links to the account page", () => {
+    localStorage.setItem("currentAccount", "Player_123456");
+    render(
+      <AuthProvider>
+        <MemoryRouter>
+          <GameMenuPage />
+        </MemoryRouter>
+      </AuthProvider>
+    );
+    expect(screen.getByText(/Playing as Player_123456/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Account" }).getAttribute("href")).toBe("/account");
+    localStorage.clear();
   });
 });
