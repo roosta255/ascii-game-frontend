@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
+import { MainMenuNav } from "../MainMenuNav";
 import { createBzClient, type BzMatchRow } from "../belzoni/bzApi";
 import { useAuth } from "../AuthContext";
 import { CARD_STYLE } from "../hiderSeeker/cards";
@@ -109,7 +110,6 @@ export default function BelzoniLobbyPage() {
 
   return (
     <div style={{ padding: 16 }}>
-      <p><Link to="/">Main Menu</Link></p>
       <div>
         <h3>Create a new match</h3>
         <label htmlFor="create-biome">Biome:</label>{" "}
@@ -130,6 +130,7 @@ export default function BelzoniLobbyPage() {
         </>
       )}
       {error && <p style={{ color: "red" }}>{error}</p>}
+      <MainMenuNav />
     </div>
   );
 }
