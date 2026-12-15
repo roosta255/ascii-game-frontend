@@ -182,7 +182,7 @@ describe('ServerPage', () => {
     expect(await screen.findByRole('list', { name: 'Event log' })).toBeTruthy();
     
     fireEvent.click(await screen.findByRole('button', { name: 'Act on this server' }));
-    expect(await screen.findByRole('columnheader', { name: 'Visible effect' })).toBeTruthy();
+    expect(await screen.findByRole('columnheader', { name: 'Action' })).toBeTruthy();
   });
 
   it('Milestone 51: Remove server removes this server without leaving the page', async () => {

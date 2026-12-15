@@ -137,6 +137,30 @@ describe('ServerActionsPage', () => {
     expect(screen.queryByText('Configure server')).toBeNull();
   });
 
+  it('Milestone 54: the actions table is one narrow column of tall cards with labelled lines', async () => {
+    stubFetch({ '/views/hider/latest': ACTIONS_VIEW, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/servers/1/actions');
+    expect(await screen.findByRole('list', { name: 'Event log' })).toBeTruthy();
+    const table = screen.getByRole('table');
+    expect(within(table).getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Action']);
+    const rows = within(table).getAllByRole('row');
+    const lines = Array.from(rows[2].children).map((cell) => cell.textContent);
+    expect(lines[1]).toBe('Cost: 6 AP, 1 LOA');
+    expect(lines[2]).toBe('Effect: Move PAYMENT_PROCESSING to the triggering server.; Raise heat by 2.');
+    expect(lines[3]!.startsWith('If played now: ')).toBe(true);
+    for (const row of rows.slice(1)) {
+      expect((row as HTMLElement).style.borderRadius).toBe('4px'); // each action is a card
+      for (const cell of Array.from(row.children) as HTMLElement[]) expect(cell.style.display).toBe('block');
+    }
+  });
+
+  it('Milestone 54: the fixed rows label their AP cost', async () => {
+    stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/servers/1/actions');
+    expect(await screen.findByRole('list', { name: 'Event log' })).toBeTruthy();
+    expect(screen.getAllByText(/^Cost: \d+ AP$/).length).toBeGreaterThan(0);
+  });
+
   it('FE-460: without an actions list the page falls back to the fixed rows', async () => {
     stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/servers/1/actions');
