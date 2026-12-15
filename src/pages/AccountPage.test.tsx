@@ -6,6 +6,48 @@ import type { AuthClient, AuthReply } from "../authApi";
 import LoginPage from "./LoginPage";
 import AccountPage from "./AccountPage";
 
+// Mock AudioContext and related Web Audio API objects for test environment
+if (typeof window !== 'undefined') {
+  (window as any).AudioContext = class {
+    constructor() {
+      // Mock minimal AudioContext functionality needed for tests
+      return {
+        state: "suspended",
+        resume: vi.fn(),
+        close: vi.fn(),
+        createGain: vi.fn(() => ({
+          connect: vi.fn(),
+          disconnect: vi.fn(),
+        })),
+        createOscillator: vi.fn(() => ({
+          connect: vi.fn(),
+          disconnect: vi.fn(),
+          start: vi.fn(),
+          stop: vi.fn(),
+        })),
+        audioWorklet: {
+          addModule: vi.fn(),
+        },
+        destination: {
+          connect: vi.fn(),
+        }
+      } as any;
+    }
+  };
+
+  (window as any).AudioWorkletNode = class {
+    constructor(context: any, name: string) {
+      return {
+        port: {
+          postMessage: vi.fn(),
+        },
+        connect: vi.fn(),
+        disconnect: vi.fn(),
+      } as any;
+    }
+  };
+}
+
 const ME = { user_id: "u1", name: "Player_123456", has_recovery_code: false };
 
 function fakeClient(overrides: Partial<Record<keyof AuthClient, () => Promise<AuthReply>>> = {}): AuthClient {
