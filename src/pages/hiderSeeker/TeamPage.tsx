@@ -2,6 +2,7 @@ import { useHsMatch } from "../../hiderSeeker/HsMatchContext";
 import { Link } from "react-router-dom";
 import { HiderOnly } from "./HsLayout";
 import { connectedServerIds } from "../../hiderSeeker/rack";
+import { CARD_TABLE_STYLE, CARD_HEAD_ROW_STYLE, CARD_HEAD_CELL_STYLE, CARD_ROW_STYLE, CARD_CELL_STYLE } from "../../hiderSeeker/cards";
 
 export function TeamPage() {
   const { view, publicView, mode } = useHsMatch();
@@ -16,22 +17,22 @@ export function TeamPage() {
   
   return (
     <HiderOnly>
-      <table>
+      <table style={CARD_TABLE_STYLE}>
         <thead>
-          <tr>
-            <th>Hider</th>
-            <th>Account</th>
-            <th>Status</th>
-            <th>Server</th>
+          <tr style={CARD_HEAD_ROW_STYLE}>
+            <th style={CARD_HEAD_CELL_STYLE}>Hider</th>
+            <th style={CARD_HEAD_CELL_STYLE}>Account</th>
+            <th style={CARD_HEAD_CELL_STYLE}>Status</th>
+            <th style={CARD_HEAD_CELL_STYLE}>Server</th>
           </tr>
         </thead>
         <tbody>
           {hiders.map((hider: { hider_id: number; account?: string; status: string; server_id: number | null }, index: number) => (
-            <tr key={index}>
-              <td>T{hider.hider_id}</td>
-              <td>{hider.account || "open"}</td>
-              <td>{hider.status}</td>
-              <td>
+            <tr key={index} style={CARD_ROW_STYLE}>
+              <td style={CARD_CELL_STYLE}>T{hider.hider_id}</td>
+              <td style={CARD_CELL_STYLE}>{hider.account || "open"}</td>
+              <td style={CARD_CELL_STYLE}>{hider.status}</td>
+              <td style={CARD_CELL_STYLE}>
                 {connectedServerIds(hider).length > 0 ? (
                   connectedServerIds(hider).map((serverId: number) => (
                     <span key={serverId}>

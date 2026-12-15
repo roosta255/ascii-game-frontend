@@ -1,6 +1,7 @@
 import { useHsMatch } from "../../hiderSeeker/HsMatchContext";
 import { useState, useEffect } from "react";
 import { formatEnumName } from "../../functions/formatEnumName";
+import { CARD_STYLE } from "../../hiderSeeker/cards";
 
 export function HsLobby() {
   const { match, account, client, act, error } = useHsMatch();
@@ -77,9 +78,10 @@ export function HsLobby() {
         </select>
       </div>
       
-      <ul>
+      {/* Milestone 53: each hider row is a puzzle-dungeon card. */}
+      <ul style={{ listStyle: "none", padding: 0 }}>
         {match.hiders.map((hider: any, index: number) => (
-          <li key={index}>Hider {hider.hider_id}: {hider.account ?? "open"}</li>
+          <li key={index} style={CARD_STYLE}>Hider {hider.hider_id}: {hider.account ?? "open"}</li>
         ))}
       </ul>
       

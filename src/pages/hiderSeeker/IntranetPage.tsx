@@ -2,6 +2,7 @@ import { useHsMatch } from "../../hiderSeeker/HsMatchContext";
 import { Link, useLocation } from "react-router-dom";
 import { formatEnumName } from "../../functions/formatEnumName";
 import { useEffect, useRef, useState } from "react";
+import { CARD_STYLE } from "../../hiderSeeker/cards";
 
 // Define types for our data structures
 interface Metric {
@@ -89,8 +90,9 @@ export function IntranetPage() {
   // "1 PIP", "2 PIPS"; "1 FUNCTOR", "2 FUNCTORS".
   const pluralize = (word: string, count: number) => (count === 1 ? word : `${word}S`);
 
-  // Cards are separated by a subtle line, not boxed (FE-418).
-  const cardStyle = { padding: "0.5rem 0", borderTop: "1px solid #ccc", overflowWrap: "anywhere" as const };
+  // Milestone 53: functor and server cards are the puzzle-dungeon card
+  // block, and still wrap long names (FE-418).
+  const cardStyle = { ...CARD_STYLE, overflowWrap: "anywhere" as const };
 
   // Helper to render server links or "no server"
   const renderServerLinks = (serverIds: number[] | null | undefined) => {
@@ -267,11 +269,13 @@ export function IntranetPage() {
             <button
               key={metric.name}
               style={{ 
+                ...CARD_STYLE,
                 display: "flex", 
                 flexDirection: "column", 
-                marginBottom: "0.5rem", 
+                width: "100%",
+                boxSizing: "border-box",
                 overflowWrap: "anywhere",
-                border: isMetricSelectedValue ? "2px solid #007bff" : "none",
+                border: isMetricSelectedValue ? "2px solid #007bff" : CARD_STYLE.border,
                 backgroundColor: isMetricSelectedValue ? "#e6f0ff" : "transparent"
               }}
               aria-pressed={isMetricSelectedValue}
@@ -313,7 +317,7 @@ export function IntranetPage() {
               id={`functor-card-${functor.slot}`}
               style={{ 
                 ...cardStyle,
-                border: isSelected ? "2px solid #007bff" : "none",
+                border: isSelected ? "2px solid #007bff" : CARD_STYLE.border,
                 backgroundColor: isSelected ? "#e6f0ff" : "transparent"
               }}
               data-related={isRelatedToMetric ? "true" : undefined}

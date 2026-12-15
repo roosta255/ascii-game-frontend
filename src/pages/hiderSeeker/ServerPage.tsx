@@ -7,6 +7,7 @@ import Sparkline from '../../hiderSeeker/Sparkline';
 import { METRIC_ORDER } from '../../hiderSeeker/viewText';
 import { formatEnumName } from '../../functions/formatEnumName';
 import { availableText, connectionsAvailableText } from '../../hiderSeeker/available';
+import { CARD_TABLE_STYLE, CARD_HEAD_ROW_STYLE, CARD_HEAD_CELL_STYLE, CARD_ROW_STYLE, CARD_CELL_STYLE } from "../../hiderSeeker/cards";
 
 export function ServerPage() {
   const { serverId: serverIdParam } = useParams<{ serverId: string }>();
@@ -71,16 +72,16 @@ export function ServerPage() {
         {intranetLines}
         <p>{lightsLine(server.lights)}</p>
         {server.metrics !== null && (
-          <table>
+          <table style={CARD_TABLE_STYLE}>
             <thead>
-              <tr><th>Metric</th><th>Current</th><th>History</th></tr>
+              <tr style={CARD_HEAD_ROW_STYLE}><th style={CARD_HEAD_CELL_STYLE}>Metric</th><th style={CARD_HEAD_CELL_STYLE}>Current</th><th style={CARD_HEAD_CELL_STYLE}>History</th></tr>
             </thead>
             <tbody>
               {METRIC_ORDER.map((metric: string) => (
-                <tr key={metric}>
-                  <td>{metric.charAt(0).toUpperCase() + metric.slice(1)}</td>
-                  <td>{server.metrics[metric]}</td>
-                  <td><Sparkline values={[...server.history.map((f: any) => f[metric]), server.metrics[metric]]} label={`${metric} history`} /></td>
+                <tr key={metric} style={CARD_ROW_STYLE}>
+                  <td style={CARD_CELL_STYLE}>{metric.charAt(0).toUpperCase() + metric.slice(1)}</td>
+                  <td style={CARD_CELL_STYLE}>{server.metrics[metric]}</td>
+                  <td style={CARD_CELL_STYLE}><Sparkline values={[...server.history.map((f: any) => f[metric]), server.metrics[metric]]} label={`${metric} history`} /></td>
                 </tr>
               ))}
             </tbody>
@@ -135,16 +136,16 @@ export function ServerPage() {
       )}
       
       {server.metrics !== null ? (
-        <table>
+        <table style={CARD_TABLE_STYLE}>
           <thead>
-            <tr><th>Metric</th><th>Current</th><th>History</th></tr>
+            <tr style={CARD_HEAD_ROW_STYLE}><th style={CARD_HEAD_CELL_STYLE}>Metric</th><th style={CARD_HEAD_CELL_STYLE}>Current</th><th style={CARD_HEAD_CELL_STYLE}>History</th></tr>
           </thead>
           <tbody>
             {METRIC_ORDER.map((metric: string) => (
-              <tr key={metric}>
-                <td>{metric.charAt(0).toUpperCase() + metric.slice(1)}</td>
-                <td>{server.metrics[metric]}</td>
-                <td><Sparkline values={[...server.history.map((f: any) => f[metric]), server.metrics[metric]]} label={`${metric} history`} /></td>
+              <tr key={metric} style={CARD_ROW_STYLE}>
+                <td style={CARD_CELL_STYLE}>{metric.charAt(0).toUpperCase() + metric.slice(1)}</td>
+                <td style={CARD_CELL_STYLE}>{server.metrics[metric]}</td>
+                <td style={CARD_CELL_STYLE}><Sparkline values={[...server.history.map((f: any) => f[metric]), server.metrics[metric]]} label={`${metric} history`} /></td>
               </tr>
             ))}
           </tbody>

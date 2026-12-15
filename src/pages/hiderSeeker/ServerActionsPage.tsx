@@ -8,6 +8,7 @@ import { actionName } from "../../hiderSeeker/viewText";
 import { resourceLabel } from "../../hiderSeeker/rewardText";
 import { availableText } from "../../hiderSeeker/available";
 import { Link, useParams } from "react-router-dom";
+import { CARD_TABLE_STYLE, CARD_HEAD_ROW_STYLE, CARD_HEAD_CELL_STYLE, CARD_ROW_STYLE, CARD_CELL_STYLE } from "../../hiderSeeker/cards";
 
 function ServerActionsPageInner() {
   const { serverId: serverIdParam } = useParams<{ serverId: string }>();
@@ -42,14 +43,14 @@ function ServerActionsPageInner() {
   const rowsToDisplay = actions || SERVER_ACTION_ROWS;
   
   return (
-    <table>
+    <table style={CARD_TABLE_STYLE}>
       <thead>
-        <tr>
-          <th>Action</th>
-          <th>AP</th>
-          <th>Visible effect</th>
-          <th>If played now</th>
-          <th>Buttons</th>
+        <tr style={CARD_HEAD_ROW_STYLE}>
+          <th style={CARD_HEAD_CELL_STYLE}>Action</th>
+          <th style={CARD_HEAD_CELL_STYLE}>AP</th>
+          <th style={CARD_HEAD_CELL_STYLE}>Visible effect</th>
+          <th style={CARD_HEAD_CELL_STYLE}>If played now</th>
+          <th style={CARD_HEAD_CELL_STYLE}>Buttons</th>
         </tr>
       </thead>
       <tbody>
@@ -96,12 +97,12 @@ function ServerActionsPageInner() {
             : ["ACTION_POINTS"];
           
           return (
-            <tr key={type}>
-              <td>{actionName(type)}</td>
-              <td>{costText}</td>
-              <td>{effectTextValue}</td>
-              <td>{preview}</td>
-              <td>
+            <tr key={type} style={CARD_ROW_STYLE}>
+              <td style={CARD_CELL_STYLE}>{actionName(type)}</td>
+              <td style={CARD_CELL_STYLE}>{costText}</td>
+              <td style={CARD_CELL_STYLE}>{effectTextValue}</td>
+              <td style={CARD_CELL_STYLE}>{preview}</td>
+              <td style={CARD_CELL_STYLE}>
                 {blockedReason ? (
                   <p>{blockedReason}</p>
                 ) : (

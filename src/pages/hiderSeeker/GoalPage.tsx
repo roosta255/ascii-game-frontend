@@ -3,6 +3,7 @@ import { HiderOnly } from "./HsLayout";
 import { requirementText, requirementStatus } from "../../hiderSeeker/goals";
 import { useParams, Link } from "react-router-dom";
 import { rewardText } from "../../hiderSeeker/rewardText";
+import { CARD_TABLE_STYLE, CARD_HEAD_ROW_STYLE, CARD_HEAD_CELL_STYLE, CARD_ROW_STYLE, CARD_CELL_STYLE } from "../../hiderSeeker/cards";
 
 export function GoalPage() {
   const { matchId, view, publicView } = useHsMatch();
@@ -51,17 +52,17 @@ export function GoalPage() {
         <p>No goal is ready</p>
       )}
       
-      <table>
+      <table style={CARD_TABLE_STYLE}>
         <thead>
-          <tr>
-            <th>Requirement</th>
-            <th>Status</th>
+          <tr style={CARD_HEAD_ROW_STYLE}>
+            <th style={CARD_HEAD_CELL_STYLE}>Requirement</th>
+            <th style={CARD_HEAD_CELL_STYLE}>Status</th>
           </tr>
         </thead>
         <tbody>
           {requirements.map((req: any, index: number) => (
-            <tr key={index}>
-              <td>
+            <tr key={index} style={CARD_ROW_STYLE}>
+              <td style={CARD_CELL_STYLE}>
                 {req.type === 'SERVER_METRIC_THRESHOLD' ? (
                   <Link to={`/hs/${matchId}/servers/${req.server_id}`}>
                     {requirementText(req)}
@@ -70,7 +71,7 @@ export function GoalPage() {
                   requirementText(req)
                 )}
               </td>
-              <td>{requirementStatus(view, req)}</td>
+              <td style={CARD_CELL_STYLE}>{requirementStatus(view, req)}</td>
             </tr>
           ))}
         </tbody>

@@ -4,6 +4,7 @@ import { rackSlots, serverAccess, connectedServerIds } from "../../hiderSeeker/r
 import { moveBlockedReason } from "../../hiderSeeker/statusLine";
 import { previewMove } from "../../hiderSeeker/turnPreview";
 import { availableText, connectionsAvailableText } from "../../hiderSeeker/available";
+import { CARD_TABLE_STYLE, CARD_HEAD_ROW_STYLE, CARD_HEAD_CELL_STYLE, CARD_ROW_STYLE, CARD_CELL_STYLE } from "../../hiderSeeker/cards";
 
 export function RackPage() {
   const { mode, view, publicView, client, run } = useHsMatch();
@@ -22,8 +23,8 @@ export function RackPage() {
   const tableRows = slots.map((slot, index) => {
     if (!slot.server) {
       return (
-        <tr key={index}>
-          <td>Server {index}: empty</td>
+        <tr key={index} style={CARD_ROW_STYLE}>
+          <td style={CARD_CELL_STYLE}>Server {index}: empty</td>
         </tr>
       );
     }
@@ -34,8 +35,8 @@ export function RackPage() {
     const access = isHider ? serverAccess(currentView, id) : null;
     
     return (
-      <tr key={index}>
-        <td>
+      <tr key={index} style={CARD_ROW_STYLE}>
+        <td style={CARD_CELL_STYLE}>
           <div>
             <Link to={`/hs/${currentView.match_id}/servers/${id}`}>Server {id}</Link>
           </div>
@@ -82,10 +83,10 @@ export function RackPage() {
   });
   
   const table = (
-    <table>
+    <table style={CARD_TABLE_STYLE}>
       <thead>
-        <tr>
-          <th>Server</th>
+        <tr style={CARD_HEAD_ROW_STYLE}>
+          <th style={CARD_HEAD_CELL_STYLE}>Server</th>
         </tr>
       </thead>
       <tbody>{tableRows}</tbody>
