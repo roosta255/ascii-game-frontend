@@ -8,7 +8,7 @@ describe('HubPage', () => {
     renderAt('alice', '/hs/m1');
     expect(await screen.findByRole('list', { name: 'Event log' })).toBeTruthy();
     expect(screen.getByText(/Team reward 1 \/ 3/)).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Last result' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Last result' })).toBeNull(); // milestone 51: no Result page
     expect(screen.queryAllByRole('table').length).toBe(0);
   });
 
@@ -36,12 +36,10 @@ describe('HubPage', () => {
     // Verify initial fetch was called
     expect(fetchMock).toHaveBeenCalledTimes(2); // One for /matches/m1, one for /views/hider/latest
     
-    // Find the "Last result" link and click it
-    const lastResultLink = screen.getByRole('link', { name: 'Last result' });
-    expect(lastResultLink).toBeTruthy();
-    
-    // Click the link to navigate to result page
-    lastResultLink.click();
+    // Milestone 51: the Result page is gone, so navigate to the Player page
+    const playerLink = screen.getByRole('link', { name: 'Player' });
+    expect(playerLink).toBeTruthy();
+    playerLink.click();
     
     // Wait a bit for any potential additional fetches
     await new Promise(resolve => setTimeout(resolve, 100));
@@ -71,8 +69,8 @@ describe('HubPage', () => {
     const ul = screen.getByText('Navigation:').nextElementSibling as HTMLElement; // the event log is a list too
     const listItems = ul.querySelectorAll('li');
     
-    // Should have 10 items (Hub, Player, Team, Goals, Rack, Intranet, Modifiers, Last result, Json, Main Menu)
-    expect(listItems.length).toBe(10);
+    // Should have 9 items (Hub, Player, Team, Goals, Rack, Intranet, Modifiers, Json, Main Menu)
+    expect(listItems.length).toBe(9);
     
     // Check the order of links
     const linkNames = Array.from(listItems).map(item => item.textContent?.trim());
@@ -84,7 +82,6 @@ describe('HubPage', () => {
       'Rack',
       'Intranet',
       'Modifiers',
-      'Last result',
       'Json',
       'Main Menu'
     ]);
@@ -98,9 +95,8 @@ describe('HubPage', () => {
     expect(links[4].getAttribute('href')).toBe('/hs/m1/rack');
     expect(links[5].getAttribute('href')).toBe('/hs/m1/intranet');
     expect(links[6].getAttribute('href')).toBe('/hs/m1/modifiers');
-    expect(links[7].getAttribute('href')).toBe('/hs/m1/result');
-    expect(links[8].getAttribute('href')).toBe('/hs/m1/json');
-    expect(links[9].getAttribute('href')).toBe('/hs'); // Main Menu
+    expect(links[7].getAttribute('href')).toBe('/hs/m1/json');
+    expect(links[8].getAttribute('href')).toBe('/hs'); // Main Menu
   });
 
   it('HSUI-330: navigation menu displays correct structure for spectators', async () => {

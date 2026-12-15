@@ -202,4 +202,29 @@ describe('RackPage', () => {
     const body = JSON.parse(String(post[1]!.body));
     expect(body.intent).toEqual({ type: "DISCONNECT", server_id: 2 });
   });
+
+  it('Milestone 51: Remove server on a rack row removes that server and stays on the rack', async () => {
+    const fetchFn = stubFetch({ '/views/hider/latest': HIDER_VIEW, '/intents': MOVE_RESULT, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/rack');
+    await screen.findByText('Server 3');
+    const row = screen.getByRole('link', { name: 'Server 3' }).closest('tr') as HTMLElement;
+    fireEvent.click(within(row).getByRole('button', { name: 'Remove server (1 LOA)' }));
+    expect(await screen.findByText('APPLIED: 0 ticks advanced, now tick 17.')).toBeTruthy();
+    expect(screen.getByText('Server 3')).toBeTruthy(); // still the rack
+    const calls = fetchFn.mock.calls as unknown as [string, RequestInit | undefined][];
+    const post = calls.find(([, init]) => init?.method === 'POST')!;
+    expect(JSON.parse(String(post[1]!.body)).intent).toEqual({ type: 'REMOVE_SERVER', server_id: 3 });
+  });
+
+  it('Milestone 51: Remove server is disabled with no LOA', async () => {
+    const noLoa = { ...HIDER_VIEW, self: { ...HIDER_VIEW.self, loa: 0 } };
+    stubFetch({ '/views/hider/latest': noLoa, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/rack');
+    await screen.findByText('Server 3');
+    const buttons = screen.getAllByRole('button', { name: 'Remove server (1 LOA)' });
+    expect(buttons.length).toBe(3);
+    for (const button of buttons) {
+      expect(button.hasAttribute('disabled')).toBe(true);
+    }
+  });
 });

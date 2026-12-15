@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, useRef } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { useAuth } from "../AuthContext";
 import { createHsClient, isStaleRevision, HsResponse } from "./hsApi";
 import { pageMode } from "./pageMode";
@@ -19,8 +19,7 @@ interface HsMatchContextType {
   mode: string | null;
   error: string | null;
   resultLines: string[];
-  resultFrom: string | null;
-  run: (request: () => Promise<HsResponse>, from: string) => void;
+  run: (request: () => Promise<HsResponse>) => void;
   act: (request: () => Promise<HsResponse>) => Promise<void>;
   client: any;
   autoTick: boolean;
@@ -65,13 +64,11 @@ export function HsMatchProvider({ children }: { children: React.ReactNode }) {
   const params = useParams<{ matchId: string }>();
   const matchId = params.matchId || null;
   const { account } = useAuth();
-  const navigate = useNavigate();
   const [match, setMatch] = useState<any>(null);
   const [view, setView] = useState<any>(null);
   const [publicView, setPublicView] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
   const [resultLines, setResultLines] = useState<string[]>([]);
-  const [resultFrom, setResultFrom] = useState<string | null>(null);
   const etag = useRef<string | null>(null);
   const publicEtag = useRef<string | null>(null);
   const [mode, setMode] = useState<string | null>(null);
@@ -147,14 +144,11 @@ export function HsMatchProvider({ children }: { children: React.ReactNode }) {
     await refresh();
   };
 
-  const run = async (request: () => Promise<HsResponse>, from: string) => {
-    setResultFrom(from);
+  // Milestone 51: a move stays on the page it was played from; its result
+  // shows there (HsLayout) and in the event log.
+  const run = async (request: () => Promise<HsResponse>) => {
     const response = await request();
     await handle(response);
-    // Navigate to result page after handling the response
-    if (matchId) {
-      navigate(`/hs/${matchId}/result`);
-    }
   };
 
   const act = async (request: () => Promise<HsResponse>) => {
@@ -213,7 +207,6 @@ export function HsMatchProvider({ children }: { children: React.ReactNode }) {
     mode,
     error,
     resultLines,
-    resultFrom,
     run,
     act,
     client,

@@ -71,7 +71,7 @@ export function GoalsPage() {
                 <button
                   disabled={!goal.ready || !canPay}
                   onClick={() => run(() => client.submitMove(matchId, view.self.account, view.revision, "PLAY",
-                    { type: "PAY_GOAL", goal_id: goal.goal_id }), "goals")}
+                    { type: "PAY_GOAL", goal_id: goal.goal_id }))}
                 >
                   Complete
                 </button>

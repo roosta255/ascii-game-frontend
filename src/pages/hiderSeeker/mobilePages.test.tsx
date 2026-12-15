@@ -34,8 +34,8 @@ describe('mobile-width pages', () => {
     for (const row of rows.slice(1)) {
       expect(within(row).getAllByRole('cell').length).toBe(1);
     }
-    expect(rows[1].textContent).toBe('Server 0HEAT ■ ERR · SEEK ·Connect');
-    expect(rows[2].textContent).toBe('Server 1HEAT · ERR ■ SEEK ■OpenDisconnect');
+    expect(rows[1].textContent).toBe('Server 0HEAT ■ ERR · SEEK ·ConnectRemove server (1 LOA)');
+    expect(rows[2].textContent).toBe('Server 1HEAT · ERR ■ SEEK ■OpenDisconnectRemove server (1 LOA)');
     expect(rows[3].textContent).toBe('Server 2: empty');
     expect(within(rows[1]).getByRole('link', { name: 'Server 0' }).getAttribute('href')).toBe('/hs/m1/servers/0');
     expect(rows[2].textContent).not.toContain('YOU');

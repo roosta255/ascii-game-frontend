@@ -74,13 +74,14 @@ describe('ServerPage', () => {
     expect(screen.getByRole('button', { name: 'Remove server (1 LOA)' })).toBeTruthy();
   });
 
-  it('HSUI-242: after a move, Back returns to the server page', async () => {
+  it('Milestone 51: after a move the server page stays, with the result below it', async () => {
     const notConnected = { ...HIDER_VIEW, self: { ...HIDER_VIEW.self, server_id: null, connected_server_ids: [] } };
-    stubFetch({ '/intents': { status: 'APPLIED' }, '/views/hider/latest': notConnected, '/matches/m1': MATCH });
+    stubFetch({ '/intents': { status: 'APPLIED', ticks_advanced: 0, tick: 17 }, '/views/hider/latest': notConnected, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/servers/0');
     fireEvent.click(await screen.findByRole('button', { name: 'Connect (uses 1 of 4 team connections)' }));
-    const back = await screen.findByRole('link', { name: 'Back' });
-    expect(back.getAttribute('href')).toBe('/hs/m1/servers/0');
+    expect(await screen.findByText('APPLIED: 0 ticks advanced, now tick 17.')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Server 0' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Back' })).toBeNull();
   });
 
   it('HSUI-182: Connect when not connected', async () => {
@@ -184,15 +185,23 @@ describe('ServerPage', () => {
     expect(await screen.findByRole('columnheader', { name: 'Visible effect' })).toBeTruthy();
   });
 
-  it('HSUI-332: Remove server opens Remove server', async () => {
-    stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
+  it('Milestone 51: Remove server removes this server without leaving the page', async () => {
+    const fetchFn = stubFetch({ '/intents': { status: 'APPLIED', ticks_advanced: 0, tick: 17 }, '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/servers/1');
-    
-    // Wait for the status line to appear (this is what other tests do)
     await screen.findByRole('list', { name: 'Event log' });
-    
     fireEvent.click(await screen.findByRole('button', { name: 'Remove server (1 LOA)' }));
-    expect(await screen.findByRole('heading', { name: 'Remove server 1?' })).toBeTruthy();
+    expect(await screen.findByText('APPLIED: 0 ticks advanced, now tick 17.')).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Remove server 1?' })).toBeNull();
+    const calls = fetchFn.mock.calls as unknown as [string, RequestInit | undefined][];
+    const post = calls.find(([, init]) => init?.method === 'POST')!;
+    expect(JSON.parse(String(post[1]!.body)).intent).toEqual({ type: 'REMOVE_SERVER', server_id: 1 });
+  });
+
+  it('Milestone 51: Remove server is disabled with no LOA', async () => {
+    stubFetch({ '/views/hider/latest': { ...HIDER_VIEW, self: { ...HIDER_VIEW.self, loa: 0 } }, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1/servers/1');
+    const button = await screen.findByRole('button', { name: 'Remove server (1 LOA)' });
+    expect(button.hasAttribute('disabled')).toBe(true);
   });
 
   // New tests for FE-420 requirement

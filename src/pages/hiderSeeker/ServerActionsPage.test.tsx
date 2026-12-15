@@ -23,8 +23,8 @@ describe('ServerActionsPage', () => {
     const body = JSON.parse(String(post[1]!.body));
     expect(body.intent).toEqual({ type: 'BOOST_CPU', server_id: 1 });
     expect(body.play_mode).toBe('PLAY');
-    // The test is checking that the result page shows up, not the exact back link path
-    // The important thing is that it navigates to the result page after the action
+    // Milestone 51: the result shows on this page; it stays on Server actions.
+    expect(screen.getByRole('table')).toBeTruthy();
   });
 
   it('HSUI-191: alice is on S1, so server 0 has no actions', async () => {

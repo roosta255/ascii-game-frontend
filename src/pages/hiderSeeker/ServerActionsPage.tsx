@@ -101,7 +101,7 @@ function ServerActionsPageInner() {
                   <p>{blockedReason}</p>
                 ) : (
                   <button 
-                    onClick={() => run(() => client.submitMove(matchId, account, view.revision, "PLAY", { type, server_id: n }), `servers/${n}/actions`)}
+                    onClick={() => run(() => client.submitMove(matchId, account, view.revision, "PLAY", { type, server_id: n }))}
                   >
                     Play
                   </button>
