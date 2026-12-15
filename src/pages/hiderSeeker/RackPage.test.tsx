@@ -38,8 +38,8 @@ describe('RackPage', () => {
     
     // HSUI-310: no Build buttons; one Add server button below the table
     expect(screen.queryByRole('button', { name: 'Build (1 LOA)' })).toBeNull();
-    expect(within(table).queryByRole('button', { name: 'Add server (1 LOA)' })).toBeNull();
-    const addButton = screen.getByRole('button', { name: 'Add server (1 LOA)' });
+    expect(within(table).queryByRole('button', { name: 'Add server (1 LOA available)' })).toBeNull();
+    const addButton = screen.getByRole('button', { name: 'Add server (1 LOA available)' });
     expect(addButton.hasAttribute('disabled')).toBe(false);
     expect(table.compareDocumentPosition(addButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Play' })).toBeNull();
@@ -50,7 +50,7 @@ describe('RackPage', () => {
     const fetchFn = stubFetch({ '/views/hider/latest': HIDER_VIEW, '/intents': MOVE_RESULT, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/rack');
     await screen.findByText('Server 1');
-    fireEvent.click(screen.getByRole('button', { name: 'Add server (1 LOA)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add server (1 LOA available)' }));
     expect(await screen.findByText('APPLIED: 0 ticks advanced, now tick 17.')).toBeTruthy();
     const calls = fetchFn.mock.calls as unknown as [string, RequestInit | undefined][];
     const post = calls.find(([, init]) => init?.method === 'POST')!;
@@ -65,7 +65,7 @@ describe('RackPage', () => {
     stubFetch({ '/views/hider/latest': noLoa, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/rack');
     await screen.findByText('Server 1');
-    expect(screen.getByRole('button', { name: 'Add server (1 LOA)' }).hasAttribute('disabled')).toBe(true);
+    expect(screen.getByRole('button', { name: 'Add server (0 LOA available)' }).hasAttribute('disabled')).toBe(true);
   });
 
   it('as a spectator', async () => {
@@ -96,7 +96,7 @@ describe('RackPage', () => {
     expect(server1Row.textContent).not.toContain('+1');
     
     // Check no add server or Build button
-    const addButton = screen.queryByText('Add server (1 LOA)');
+    const addButton = screen.queryByText('Add server (1 LOA available)');
     expect(addButton).toBeNull();
     expect(screen.queryByRole('button', { name: 'Build (1 LOA)' })).toBeNull();
   });
@@ -115,7 +115,7 @@ describe('RackPage', () => {
     expect(table).toBeTruthy();
     
     // No move buttons once the match is over
-    expect(screen.queryByRole('button', { name: 'Add server (1 LOA)' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add server (1 LOA available)' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Build (1 LOA)' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Play' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Queue' })).toBeNull();
@@ -156,7 +156,7 @@ describe('RackPage', () => {
     // Check that row 1 (server 1) shows Connect button
     const server1Row = rows[2];
     expect(server1Row.textContent).toContain('Server 1');
-    const connectButton1 = within(server1Row).getByRole('button', { name: 'Connect' });
+    const connectButton1 = within(server1Row).getByRole('button', { name: /^Connect \(\d+ connections available\)$/ });
     expect(connectButton1).toBeTruthy();
     
     // Check that row 2 (server 2) shows Open and Disconnect buttons
@@ -208,7 +208,7 @@ describe('RackPage', () => {
     renderAt('alice', '/hs/m1/rack');
     await screen.findByText('Server 3');
     const row = screen.getByRole('link', { name: 'Server 3' }).closest('tr') as HTMLElement;
-    fireEvent.click(within(row).getByRole('button', { name: 'Remove server (1 LOA)' }));
+    fireEvent.click(within(row).getByRole('button', { name: 'Remove server (1 LOA available)' }));
     expect(await screen.findByText('APPLIED: 0 ticks advanced, now tick 17.')).toBeTruthy();
     expect(screen.getByText('Server 3')).toBeTruthy(); // still the rack
     const calls = fetchFn.mock.calls as unknown as [string, RequestInit | undefined][];
@@ -221,7 +221,7 @@ describe('RackPage', () => {
     stubFetch({ '/views/hider/latest': noLoa, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/rack');
     await screen.findByText('Server 3');
-    const buttons = screen.getAllByRole('button', { name: 'Remove server (1 LOA)' });
+    const buttons = screen.getAllByRole('button', { name: 'Remove server (0 LOA available)' });
     expect(buttons.length).toBe(3);
     for (const button of buttons) {
       expect(button.hasAttribute('disabled')).toBe(true);

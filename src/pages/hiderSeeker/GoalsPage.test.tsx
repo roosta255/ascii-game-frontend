@@ -40,7 +40,7 @@ describe('GoalsPage', () => {
     const fetchFn = stubFetch({ '/views/hider/latest': VIEW, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/goals');
     await screen.findByText('Team reward 1 / 3');
-    const button = within(rowFor('S1 NETWORK >= 3')).getByRole('button', { name: 'Complete' }) as HTMLButtonElement;
+    const button = within(rowFor('S1 NETWORK >= 3')).getByRole('button', { name: 'Complete (10 AP available)' }) as HTMLButtonElement;
     expect(button.disabled).toBe(false);
     fireEvent.click(button);
     const calls = (fetchFn.mock.calls as unknown as [string, RequestInit | undefined][])
@@ -55,7 +55,7 @@ describe('GoalsPage', () => {
     const fetchFn = stubFetch({ '/views/hider/latest': VIEW, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/goals');
     await screen.findByText('Team reward 1 / 3');
-    const button = within(rowFor('S0 CPU >= 40')).getByRole('button', { name: 'Complete' }) as HTMLButtonElement;
+    const button = within(rowFor('S0 CPU >= 40')).getByRole('button', { name: 'Complete (10 AP available)' }) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
     fireEvent.click(button);
     const posts = (fetchFn.mock.calls as unknown as [string, RequestInit | undefined][])
@@ -67,7 +67,7 @@ describe('GoalsPage', () => {
     stubFetch({ '/views/hider/latest': { ...VIEW, self: { ...VIEW.self, action_points: 0 } }, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/goals');
     await screen.findByText('Team reward 1 / 3');
-    const button = within(rowFor('S1 NETWORK >= 3')).getByRole('button', { name: 'Complete' }) as HTMLButtonElement;
+    const button = within(rowFor('S1 NETWORK >= 3')).getByRole('button', { name: 'Complete (0 AP available)' }) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
   });
 

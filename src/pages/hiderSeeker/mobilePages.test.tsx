@@ -34,8 +34,8 @@ describe('mobile-width pages', () => {
     for (const row of rows.slice(1)) {
       expect(within(row).getAllByRole('cell').length).toBe(1);
     }
-    expect(rows[1].textContent).toBe('Server 0HEAT ■ ERR · SEEK ·ConnectRemove server (1 LOA)');
-    expect(rows[2].textContent).toBe('Server 1HEAT · ERR ■ SEEK ■OpenDisconnectRemove server (1 LOA)');
+    expect(rows[1].textContent).toBe('Server 0HEAT ■ ERR · SEEK ·Connect (4 connections available)Remove server (1 LOA available)');
+    expect(rows[2].textContent).toBe('Server 1HEAT · ERR ■ SEEK ■OpenDisconnectRemove server (1 LOA available)');
     expect(rows[3].textContent).toBe('Server 2: empty');
     expect(within(rows[1]).getByRole('link', { name: 'Server 0' }).getAttribute('href')).toBe('/hs/m1/servers/0');
     expect(rows[2].textContent).not.toContain('YOU');
@@ -47,7 +47,7 @@ describe('mobile-width pages', () => {
     stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/rack');
     await screen.findByText('Server 1');
-    expect(screen.queryAllByRole('button', { name: 'Connect' }).length).toBe(2);
+    expect(screen.queryAllByRole('button', { name: /^Connect \(\d+ connections available\)$/ }).length).toBe(2);
     expect(screen.getAllByRole('button', { name: 'Open' }).length).toBe(1);
     expect(screen.getAllByRole('button', { name: 'Disconnect' }).length).toBe(1);
   });
@@ -58,10 +58,10 @@ describe('mobile-width pages', () => {
     renderAt('alice', '/hs/m1/rack');
     await screen.findByText('Server 3');
     const rows = rackRows();
-    expect(screen.getAllByRole('button', { name: 'Connect' }).length).toBe(3);
+    expect(screen.getAllByRole('button', { name: /^Connect \(\d+ connections available\)$/ }).length).toBe(3);
     expect(screen.queryByRole('button', { name: 'Open' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Disconnect' })).toBeNull();
-    fireEvent.click(within(rows[4]).getByRole('button', { name: 'Connect' }));
+    fireEvent.click(within(rows[4]).getByRole('button', { name: /^Connect \(\d+ connections available\)$/ }));
     expect(await screen.findByText('APPLIED: 0 ticks advanced, now tick 17.')).toBeTruthy();
     expect(postedIntent(fetchFn)).toEqual({ type: 'CONNECT', server_id: 3 });
   });
@@ -71,7 +71,7 @@ describe('mobile-width pages', () => {
     stubFetch({ '/views/hider/latest': off, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/rack');
     await screen.findByText('Server 3');
-    for (const button of screen.getAllByRole('button', { name: 'Connect' })) {
+    for (const button of screen.getAllByRole('button', { name: /^Connect \(\d+ connections available\)$/ })) {
       expect(button.hasAttribute('disabled')).toBe(true);
     }
   });
@@ -96,7 +96,7 @@ describe('mobile-width pages', () => {
     stubFetch({ '/views/hider/latest': over, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/rack');
     await screen.findByText('Server 1');
-    expect(screen.queryByRole('button', { name: 'Connect' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Connect \(\d+ connections available\)$/ })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Disconnect' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Open' })).toBeTruthy();
   });
@@ -115,7 +115,7 @@ describe('mobile-width pages', () => {
     await screen.findByText('Team reward 1 / 3');
     const rows = rackRows();
     expect(rows.map((row) => row.textContent)).toEqual([
-      'RequirementsRewards', 'S0 CPU >= 401 reward pointComplete', 'S1 NETWORK >= 31 reward pointComplete',
+      'RequirementsRewards', 'S0 CPU >= 401 reward pointComplete (6 AP available)', 'S1 NETWORK >= 31 reward pointComplete (6 AP available)',
     ]);
     expect(screen.queryByText('ID')).toBeNull();
     expect(screen.queryByText('Status')).toBeNull();

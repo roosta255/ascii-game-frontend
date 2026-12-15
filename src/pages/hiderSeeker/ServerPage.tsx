@@ -6,6 +6,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import Sparkline from '../../hiderSeeker/Sparkline';
 import { METRIC_ORDER } from '../../hiderSeeker/viewText';
 import { formatEnumName } from '../../functions/formatEnumName';
+import { availableText, connectionsAvailableText } from '../../hiderSeeker/available';
 
 export function ServerPage() {
   const { serverId: serverIdParam } = useParams<{ serverId: string }>();
@@ -156,7 +157,7 @@ export function ServerPage() {
         <>
           <button disabled={view.team_connections === 0}
             onClick={() => run(() => client.submitMove(view.match_id, view.self.account, view.revision, "PLAY", { type: "CONNECT", server_id: n }))}>
-            Connect (uses 1 of {view.team_connections} team connections)
+            Connect ({connectionsAvailableText(view)})
           </button>
         </>
       )}
@@ -171,7 +172,7 @@ export function ServerPage() {
         <div>
           <button disabled={view.self.loa < 1}
             onClick={() => run(() => client.submitMove(view.match_id, view.self.account, view.revision, "PLAY", { type: "REMOVE_SERVER", server_id: n }))}>
-            Remove server (1 LOA)
+            Remove server ({availableText(view, ["LOA"])})
           </button>
         </div>
       )}

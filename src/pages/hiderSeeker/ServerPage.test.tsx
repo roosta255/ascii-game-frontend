@@ -59,7 +59,7 @@ describe('ServerPage', () => {
     expect(screen.queryByText(/connected to server/)).toBeNull();
     expect(screen.queryByRole('link', { name: 'Go to server 1' })).toBeNull();
     // HS-360: a hider on another server can still connect to this one
-    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Connect (uses 1 of 4 team connections)', 'Remove server (1 LOA)']);
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Connect (4 connections available)', 'Remove server (1 LOA available)']);
     expect(screen.queryByRole('button', { name: 'Act on this server' })).toBeNull();
   });
 
@@ -71,14 +71,14 @@ describe('ServerPage', () => {
     // Check that the buttons are now rendered instead of links
     const actButton = screen.getByRole('button', { name: 'Act on this server' });
     expect(actButton).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Remove server (1 LOA)' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Remove server (1 LOA available)' })).toBeTruthy();
   });
 
   it('Milestone 51: after a move the server page stays, with the result below it', async () => {
     const notConnected = { ...HIDER_VIEW, self: { ...HIDER_VIEW.self, server_id: null, connected_server_ids: [] } };
     stubFetch({ '/intents': { status: 'APPLIED', ticks_advanced: 0, tick: 17 }, '/views/hider/latest': notConnected, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/servers/0');
-    fireEvent.click(await screen.findByRole('button', { name: 'Connect (uses 1 of 4 team connections)' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Connect (4 connections available)' }));
     expect(await screen.findByText('APPLIED: 0 ticks advanced, now tick 17.')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Server 0' })).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Back' })).toBeNull();
@@ -89,7 +89,7 @@ describe('ServerPage', () => {
     const fetchFn = stubFetch({ '/views/hider/latest': notConnected, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/servers/0');
     expect(await screen.findByRole('heading', { name: 'Server 0' })).toBeTruthy();
-    const connectButton = screen.getByRole('button', { name: 'Connect (uses 1 of 4 team connections)' });
+    const connectButton = screen.getByRole('button', { name: 'Connect (4 connections available)' });
     expect(connectButton).toBeTruthy();
     // Check that button is not disabled by checking if it has the disabled attribute
     expect(connectButton.hasAttribute('disabled')).toBe(false);
@@ -167,7 +167,7 @@ describe('ServerPage', () => {
     await screen.findByRole('list', { name: 'Event log' });
     
     const actButton = await screen.findByRole('button', { name: 'Act on this server' });
-    const removeButton = screen.getByRole('button', { name: 'Remove server (1 LOA)' });
+    const removeButton = screen.getByRole('button', { name: 'Remove server (1 LOA available)' });
     // Each button sits in its own block, so they never share a line.
     expect(actButton.parentElement?.tagName).toBe('DIV');
     expect(removeButton.parentElement?.tagName).toBe('DIV');
@@ -189,7 +189,7 @@ describe('ServerPage', () => {
     const fetchFn = stubFetch({ '/intents': { status: 'APPLIED', ticks_advanced: 0, tick: 17 }, '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/servers/1');
     await screen.findByRole('list', { name: 'Event log' });
-    fireEvent.click(await screen.findByRole('button', { name: 'Remove server (1 LOA)' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove server (1 LOA available)' }));
     expect(await screen.findByText('APPLIED: 0 ticks advanced, now tick 17.')).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Remove server 1?' })).toBeNull();
     const calls = fetchFn.mock.calls as unknown as [string, RequestInit | undefined][];
@@ -200,7 +200,7 @@ describe('ServerPage', () => {
   it('Milestone 51: Remove server is disabled with no LOA', async () => {
     stubFetch({ '/views/hider/latest': { ...HIDER_VIEW, self: { ...HIDER_VIEW.self, loa: 0 } }, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/servers/1');
-    const button = await screen.findByRole('button', { name: 'Remove server (1 LOA)' });
+    const button = await screen.findByRole('button', { name: 'Remove server (0 LOA available)' });
     expect(button.hasAttribute('disabled')).toBe(true);
   });
 

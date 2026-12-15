@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { rackSlots, serverAccess, connectedServerIds } from "../../hiderSeeker/rack";
 import { moveBlockedReason } from "../../hiderSeeker/statusLine";
 import { previewMove } from "../../hiderSeeker/turnPreview";
+import { availableText, connectionsAvailableText } from "../../hiderSeeker/available";
 
 export function RackPage() {
   const { mode, view, publicView, client, run } = useHsMatch();
@@ -54,7 +55,7 @@ export function RackPage() {
               {canMove && access === "DISCONNECTED" && (
                 <button disabled={currentView.team_connections === 0}
                         onClick={() => run(() => client.submitMove(currentView.match_id, currentView.self.account, currentView.revision, "PLAY", { type: "CONNECT", server_id: id }))}>
-                  Connect
+                  Connect ({connectionsAvailableText(currentView)})
                 </button>
               )}
               {access === "HERE" && (
@@ -70,7 +71,7 @@ export function RackPage() {
               {canMove && (
                 <button disabled={currentView.self.loa < 1}
                         onClick={() => run(() => client.submitMove(currentView.match_id, currentView.self.account, currentView.revision, "PLAY", { type: "REMOVE_SERVER", server_id: id }))}>
-                  Remove server (1 LOA)
+                  Remove server ({availableText(currentView, ["LOA"])})
                 </button>
               )}
             </div>
@@ -98,7 +99,7 @@ export function RackPage() {
         {table}
         <button disabled={currentView.self.loa < 1}
                 onClick={() => run(() => client.submitMove(currentView.match_id, currentView.self.account, currentView.revision, "PLAY", { type: "ADD_SERVER" }))}>
-          Add server (1 LOA)
+          Add server ({availableText(currentView, ["LOA"])})
         </button>
         <p>{previewMove(currentView, "ADD_SERVER").summary}</p>
       </>

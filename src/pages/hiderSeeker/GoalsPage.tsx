@@ -1,3 +1,4 @@
+import { availableText } from "../../hiderSeeker/available";
 import { useHsMatch } from "../../hiderSeeker/HsMatchContext";
 import { HiderOnly } from "./HsLayout";
 import { requirementText } from "../../hiderSeeker/goals";
@@ -73,7 +74,7 @@ export function GoalsPage() {
                   onClick={() => run(() => client.submitMove(matchId, view.self.account, view.revision, "PLAY",
                     { type: "PAY_GOAL", goal_id: goal.goal_id }))}
                 >
-                  Complete
+                  Complete ({availableText(view, ["ACTION_POINTS"])})
                 </button>
               </td>
             </tr>
