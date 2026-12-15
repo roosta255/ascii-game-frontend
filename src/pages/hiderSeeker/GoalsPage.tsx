@@ -1,9 +1,7 @@
-import { availableText } from "../../hiderSeeker/available";
 import { useHsMatch } from "../../hiderSeeker/HsMatchContext";
 import { HiderOnly } from "./HsLayout";
 import { requirementText } from "../../hiderSeeker/goals";
 import { rewardText } from "../../hiderSeeker/rewardText";
-import { apCost } from "../../hiderSeeker/actions";
 import { moveBlockedReason } from "../../hiderSeeker/statusLine";
 import { CARD_TABLE_STYLE, CARD_HEAD_ROW_STYLE, CARD_HEAD_CELL_STYLE, CARD_ROW_STYLE, CARD_CELL_STYLE } from "../../hiderSeeker/cards";
 
@@ -40,9 +38,9 @@ export function GoalsPage() {
     );
   }
   
-  // FE-301: Complete works only on a ready goal, while the viewer may move
-  // and can pay PAY_GOAL's AP.
-  const canPay = moveBlockedReason(view) === null && view.self.action_points >= apCost(view, "PAY_GOAL");
+  // FE-301: Complete works only on a ready goal, while the viewer may move.
+  // It costs nothing (milestone 55).
+  const canPay = moveBlockedReason(view) === null;
   
   return (
     <HiderOnly>
@@ -75,7 +73,7 @@ export function GoalsPage() {
                   onClick={() => run(() => client.submitMove(matchId, view.self.account, view.revision, "PLAY",
                     { type: "PAY_GOAL", goal_id: goal.goal_id }))}
                 >
-                  Complete ({availableText(view, ["ACTION_POINTS"])})
+                  Complete
                 </button>
               </td>
             </tr>

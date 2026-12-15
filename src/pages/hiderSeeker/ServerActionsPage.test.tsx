@@ -2,7 +2,8 @@
 import { screen, fireEvent, within } from '@testing-library/react';
 import { renderAt, stubFetch, MATCH, HIDER_VIEW, PUBLIC_VIEW } from './testSupport';
 
-const MOVE_RESULT = { status: 'APPLIED', rule_outcome: 'ACCEPTED', ticks_advanced: 0, tick: 17, pending_applied: [] };
+// Milestone 55: every play takes one tick.
+const MOVE_RESULT = { status: 'APPLIED', rule_outcome: 'ACCEPTED', ticks_advanced: 1, tick: 18, pending_applied: [] };
 
 describe('ServerActionsPage', () => {
   it('HSUI-191: as alice, Play on Boost CPU shows the result', async () => {
@@ -16,8 +17,8 @@ describe('ServerActionsPage', () => {
     expect(boost.textContent).toContain('Boost CPU');
     expect(boost.textContent).toContain('cpu +15');
     expect(screen.queryAllByRole('button', { name: 'Queue' }).length).toBe(0);
-    fireEvent.click(within(boost).getByRole('button', { name: 'Play (6 AP available)' }));
-    expect(await screen.findByText('APPLIED: 0 ticks advanced, now tick 17.')).toBeTruthy();
+    fireEvent.click(within(boost).getByRole('button', { name: 'Play' }));
+    expect(await screen.findByText('APPLIED: 1 tick advanced, now tick 18.')).toBeTruthy();
     const calls = fetchFn.mock.calls as unknown as [string, RequestInit | undefined][];
     const post = calls.find(([, init]) => init?.method === 'POST')!;
     const body = JSON.parse(String(post[1]!.body));
@@ -45,7 +46,7 @@ describe('ServerActionsPage', () => {
     renderAt('alice', '/hs/m1/servers/1/actions');
     expect(await screen.findByRole('list', { name: 'Event log' })).toBeTruthy();
     const rows = within(screen.getByRole('table')).getAllByRole('row');
-    fireEvent.click(within(rows[3]).getByRole('button', { name: 'Play (6 AP available)' }));
+    fireEvent.click(within(rows[3]).getByRole('button', { name: 'Play' }));
     expect(await screen.findByText('The match moved on to revision 12. Check the new state and resubmit.')).toBeTruthy();
   });
 
@@ -76,7 +77,7 @@ describe('ServerActionsPage', () => {
     
     // Test that Play button sends correct server_id
     const fetchFn = stubFetch({ '/views/hider/latest': viewWithMultipleConnections, '/intents': MOVE_RESULT, '/matches/m1': MATCH });
-    fireEvent.click(within(rows[3]).getByRole('button', { name: 'Play (6 AP available)' }));
+    fireEvent.click(within(rows[3]).getByRole('button', { name: 'Play' }));
     
     // Check that the request body contains the correct server_id
     const calls = fetchFn.mock.calls as unknown as [string, RequestInit | undefined][];
@@ -104,15 +105,16 @@ describe('ServerActionsPage', () => {
   });
 
   // FE-464: a hider view whose server 1 lists its playable actions (46e).
+  // Milestone 55: an action lists only real costs; most have none.
   const ACTIONS_VIEW = {
     ...HIDER_VIEW,
     servers: HIDER_VIEW.servers.map((server: any) => server.server_id !== 1 ? server : {
       ...server,
       actions: [
-        { type: 'CRASH_PAYMENTS', costs: [{ resource: 'ACTION_POINTS', amount: 4 }], effects: ['Withdraw PAYMENT_PROCESSING from the triggering server.'] },
-        { type: 'REROUTE_PAYMENTS', costs: [{ resource: 'ACTION_POINTS', amount: 6 }, { resource: 'LOA', amount: 1 }], effects: ['Move PAYMENT_PROCESSING to the triggering server.', 'Raise heat by 2.'] },
-        { type: 'BOOST_CPU', costs: [{ resource: 'ACTION_POINTS', amount: 2 }], effects: [] },
-        { type: 'DISCONNECT', costs: [{ resource: 'ACTION_POINTS', amount: 0 }], effects: [] },
+        { type: 'CRASH_PAYMENTS', costs: [], effects: ['Withdraw PAYMENT_PROCESSING from the triggering server.'] },
+        { type: 'REROUTE_PAYMENTS', costs: [{ resource: 'LOA', amount: 1 }], effects: ['Move PAYMENT_PROCESSING to the triggering server.', 'Raise heat by 2.'] },
+        { type: 'BOOST_CPU', costs: [], effects: [] },
+        { type: 'DISCONNECT', costs: [], effects: [] },
       ],
     }),
   };
@@ -123,17 +125,19 @@ describe('ServerActionsPage', () => {
     expect(await screen.findByRole('list', { name: 'Event log' })).toBeTruthy();
     const rows = within(screen.getByRole('table')).getAllByRole('row');
     expect(rows.length).toBe(5); // header + 4 actions
-    expect(rows[1].textContent).toContain('4 AP');
+    expect(rows[1].textContent).toContain('Cost: free');
     expect(rows[1].textContent).toContain('Withdraw PAYMENT_PROCESSING from the triggering server.');
-    expect(rows[2].textContent).toContain('6 AP, 1 LOA');
+    expect(rows[2].textContent).toContain('Cost: 1 LOA');
     expect(rows[2].textContent).toContain('Move PAYMENT_PROCESSING to the triggering server.; Raise heat by 2.');
     // An old action without effect texts keeps today's effect text.
     expect(rows[3].textContent).toContain('Boost CPU');
     expect(rows[3].textContent).toContain('cpu +15');
-    expect(rows[4].textContent).toContain('0 AP');
-    // Milestone 51: each Play button says how much of what it spends the player has.
-    expect(within(rows[1]).getByRole('button').textContent).toBe('Play (6 AP available)');
-    expect(within(rows[2]).getByRole('button').textContent).toBe('Play (6 AP, 1 LOA available)');
+    expect(rows[4].textContent).toContain('Cost: free');
+    // Milestone 51: each Play button says how much of what it spends the player
+    // has; a free action's button says just Play (milestone 55).
+    expect(within(rows[1]).getByRole('button').textContent).toBe('Play');
+    expect(within(rows[2]).getByRole('button').textContent).toBe('Play (1 LOA available)');
+    expect(screen.queryByText(/AP/)).toBeNull();
     expect(screen.queryByText('Configure server')).toBeNull();
   });
 
@@ -145,20 +149,22 @@ describe('ServerActionsPage', () => {
     expect(within(table).getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Action']);
     const rows = within(table).getAllByRole('row');
     const lines = Array.from(rows[2].children).map((cell) => cell.textContent);
-    expect(lines[1]).toBe('Cost: 6 AP, 1 LOA');
+    expect(lines[1]).toBe('Cost: 1 LOA');
     expect(lines[2]).toBe('Effect: Move PAYMENT_PROCESSING to the triggering server.; Raise heat by 2.');
-    expect(lines[3]!.startsWith('If played now: ')).toBe(true);
+    expect(lines[3]).toBe('If played now: Takes 1 tick. The seeker acts in it.');
     for (const row of rows.slice(1)) {
       expect((row as HTMLElement).style.borderRadius).toBe('4px'); // each action is a card
       for (const cell of Array.from(row.children) as HTMLElement[]) expect(cell.style.display).toBe('block');
     }
   });
 
-  it('Milestone 54: the fixed rows label their AP cost', async () => {
+  it('Milestone 55: the fixed rows are free and their buttons name no resource', async () => {
     stubFetch({ '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/servers/1/actions');
     expect(await screen.findByRole('list', { name: 'Event log' })).toBeTruthy();
-    expect(screen.getAllByText(/^Cost: \d+ AP$/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Cost: free').length).toBe(6);
+    expect(screen.getAllByRole('button', { name: 'Play' }).length).toBe(6);
+    expect(screen.queryByText(/AP/)).toBeNull();
   });
 
   it('FE-460: without an actions list the page falls back to the fixed rows', async () => {
@@ -175,8 +181,8 @@ describe('ServerActionsPage', () => {
     renderAt('alice', '/hs/m1/servers/1/actions');
     expect(await screen.findByRole('list', { name: 'Event log' })).toBeTruthy();
     const rows = within(screen.getByRole('table')).getAllByRole('row');
-    fireEvent.click(within(rows[2]).getByRole('button', { name: 'Play (6 AP, 1 LOA available)' }));
-    expect(await screen.findByText('APPLIED: 0 ticks advanced, now tick 17.')).toBeTruthy();
+    fireEvent.click(within(rows[2]).getByRole('button', { name: 'Play (1 LOA available)' }));
+    expect(await screen.findByText('APPLIED: 1 tick advanced, now tick 18.')).toBeTruthy();
     const calls = fetchFn.mock.calls as unknown as [string, RequestInit | undefined][];
     const post = calls.find(([, init]) => init?.method === 'POST')!;
     const body = JSON.parse(String(post[1]!.body));

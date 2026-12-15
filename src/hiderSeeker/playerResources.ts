@@ -1,20 +1,14 @@
 import { connectionCounts } from "./statusLine";
 
 export function resourceRows(view: {
-  self: { action_points: number; loa: number; server_id: number | null; connected_server_ids: number[]; resources_by_name?: Record<string, number> };
+  self: { loa: number; server_id: number | null; connected_server_ids: number[]; resources_by_name?: Record<string, number> };
   team_connections: number;
   team_connections_total: number;
-  rules: { ap_cap: number; ap_regen_per_tick: number };
   team: Array<{ server_id: number | null; connected_server_ids: number[] }>;
   team_reward: number;
   reward_target: number;
 }): Array<{ name: string; value: string; limit: string; spentBy: string }> {
   const counts = connectionCounts(view);
-  
-  // Action points
-  const ap = view.self.action_points;
-  const apCap = view.rules.ap_cap;
-  const apRegen = view.rules.ap_regen_per_tick;
   
   // Connections available, in use, lost, total
   const available = counts.available;
@@ -27,12 +21,6 @@ export function resourceRows(view: {
   
   // Build the basic rows
   let rows = [
-    {
-      name: "Action points",
-      value: ap.toString(),
-      limit: `+${apRegen}/tick up to ${apCap}`,
-      spentBy: "server actions"
-    },
     {
       name: "LOA",
       value: view.self.loa.toString(),

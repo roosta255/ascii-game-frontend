@@ -1,39 +1,7 @@
-// Computes turn previews from the hider view's rules (how many ticks a move advances before it applies, design doc section 3.2) and a readable summary of a move response.
+// Computes turn previews (every play takes one tick, hider-seeker milestone 55)
+// and a readable summary of a move response.
 export interface HsRules {
-  ap_regen_per_tick: number;
-  ap_cap: number;
   max_advance_ticks: number;
-  action_ap_costs: Record<string, number>;
-}
-
-/**
- * Calculates how many ticks are needed to afford a given AP cost.
- * 
- * @param actionPoints - Current action points
- * @param apCost - Cost of the action in AP
- * @param rules - The hider view's rules
- * @returns Number of ticks needed, or null if unaffordable within max_advance_ticks
- */
-export function ticksToAfford(actionPoints: number, apCost: number, rules: HsRules): number | null {
-  // If we already have enough AP, no ticks needed
-  if (actionPoints >= apCost) {
-    return 0;
-  }
-  
-  // If the cost exceeds the cap, it's impossible to afford
-  if (apCost > rules.ap_cap) {
-    return null;
-  }
-  
-  // Calculate ticks needed using ceiling division
-  const ticksNeeded = Math.ceil((apCost - actionPoints) / rules.ap_regen_per_tick);
-  
-  // Return null if it would take more than max_advance_ticks
-  if (ticksNeeded > rules.max_advance_ticks) {
-    return null;
-  }
-  
-  return ticksNeeded;
 }
 
 /**
@@ -50,47 +18,24 @@ export function tickCount(ticks: number): string {
  * Interface for move preview objects.
  */
 export interface MovePreview {
-  // Ticks before the move applies (0: now), or null when it never can.
+  // Ticks the move takes (always 1), or null when it can't be played.
   ticks: number | null;
   summary: string;
 }
 
 /**
- * Calculates how many ticks a move will advance before applying.
- * 
+ * Previews a move: since milestone 55 every play takes exactly one tick
+ * (the seeker acts in it) and costs no action points. ADD_SERVER needs 1 LOA.
+ *
  * @param view - The hider view object
  * @param intentType - Type of intent to preview
  * @returns Move preview with ticks and summary
  */
 export function previewMove(view: any, intentType: string): MovePreview {
-  // Determine cost from the view's rules, defaulting to 0 if not found
-  const cost = view.rules.action_ap_costs[intentType] ?? 0;
-  
-  // Special case for ADD_SERVER - it requires 1 LOA
-  let ticks: number | null;
   if (intentType === 'ADD_SERVER' && view.self.loa < 1) {
-    ticks = null;
-  } else {
-    ticks = ticksToAfford(view.self.action_points, cost, view.rules);
+    return { ticks: null, summary: 'Needs 1 LOA.' };
   }
-  
-  // Build summary based on ticks
-  if (ticks === null) {
-    return {
-      ticks: null,
-      summary: `Never affordable within ${view.rules.max_advance_ticks} ticks.`
-    };
-  } else if (ticks === 0) {
-    return {
-      ticks: 0,
-      summary: 'Applies now. No ticks pass.'
-    };
-  } else {
-    return {
-      ticks,
-      summary: `Advances ${tickCount(ticks)}, then applies. The seeker acts each tick.`
-    };
-  }
+  return { ticks: 1, summary: 'Takes 1 tick. The seeker acts in it.' };
 }
 
 /**

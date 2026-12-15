@@ -22,7 +22,7 @@ describe('connectionCounts', () => {
 
 describe('hiderStatusLine', () => {
   it('generates the correct status line for a connected hider', () => {
-    expect(hiderStatusLine(HIDER_VIEW)).toBe('T17 ACTIVE │ AP 6/10 │ CONN 4 free · 2 in use │ LOA 1 │ ON S1');
+    expect(hiderStatusLine(HIDER_VIEW)).toBe('T17 ACTIVE │ CONN 4 free · 2 in use │ LOA 1 │ ON S1');
   });
 
   it('generates the correct status line for a disconnected hider', () => {
@@ -35,7 +35,7 @@ describe('hiderStatusLine', () => {
       },
     };
 
-    expect(hiderStatusLine(disconnectedView)).toBe('T17 ACTIVE │ AP 6/10 │ CONN 4 free · 1 in use │ LOA 1 │ OFF');
+    expect(hiderStatusLine(disconnectedView)).toBe('T17 ACTIVE │ CONN 4 free · 1 in use │ LOA 1 │ OFF');
   });
   
   it('HSUI-170a', () => {
@@ -47,7 +47,7 @@ describe('hiderStatusLine', () => {
       )
     };
 
-    expect(hiderStatusLine(view)).toBe('T17 ACTIVE │ AP 6/10 │ CONN 4 free · 2 in use │ LOA 1 │ ON S1');
+    expect(hiderStatusLine(view)).toBe('T17 ACTIVE │ CONN 4 free · 2 in use │ LOA 1 │ ON S1');
   });
 
   it('generates the correct status line for a hider with multiple connections', () => {
@@ -66,7 +66,7 @@ describe('hiderStatusLine', () => {
       }))
     };
 
-    expect(hiderStatusLine(multiConnectionView)).toBe('T17 ACTIVE │ AP 6/10 │ CONN 4 free · 2 in use │ LOA 1 │ ON S1 S4');
+    expect(hiderStatusLine(multiConnectionView)).toBe('T17 ACTIVE │ CONN 4 free · 2 in use │ LOA 1 │ ON S1 S4');
   });
 });
 

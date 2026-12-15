@@ -20,7 +20,7 @@ const off = { heat: false, errors: false, seeker_connected: false };
 export const HIDER_VIEW = {
   match_id: 'm1', audience: 'hider', view_version: 6, phase: 'ACTIVE', tick: 17, revision: 11, winner: null,
   hider_id: 0, hider_count: 3, server_count: 3,
-  self: { hider_id: 0, account: 'alice', status: 'ACTIVE', action_points: 6, server_id: 1, loa: 1, resources: [1, 0, 0, 0, 0, 0, 0, 0], connected_server_ids: [1] },
+  self: { hider_id: 0, account: 'alice', status: 'ACTIVE', server_id: 1, loa: 1, resources: [1, 0, 0, 0, 0, 0, 0, 0], connected_server_ids: [1] },
   team: [
     { hider_id: 1, account: 'bob', status: 'ACTIVE', server_id: 0, connected_server_ids: [0] },
     { hider_id: 2, account: 'carol', status: 'CAPTURED', server_id: null, connected_server_ids: [] },
@@ -39,9 +39,7 @@ export const HIDER_VIEW = {
   ],
   completable_goal_id: 1, team_reward: 1, reward_target: 3,
   rules: {
-    ap_regen_per_tick: 2, ap_cap: 10, max_advance_ticks: 16,
-    action_ap_costs: { ADD_SERVER: 0, REMOVE_SERVER: 0, CONFIGURE_SERVER: 5, SUPPRESS_ERROR: 3, BOOST_CPU: 2,
-                       ROTATE_ROUTE: 4, PAY_GOAL: 10, CONNECT: 0, DISCONNECT: 0 },
+    max_advance_ticks: 16,
     action_effects: { ADD_SERVER: {}, REMOVE_SERVER: {}, CONFIGURE_SERVER: {}, SUPPRESS_ERROR: { errors: -10 },
                       BOOST_CPU: { cpu: 15 }, ROTATE_ROUTE: { network: 5 }, PAY_GOAL: {}, CONNECT: {}, DISCONNECT: {} },
   },

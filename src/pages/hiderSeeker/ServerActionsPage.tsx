@@ -1,7 +1,7 @@
 import { useHsMatch } from "../../hiderSeeker/HsMatchContext";
 import { HiderOnly } from "./HsLayout";
 import { serverAccess, connectedServerIds } from "../../hiderSeeker/rack";
-import { apCost, effectText, SERVER_ACTION_ROWS } from "../../hiderSeeker/actions";
+import { effectText, SERVER_ACTION_ROWS } from "../../hiderSeeker/actions";
 import { previewMove } from "../../hiderSeeker/turnPreview";
 import { moveBlockedReason } from "../../hiderSeeker/statusLine";
 import { actionName } from "../../hiderSeeker/viewText";
@@ -59,19 +59,12 @@ function ServerActionsPageInner() {
           // For legacy rows, entry is a string type
           const type = isLegacyRow ? entry : entry.type;
           
-          // Handle cost rendering for legacy rows vs new actions
-          let costText = "0 AP";
-          if (isLegacyRow) {
-            // Legacy row - use apCost function
-            const ap = apCost(view, type);
-            costText = `${ap}`;
-          } else {
-            // New action - handle costs array
-            if (Array.isArray(entry.costs) && entry.costs.length > 0) {
-              const costParts = entry.costs.map((cost: any) => `${cost.amount} ${resourceLabel(cost.resource)}`);
-              costText = costParts.join(", ");
-            }
-          }
+          // Milestone 55: no action costs action points. An action lists only
+          // its real costs (LOA, Cash...); one with none is free.
+          const costs = !isLegacyRow && Array.isArray(entry.costs) ? entry.costs : [];
+          const costText = costs.length > 0
+            ? costs.map((cost: any) => `${cost.amount} ${resourceLabel(cost.resource)}`).join(", ")
+            : "free";
           
           // Handle effect rendering
           let effectTextValue = "";
@@ -89,15 +82,14 @@ function ServerActionsPageInner() {
           }
           
           const preview = previewMove(view, type).summary;
-          // Milestone 51: the button says how much of each resource it spends the player has.
-          const spent = !isLegacyRow && Array.isArray(entry.costs) && entry.costs.length > 0
-            ? entry.costs.map((cost: any) => cost.resource)
-            : ["ACTION_POINTS"];
+          // Milestone 51: the button says how much of each resource it spends the
+          // player has; a free action's button just says Play.
+          const spent: string[] = costs.map((cost: any) => cost.resource);
           
           return (
             <tr key={type} style={CARD_ROW_STYLE}>
               <td style={CARD_CELL_STYLE}><strong>{actionName(type)}</strong></td>
-              <td style={CARD_CELL_STYLE}>Cost: {isLegacyRow ? `${costText} AP` : costText}</td>
+              <td style={CARD_CELL_STYLE}>Cost: {costText}</td>
               <td style={CARD_CELL_STYLE}>Effect: {effectTextValue || "none"}</td>
               <td style={CARD_CELL_STYLE}>If played now: {preview}</td>
               <td style={CARD_CELL_STYLE}>
@@ -107,7 +99,7 @@ function ServerActionsPageInner() {
                   <button 
                     onClick={() => run(() => client.submitMove(matchId, account, view.revision, "PLAY", { type, server_id: n }))}
                   >
-                    Play ({availableText(view, spent)})
+                    {spent.length > 0 ? `Play (${availableText(view, spent)})` : "Play"}
                   </button>
                 )}
               </td>

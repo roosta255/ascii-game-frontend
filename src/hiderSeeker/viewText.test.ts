@@ -14,7 +14,7 @@ import {
 
 const view = {
   match_id: 'hs-1', phase: 'ACTIVE', tick: 3, revision: 9,
-  self: { hider_id: 0, status: 'ACTIVE', action_points: 6, loa: 1, server_id: 0 },
+  self: { hider_id: 0, status: 'ACTIVE', loa: 1, server_id: 0 },
 };
 
 describe('viewText', () => {
@@ -53,7 +53,7 @@ describe('viewText', () => {
   });
 
   it('selfSummary returns correct self summary for single connection', () => {
-    expect(selfSummary(view)).toBe('Hider 0, ACTIVE, 6 AP, 1 LOA, on server 0');
+    expect(selfSummary(view)).toBe('Hider 0, ACTIVE, 1 LOA, on server 0');
   });
 
   it('teammateSummary returns correct teammate summaries for single connection', () => {
@@ -70,7 +70,7 @@ describe('viewText', () => {
         connected_server_ids: [1, 4]
       }
     };
-    expect(selfSummary(multiConnectionView)).toBe('Hider 0, ACTIVE, 6 AP, 1 LOA, on servers 1, 4');
+    expect(selfSummary(multiConnectionView)).toBe('Hider 0, ACTIVE, 1 LOA, on servers 1, 4');
   });
 
   it('teammateSummary returns correct teammate summaries for multiple connections', () => {

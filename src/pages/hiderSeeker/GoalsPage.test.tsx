@@ -2,11 +2,10 @@
 import { screen, fireEvent, within } from '@testing-library/react';
 import { renderAt, stubFetch, MATCH, HIDER_VIEW, PUBLIC_VIEW } from './testSupport';
 
-// Goal 1 is ready (as completable_goal_id says) and has a resource reward;
-// alice has the 10 AP PAY_GOAL costs in these rules.
+// Goal 1 is ready (as completable_goal_id says) and has a resource reward.
+// Completing a goal costs nothing (milestone 55).
 const VIEW = {
   ...HIDER_VIEW,
-  self: { ...HIDER_VIEW.self, action_points: 10 },
   goals: [
     { ...HIDER_VIEW.goals[0], ready: false, resource_rewards: [] },
     { ...HIDER_VIEW.goals[1], ready: true, resource_rewards: [{ resource: 'CASH', distribution: 'SPLIT', amount: 30 }] },
@@ -40,7 +39,7 @@ describe('GoalsPage', () => {
     const fetchFn = stubFetch({ '/views/hider/latest': VIEW, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/goals');
     await screen.findByText('Team reward 1 / 3');
-    const button = within(rowFor('S1 NETWORK >= 3')).getByRole('button', { name: 'Complete (10 AP available)' }) as HTMLButtonElement;
+    const button = within(rowFor('S1 NETWORK >= 3')).getByRole('button', { name: 'Complete' }) as HTMLButtonElement;
     expect(button.disabled).toBe(false);
     fireEvent.click(button);
     const calls = (fetchFn.mock.calls as unknown as [string, RequestInit | undefined][])
@@ -55,7 +54,7 @@ describe('GoalsPage', () => {
     const fetchFn = stubFetch({ '/views/hider/latest': VIEW, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/goals');
     await screen.findByText('Team reward 1 / 3');
-    const button = within(rowFor('S0 CPU >= 40')).getByRole('button', { name: 'Complete (10 AP available)' }) as HTMLButtonElement;
+    const button = within(rowFor('S0 CPU >= 40')).getByRole('button', { name: 'Complete' }) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
     fireEvent.click(button);
     const posts = (fetchFn.mock.calls as unknown as [string, RequestInit | undefined][])
@@ -63,12 +62,14 @@ describe('GoalsPage', () => {
     expect(posts.length).toBe(0);
   });
 
-  it('Complete is disabled when the viewer cannot pay PAY_GOAL (FE-301)', async () => {
-    stubFetch({ '/views/hider/latest': { ...VIEW, self: { ...VIEW.self, action_points: 0 } }, '/matches/m1': MATCH });
+  it('milestone 55: Complete names no resource and is enabled on a ready goal with no action points', async () => {
+    stubFetch({ '/views/hider/latest': VIEW, '/matches/m1': MATCH });
     renderAt('alice', '/hs/m1/goals');
     await screen.findByText('Team reward 1 / 3');
-    const button = within(rowFor('S1 NETWORK >= 3')).getByRole('button', { name: 'Complete (0 AP available)' }) as HTMLButtonElement;
-    expect(button.disabled).toBe(true);
+    const button = within(rowFor('S1 NETWORK >= 3')).getByRole('button') as HTMLButtonElement;
+    expect(button.textContent).toBe('Complete');
+    expect(button.disabled).toBe(false);
+    expect(screen.queryByText(/AP/)).toBeNull();
   });
 
   it('as a spectator', async () => {
