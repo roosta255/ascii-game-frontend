@@ -16,7 +16,7 @@ describe('ServerActionsPage', () => {
     expect(boost.textContent).toContain('Boost CPU');
     expect(boost.textContent).toContain('cpu +15');
     expect(screen.queryAllByRole('button', { name: 'Queue' }).length).toBe(0);
-    fireEvent.click(within(boost).getByRole('button', { name: 'Play' }));
+    fireEvent.click(within(boost).getByRole('button', { name: 'Play (6 AP available)' }));
     expect(await screen.findByText('APPLIED: 0 ticks advanced, now tick 17.')).toBeTruthy();
     const calls = fetchFn.mock.calls as unknown as [string, RequestInit | undefined][];
     const post = calls.find(([, init]) => init?.method === 'POST')!;
@@ -45,7 +45,7 @@ describe('ServerActionsPage', () => {
     renderAt('alice', '/hs/m1/servers/1/actions');
     expect(await screen.findByRole('list', { name: 'Event log' })).toBeTruthy();
     const rows = within(screen.getByRole('table')).getAllByRole('row');
-    fireEvent.click(within(rows[3]).getByRole('button', { name: 'Play' }));
+    fireEvent.click(within(rows[3]).getByRole('button', { name: 'Play (6 AP available)' }));
     expect(await screen.findByText('The match moved on to revision 12. Check the new state and resubmit.')).toBeTruthy();
   });
 
@@ -76,7 +76,7 @@ describe('ServerActionsPage', () => {
     
     // Test that Play button sends correct server_id
     const fetchFn = stubFetch({ '/views/hider/latest': viewWithMultipleConnections, '/intents': MOVE_RESULT, '/matches/m1': MATCH });
-    fireEvent.click(within(rows[3]).getByRole('button', { name: 'Play' }));
+    fireEvent.click(within(rows[3]).getByRole('button', { name: 'Play (6 AP available)' }));
     
     // Check that the request body contains the correct server_id
     const calls = fetchFn.mock.calls as unknown as [string, RequestInit | undefined][];
@@ -131,6 +131,9 @@ describe('ServerActionsPage', () => {
     expect(rows[3].textContent).toContain('Boost CPU');
     expect(rows[3].textContent).toContain('cpu +15');
     expect(rows[4].textContent).toContain('0 AP');
+    // Milestone 51: each Play button says how much of what it spends the player has.
+    expect(within(rows[1]).getByRole('button').textContent).toBe('Play (6 AP available)');
+    expect(within(rows[2]).getByRole('button').textContent).toBe('Play (6 AP, 1 LOA available)');
     expect(screen.queryByText('Configure server')).toBeNull();
   });
 
@@ -148,7 +151,7 @@ describe('ServerActionsPage', () => {
     renderAt('alice', '/hs/m1/servers/1/actions');
     expect(await screen.findByRole('list', { name: 'Event log' })).toBeTruthy();
     const rows = within(screen.getByRole('table')).getAllByRole('row');
-    fireEvent.click(within(rows[2]).getByRole('button', { name: 'Play' }));
+    fireEvent.click(within(rows[2]).getByRole('button', { name: 'Play (6 AP, 1 LOA available)' }));
     expect(await screen.findByText('APPLIED: 0 ticks advanced, now tick 17.')).toBeTruthy();
     const calls = fetchFn.mock.calls as unknown as [string, RequestInit | undefined][];
     const post = calls.find(([, init]) => init?.method === 'POST')!;

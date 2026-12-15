@@ -6,6 +6,7 @@ import { previewMove } from "../../hiderSeeker/turnPreview";
 import { moveBlockedReason } from "../../hiderSeeker/statusLine";
 import { actionName } from "../../hiderSeeker/viewText";
 import { resourceLabel } from "../../hiderSeeker/rewardText";
+import { availableText } from "../../hiderSeeker/available";
 import { Link, useParams } from "react-router-dom";
 
 function ServerActionsPageInner() {
@@ -89,6 +90,10 @@ function ServerActionsPageInner() {
           }
           
           const preview = previewMove(view, type).summary;
+          // Milestone 51: the button says how much of each resource it spends the player has.
+          const spent = !isLegacyRow && Array.isArray(entry.costs) && entry.costs.length > 0
+            ? entry.costs.map((cost: any) => cost.resource)
+            : ["ACTION_POINTS"];
           
           return (
             <tr key={type}>
@@ -103,7 +108,7 @@ function ServerActionsPageInner() {
                   <button 
                     onClick={() => run(() => client.submitMove(matchId, account, view.revision, "PLAY", { type, server_id: n }))}
                   >
-                    Play
+                    Play ({availableText(view, spent)})
                   </button>
                 )}
               </td>
