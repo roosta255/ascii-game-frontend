@@ -65,9 +65,7 @@ export default function HiderSeekerLobbyPage() {
     const response = await client.createMatch(account!, seed, undefined, selectedIntranet);
     
     if (response.status === 201) {
-      // A new match has no players: seat its creator as the first hider.
-      // If the join is refused, the match's lobby still offers Join.
-      await client.joinMatch(response.body.match_id, account!, response.body.revision);
+      // Milestone 56: the backend seats the creator as the first hider.
       navigate(`/hs/${response.body.match_id}`);
     } else {
       setError(response.body?.message ?? `Create failed (${response.status})`);

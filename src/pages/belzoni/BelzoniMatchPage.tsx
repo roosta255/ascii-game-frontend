@@ -46,10 +46,9 @@ export default function BelzoniMatchPage() {
     }
   };
 
-  const back = <p><Link to="/bz">Belzoni matches</Link> · <Link to="/">Main Menu</Link></p>;
-
+  // Milestone 56: no header links line; the Navigation bar below has them.
   if (!view) {
-    return <div style={{ padding: 16 }}>{back}<p>{error ?? "Loading..."}</p><BzMenu matchId={matchId!} /></div>;
+    return <div style={{ padding: 16 }}><p>{error ?? "Loading..."}</p><BzMenu matchId={matchId!} /></div>;
   }
 
   let body;
@@ -104,7 +103,6 @@ export default function BelzoniMatchPage() {
 
   return (
     <div style={{ padding: 16 }}>
-      {back}
       {body}
       {error && <p style={{ color: "red" }}>{error}</p>}
       <BzMenu matchId={matchId!} />

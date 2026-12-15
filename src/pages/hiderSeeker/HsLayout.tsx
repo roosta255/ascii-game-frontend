@@ -15,6 +15,21 @@ export function HsLayout() {
   );
 }
 
+// Milestone 56: before the match pages' own menu exists (loading, lobby),
+// the Main Menu link is listed under "Navigation:" like that menu.
+function MainMenuNav() {
+  return (
+    <>
+      <p>Navigation:</p>
+      <ul aria-label="Navigation">
+        <li>
+          <Link to="/hs">Main Menu</Link>
+        </li>
+      </ul>
+    </>
+  );
+}
+
 function LayoutContent() {
   const { match, mode, error, view, publicView, resultLines } = useHsMatch();
   
@@ -22,7 +37,7 @@ function LayoutContent() {
     return (
       <div style={{ padding: 16 }}>
         <div>{error ?? "Loading..."}</div>
-        <Link to="/hs">Main Menu</Link>
+        <MainMenuNav />
       </div>
     );
   }
@@ -31,7 +46,7 @@ function LayoutContent() {
     return (
       <div style={{ padding: 16 }}>
         <HsLobby />
-        <Link to="/hs">Main Menu</Link>
+        <MainMenuNav />
       </div>
     );
   }
@@ -44,7 +59,7 @@ function LayoutContent() {
     return (
       <div style={{ padding: 16 }}>
         <div>Loading...</div>
-        <Link to="/hs">Main Menu</Link>
+        <MainMenuNav />
       </div>
     );
   }

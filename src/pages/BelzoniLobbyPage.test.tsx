@@ -139,6 +139,15 @@ describe('BelzoniLobbyPage (milestone 54)', () => {
     expect(JSON.parse(String(calls[1][1]!.body))).toEqual({ account: 'alice' });
   });
 
+  it('Milestone 56: a refused create shows its message and stays on the table', async () => {
+    stubApi([[]], 409, { error: 'ALREADY_HOSTING', message: 'This account already hosts an open match' });
+    renderLobby('alice');
+    expect(await screen.findByText('You are in no matches.')).toBeTruthy();
+    screen.getByRole('button', { name: 'Create' }).click();
+    expect(await screen.findByText('This account already hosts an open match')).toBeTruthy();
+    expect(screen.queryByText('Belzoni match page')).toBeNull();
+  });
+
   it('Milestone 6g: the create form has a Biome dropdown from the ruleset, and Create sends the pick', async () => {
     BIOMES = [{ name: 'EGYPTIAN_TOMB', title: 'Egyptian tomb' }, { name: 'MAYAN_TEMPLE', title: '' }];
     const fetchFn = stubApi([[]], 201, { match_id: 'bz-new', player: 0, revision: 0 });

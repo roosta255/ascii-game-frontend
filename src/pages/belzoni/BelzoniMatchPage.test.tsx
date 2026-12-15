@@ -80,6 +80,18 @@ describe('BelzoniMatchPage (milestone 54)', () => {
     expect((fetchFn.mock.calls as unknown as Call[])[0][0]).toBe('/api/v1/belzoni/matches/bz-1?account=alice');
   });
 
+  it('Milestone 56: no header links line; Belzoni matches and Main Menu are only in the Navigation list', async () => {
+    stubMatch([ACTIVE]);
+    renderMatch('alice');
+    await screen.findByRole('table', { name: 'Rooms' });
+    const nav = screen.getByRole('list', { name: 'Navigation' });
+    for (const name of ['Belzoni matches', 'Main Menu']) {
+      const links = screen.getAllByRole('link', { name });
+      expect(links.length).toBe(1);
+      expect(nav.contains(links[0])).toBe(true);
+    }
+  });
+
   it('FE-546: room lines name the lock, traits, objects in the room and dropped loot', () => {
     expect(roomLines(ACTIVE, ACTIVE.rooms[1])).toEqual([
       'Room 1: Burial Chamber', 'Exits: E 2, S 0', 'Lock: Keyed', 'Traits: Dusty', 'Objects: Chest (Barred)']);

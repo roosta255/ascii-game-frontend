@@ -70,6 +70,19 @@ describe('BelzoniRoomPage (milestone 6d)', () => {
     expect(await screen.findByRole('table', { name: 'Objects' })).toBeTruthy();
   });
 
+  it('Milestone 56: the room page has no header links line; its links are in the Navigation list', async () => {
+    stub(VIEW);
+    renderAt('alice', '/bz/bz-1/rooms/1');
+    await screen.findByRole('table', { name: 'Objects' });
+    expect(screen.queryByRole('link', { name: 'Match' })).toBeNull();
+    const nav = screen.getByRole('list', { name: 'Navigation' });
+    for (const name of ['Belzoni matches', 'Main Menu']) {
+      const links = screen.getAllByRole('link', { name });
+      expect(links.length).toBe(1);
+      expect(nav.contains(links[0])).toBe(true);
+    }
+  });
+
   it('FE-549: the room page boxes each object in the room with its description and actions', async () => {
     stub(VIEW);
     renderAt('alice', '/bz/bz-1/rooms/1');

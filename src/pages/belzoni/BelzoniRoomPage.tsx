@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { createBzClient } from "../../belzoni/bzApi";
 import { roomLines } from "../../belzoni/roomRows";
 import { actionText, knowledgeText, objectLines } from "../../belzoni/objectRows";
@@ -42,18 +42,14 @@ export default function BelzoniRoomPage() {
     });
   }, []);
 
-  const back = (
-    <p>
-      <Link to={`/bz/${matchId}`}>Match</Link> · <Link to="/bz">Belzoni matches</Link> · <Link to="/">Main Menu</Link>
-    </p>
-  );
+  // Milestone 56: no header links line; the Navigation bar below has them.
   if (!view) {
-    return <div style={{ padding: 16 }}>{back}<p>{error ?? "Loading..."}</p><BzMenu matchId={matchId!} /></div>;
+    return <div style={{ padding: 16 }}><p>{error ?? "Loading..."}</p><BzMenu matchId={matchId!} /></div>;
   }
 
   const room = (view.rooms ?? []).find((r: any) => String(r.id) === roomId);
   if (!room) {
-    return <div style={{ padding: 16 }}>{back}<p>This room is not known yet.</p><BzMenu matchId={matchId!} /></div>;
+    return <div style={{ padding: 16 }}><p>This room is not known yet.</p><BzMenu matchId={matchId!} /></div>;
   }
 
   const isPlayer = view.audience === "PLAYER";
@@ -74,7 +70,6 @@ export default function BelzoniRoomPage() {
 
   return (
     <div style={{ padding: 16 }}>
-      {back}
       <div data-testid="room-summary" style={CARD_STYLE}>
         {roomLines(view, room).map((line, index) => <div key={index}>{line}</div>)}
         {(room.knowledge ?? []).map((entry: any) => <div key={entry.trait}>{knowledgeText(entry)}</div>)}
