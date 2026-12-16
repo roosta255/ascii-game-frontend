@@ -1,8 +1,9 @@
 import { useHsMatch } from "../../hiderSeeker/HsMatchContext";
 import { matchSummary } from "../../hiderSeeker/viewText";
+import { ViewLink } from "../../ViewLink";
 
 export function HubPage() {
-  const { match, view, mode, publicView } = useHsMatch();
+  const { match, view, mode, publicView, matchId, account } = useHsMatch();
   
   if (!match) {
     return null;
@@ -19,6 +20,7 @@ export function HubPage() {
       {mode === "PLAY" && (
         <p>Team reward {view.team_reward} / {view.reward_target}. Team connections left: {view.team_connections}.</p>
       )}
+      {mode === "PLAY" && matchId && account && <ViewLink game="hs" matchId={matchId} account={account} />}
     </div>
   );
 }

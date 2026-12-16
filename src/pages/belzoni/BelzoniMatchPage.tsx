@@ -6,6 +6,7 @@ import { useAuth } from "../../AuthContext";
 import { formatEnumName } from "../../functions/formatEnumName";
 import { CARD_STYLE } from "../../hiderSeeker/cards";
 import { BzMenu } from "../../belzoni/BzMenu";
+import { ViewLink } from "../../ViewLink";
 
 const client = createBzClient(API_BASE, (url, init) => fetch(url, init));
 
@@ -104,6 +105,10 @@ export default function BelzoniMatchPage() {
   return (
     <div style={{ padding: 16 }}>
       {body}
+      {/* Milestone 59: a seated player's view link. */}
+      {!view.closed && account && view.seats?.some((seat: any) => seat.account === account) && (
+        <ViewLink game="bz" matchId={matchId!} account={account} />
+      )}
       {error && <p style={{ color: "red" }}>{error}</p>}
       <BzMenu matchId={matchId!} />
     </div>

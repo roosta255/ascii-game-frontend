@@ -18,6 +18,8 @@ import { useIsMobile } from "./hooks/useIsMobile";
 import { drawChestAt } from "./drawers/drawChest";
 import { buildEventSentence } from "./functions/buildEventSentence";
 import { FADE_DURATION, HIGHLIGHT_COLOR, NORMAL_COLOR, lerpColor, computeFade, makeEventKey, syncEventTimestamps, resolveAction, computeEventLogRows } from "./functions/eventLogAnimation";
+import { useAuth } from "./AuthContext";
+import { copyText, useViewLink } from "./viewLink";
 import "./MatchRenderer.css";
 
 const DEBUG_KEYFRAMES = import.meta.env.VITE_DEBUG_KEYFRAMES === 'true';
@@ -84,6 +86,10 @@ export default function MatchRenderer({ match, viewedRoomId, setViewedRoomId, ti
   const [flyweights, setFlyweights] = useState<{ roles: FlyweightEntry[]; doors: FlyweightEntry[]; locks: FlyweightEntry[]; items: FlyweightEntry[]; animations: AnimationFlyweight[]; } | null>(null);
   const [lockRules, setLockRules] = useState<any[] | null>(null);
   const [traitPainter, setTraitPainter] = useState<Painter | null>(null);
+  // Milestone 59: the signed-in player's view link, copied by [ COPY VIEW ].
+  const { account: signedInAccount } = useAuth();
+  const viewLinkUrl = useViewLink("pd", match.filename, signedInAccount, true);
+  const [copyViewStatus, setCopyViewStatus] = useState<string | null>(null);
 
   const cellSize = useRef<CellSize | null>(null);
   const sceneRef = useRef<HTMLDivElement | null>(null);
@@ -777,6 +783,13 @@ export default function MatchRenderer({ match, viewedRoomId, setViewedRoomId, ti
     writeText(ox, oy + 3, statusText, statusFg, BG);
     const btn = '[ ' + buttonLabel + ' ]';
     writeText(ox, oy + 5, btn, statusFg, BG, () => { leaveMatch(); });
+    // Milestone 59: copy the view link (shown once the backend gives one).
+    if (viewLinkUrl) {
+      writeText(ox, oy + 7, '[ COPY VIEW ]', 0x888888, BG, () => {
+        copyText(viewLinkUrl, navigator.clipboard).then(setCopyViewStatus);
+      });
+      if (copyViewStatus) writeText(ox, oy + 8, copyViewStatus, 0x888888, BG);
+    }
   }
 
   async function activateLock(direction: number, itemIndex?: number) {
