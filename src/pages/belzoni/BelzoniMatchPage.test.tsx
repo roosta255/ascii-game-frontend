@@ -31,6 +31,10 @@ const ACTIVE = {
 function stubMatch(views: unknown[], postStatus = 200) {
   let read = 0;
   const fetchFn = vi.fn(async (url: string, init?: RequestInit) => {
+    if (url.includes('/view-link')) {
+      const account = new URL(url, 'http://test').searchParams.get('account');
+      return new Response(JSON.stringify({ path: `/api/v1/belzoni/matches/bz-1/shared-view/${account}/abc` }), { status: 200 });
+    }
     if (!init || init.method !== 'POST') {
       const view = views[Math.min(read, views.length - 1)];
       read += 1;
@@ -108,9 +112,28 @@ describe('BelzoniMatchPage (milestone 54)', () => {
     rows.forEach((r) => expect(r.style.borderRadius).toBe('4px'));
     screen.getByRole('button', { name: 'Start' }).click();
     expect(await screen.findByRole('table', { name: 'Rooms' })).toBeTruthy();
-    const calls = fetchFn.mock.calls as unknown as Call[];
+    const calls = (fetchFn.mock.calls as unknown as Call[]).filter(([url]) => !url.includes('/view-link'));
     expect(calls[1][0]).toBe('/api/v1/belzoni/matches/bz-1/start');
     expect(JSON.parse(String(calls[1][1]!.body))).toEqual({ account: 'alice', expected_revision: 2 });
+  });
+
+  it('FE-590: a seated player sees a view link to its shared view', async () => {
+    const fetchFn = stubMatch([LOBBY]);
+    renderMatch('bob');
+    const link = await screen.findByRole('link', { name: 'view' });
+    expect(link.getAttribute('href')).toBe('/api/v1/belzoni/matches/bz-1/shared-view/bob/abc');
+    expect(link.getAttribute('target')).toBe('_blank');
+    const calls = fetchFn.mock.calls as unknown as Call[];
+    expect(calls.map(([url]) => url)).toContain('/api/v1/belzoni/matches/bz-1/view-link?account=bob');
+  });
+
+  it('FE-591: an account without a seat sees no view link and asks for none', async () => {
+    const fetchFn = stubMatch([ACTIVE]);
+    renderMatch('dave');
+    expect(await screen.findByRole('table', { name: 'Rooms' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'view' })).toBeNull();
+    const calls = fetchFn.mock.calls as unknown as Call[];
+    expect(calls.some(([url]) => url.includes('/view-link'))).toBe(false);
   });
 
   it('FE-547: only the host sees Start; a closed match says so', async () => {

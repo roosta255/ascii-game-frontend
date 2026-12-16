@@ -34,7 +34,8 @@ describe('HubPage', () => {
     await screen.findByRole('list', { name: 'Event log' });
     
     // Verify initial fetch was called
-    expect(fetchMock).toHaveBeenCalledTimes(2); // One for /matches/m1, one for /views/hider/latest
+    // One for /matches/m1, one for /views/hider/latest (milestone 59: the view link is fetched once, not polled)
+    expect(fetchMock.mock.calls.filter(([url]) => !String(url).includes('/view-link')).length).toBe(2);
     
     // Milestone 51: the Result page is gone, so navigate to the Player page
     const playerLink = screen.getByRole('link', { name: 'Player' });
@@ -46,7 +47,7 @@ describe('HubPage', () => {
     
     // Verify that no additional fetch to /matches/m1 occurred
     // The fetch mock should still have only the initial two calls
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls.filter(([url]) => !String(url).includes('/view-link')).length).toBe(2);
   });
 
   it('HSUI-175: a spectator sees the watching status line and the Hub', async () => {
@@ -56,6 +57,26 @@ describe('HubPage', () => {
     expect(screen.getByText('m1, ACTIVE, tick 17, revision 11')).toBeTruthy();
     expect(screen.queryByText(/Team reward/)).toBeNull();
     expect(screen.queryAllByRole('table').length).toBe(0);
+  });
+
+  it('HSUI-590: a hider sees a view link to its shared view', async () => {
+    const fetchMock = stubFetch({ '/view-link': { path: '/api/v1/matches/m1/shared-view/alice/abc' },
+                                  '/views/hider/latest': HIDER_VIEW, '/matches/m1': MATCH });
+    renderAt('alice', '/hs/m1');
+    const link = await screen.findByRole('link', { name: 'view' });
+    expect(link.getAttribute('href')).toBe('/api/v1/matches/m1/shared-view/alice/abc');
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toBe('noreferrer');
+    expect(fetchMock.mock.calls.map(([url]) => String(url))).toContain('/api/v1/matches/m1/view-link?account=alice');
+  });
+
+  it('HSUI-591: a spectator sees no view link and asks for none', async () => {
+    const fetchMock = stubFetch({ '/view-link': { path: '/api/v1/matches/m1/shared-view/dave/abc' },
+                                  '/views/public/latest': PUBLIC_VIEW, '/matches/m1': MATCH });
+    renderAt('dave', '/hs/m1');
+    expect(await screen.findByRole('list', { name: 'Event log' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'view' })).toBeNull();
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/view-link'))).toBe(false);
   });
 
   it('HSUI-330: navigation menu displays a "Navigation:" heading with correct structure', async () => {
