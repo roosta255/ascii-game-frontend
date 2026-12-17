@@ -81,7 +81,8 @@ describe('BelzoniMatchPage (milestone 54)', () => {
       'Pillagers: P0 Digger (yours), P1 Porter']);
     expect(screen.getByText('Match bz-1 · Turn 3 · ACTIVE')).toBeTruthy();
     expect(screen.getByText('Objective 1.5 / 8 · Forfeit 0 / 8')).toBeTruthy();
-    expect((fetchFn.mock.calls as unknown as Call[])[0][0]).toBe('/api/v1/belzoni/matches/bz-1?account=alice');
+    const reads = (fetchFn.mock.calls as unknown as Call[]).filter(([url]) => !url.includes('/auto-turn'));
+    expect(reads[0][0]).toBe('/api/v1/belzoni/matches/bz-1?account=alice');
   });
 
   it('Milestone 56: no header links line; Belzoni matches and Main Menu are only in the Navigation list', async () => {
@@ -112,7 +113,7 @@ describe('BelzoniMatchPage (milestone 54)', () => {
     rows.forEach((r) => expect(r.style.borderRadius).toBe('4px'));
     screen.getByRole('button', { name: 'Start' }).click();
     expect(await screen.findByRole('table', { name: 'Rooms' })).toBeTruthy();
-    const calls = (fetchFn.mock.calls as unknown as Call[]).filter(([url]) => !url.includes('/view-link'));
+    const calls = (fetchFn.mock.calls as unknown as Call[]).filter(([url]) => !url.includes('/view-link') && !url.includes('/auto-turn'));
     expect(calls[1][0]).toBe('/api/v1/belzoni/matches/bz-1/start');
     expect(JSON.parse(String(calls[1][1]!.body))).toEqual({ account: 'alice', expected_revision: 2 });
   });
