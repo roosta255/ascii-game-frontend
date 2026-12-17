@@ -54,7 +54,12 @@ export function useTurnReport(matchId: string, account: string | null | undefine
     let stopped = false;
     let timer: ReturnType<typeof setInterval> | undefined;
     const send = async () => {
-      const response = await client.autoTurn(matchId, account, loadTurnOptions(matchId, account));
+      let response;
+      try {
+        response = await client.autoTurn(matchId, account, loadTurnOptions(matchId, account));
+      } catch {
+        return; // network error: the next interval tries again
+      }
       if (stopped) return;
       if (response.status === 200) {
         answers.set(`${matchId}:${account}`, response.body);
