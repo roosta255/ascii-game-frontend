@@ -120,11 +120,6 @@ export default function BelzoniRoomPage() {
         <p>No objects in this room.</p>
       ) : (
         <table aria-label="Objects">
-          <thead>
-            <tr>
-              <th>Object</th>
-            </tr>
-          </thead>
           <tbody>
             {objects.map((object: any) => (
               <tr key={object.id}>

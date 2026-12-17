@@ -114,6 +114,15 @@ describe('BelzoniRoomPage (milestone 6d)', () => {
     expect(within(summary).getByRole('list', { name: 'Room 1 actions' }).textContent).toBe('Inspect lock');
   });
 
+  it('FE-609: the Objects table has no header row; "Objects" is followed by the object cards', async () => {
+    stub(VIEW);
+    renderAt('alice', '/bz/bz-1/rooms/1');
+    const table = await screen.findByRole('table', { name: 'Objects' });
+    expect(within(table).queryAllByRole('columnheader').length).toBe(0);
+    expect(table.querySelector('thead')).toBeNull();
+    expect(within(table).getAllByTestId('object-card').length).toBe(2);
+  });
+
   it('FE-549: a room with no objects, an unknown room, and a spectator', async () => {
     stub(VIEW);
     const first = renderAt('alice', '/bz/bz-1/rooms/0');
