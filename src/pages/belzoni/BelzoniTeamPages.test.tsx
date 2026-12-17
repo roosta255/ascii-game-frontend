@@ -24,7 +24,13 @@ const VIEW = {
   match_id: 'bz-1', phase: 'ACTIVE', outcome: 'NONE', revision: 9, turn: 3, host: 'alice', closed: false,
   audience: 'PLAYER', player: 0, entrance: 0, exit: 0,
   seats: [{ player: 0, account: 'alice' }, { player: 1, account: 'bob' }],
-  meters: { objective: 1.5, objective_threshold: 8, forfeit: 0.5, forfeit_threshold: 8 },
+  meters: { objective: 1.5, objective_threshold: 8, forfeit: 0.5, forfeit_threshold: 8,
+    forfeit_per_turn: 0.125, forfeit_relief_per_objective: 1 },
+  goals: [
+    { index: 0, resource: 'COIN', count: 6, delivered: 6, met: true, met_turn: 2 },
+    { index: 1, resource: 'MUMMY', count: 2, delivered: 1, met: false, met_turn: null },
+  ],
+  hidden_goals: 1, next_goal_turn: 31,
   team: { owned: { ...zeros, CASH: 20, COIN: 4 }, available: { ...zeros, CASH: 18, COIN: 4 } },
   rooms: [{ id: 0, kind: 'ENTRY_HALL', lock: 'NONE', flags: [], neighbors: [null, null, null, null, null, null],
     depot: true, traits: [], knowledge: [], offered: [] }],
@@ -96,7 +102,8 @@ describe('Belzoni navigation, Expedition, Goals and Modifiers (milestone 6f)', (
     stub(VIEW);
     renderAt('/bz/bz-1/expedition');
     await screen.findByText('Coin: 4 (4 free) · worth 0.125 objective each');
-    expect(linesOf(screen.getByTestId('meters-card'))).toEqual(['Goal (objective): 1.5 / 8', 'Loss (forfeit): 0.5 / 8']);
+    expect(linesOf(screen.getByTestId('meters-card'))).toEqual(['Goal (objective): 1.5 / 8', 'Loss (forfeit): 0.5 / 8',
+      'Forfeit +0.125 per turn', 'Forfeit -1 per objective point won']);
     const depot = screen.getAllByTestId('depot-card');
     expect(depot.map((c) => c.textContent)).toEqual(['Cash: 20 (18 free)', 'Coin: 4 (4 free) · worth 0.125 objective each']);
     const pillagers = screen.getAllByTestId('pillager-card');
@@ -108,18 +115,31 @@ describe('Belzoni navigation, Expedition, Goals and Modifiers (milestone 6f)', (
     expect(within(pillagers[0]).getByRole('link', { name: 'room 0' }).getAttribute('href')).toBe('/bz/bz-1/rooms/0');
   });
 
-  it('FE-552: the Goals page boxes the win goal, the loss and each loot resource', async () => {
+  it('FE-1440: the Goals page boxes the win, the loss and each revealed goal, then the hidden count', async () => {
     stub(VIEW);
     renderAt('/bz/bz-1/goals');
-    await screen.findByText('Loot: Mummy');
+    await screen.findByText('Goal 1: deliver 2 Mummy');
     const cards = screen.getAllByTestId('goal-card');
     expectBoxed(cards);
     expect(cards.map(linesOf)).toEqual([
       ['Win: pillage the tomb', 'Objective 1.5 / 8', 'Reaching it ends the match: Pillaged.'],
       ['Loss: forfeit the tomb', 'Forfeit 0.5 / 8', 'Reaching it ends the match: Forfeited.'],
-      ['Loot: Coin', 'Worth 0.125 objective each', 'In the depot: 4'],
-      ['Loot: Mummy', 'Worth 1 objective each', 'In the depot: 0'],
+      ['Goal 0: deliver 6 Coin', 'Delivered 6 / 6', 'Met on turn 2'],
+      ['Goal 1: deliver 2 Mummy', 'Delivered 1 / 2', 'Not met yet'],
     ]);
+    expect(screen.queryByText('Loot: Coin')).toBeNull();   // no ruleset-wide loot list (milestone 14d)
+    expect(screen.getByText('1 more goal; the next is revealed on turn 31.')).toBeTruthy();
+  });
+
+  it('FE-1441: the Goals page says when every goal is revealed, and names several hidden goals', async () => {
+    stub({ ...VIEW, hidden_goals: 0, next_goal_turn: null });
+    const first = renderAt('/bz/bz-1/goals');
+    expect(await screen.findByText('All goals revealed.')).toBeTruthy();
+    first.unmount();
+    stub({ ...VIEW, goals: [], hidden_goals: 2, next_goal_turn: 16 });
+    renderAt('/bz/bz-1/goals');
+    expect(await screen.findByText('2 more goals; the next is revealed on turn 16.')).toBeTruthy();
+    expect(screen.getAllByTestId('goal-card')).toHaveLength(2);
   });
 
   it('FE-553: the Modifiers page boxes each triggered curse; none yet says so', async () => {

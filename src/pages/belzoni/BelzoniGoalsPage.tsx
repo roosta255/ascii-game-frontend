@@ -2,14 +2,16 @@ import { BzMatchFrame } from "./BzMatchFrame";
 import { formatEnumName } from "../../functions/formatEnumName";
 import { CARD_STYLE } from "../../hiderSeeker/cards";
 
-// /bz/<id>/goals (milestone 6f): the win goal, the loss, and each loot
-// resource that counts toward the goal, each in its own box.
+// /bz/<id>/goals (milestone 6f): the win goal, the loss, and (Belzoni
+// milestone 14d) each goal the match has revealed, each in its own box, then
+// how many goals are still hidden and when the next one is revealed.
 export default function BelzoniGoalsPage() {
   return (
     <BzMatchFrame>
-      {(view, ruleset) => {
+      {(view) => {
         const meters = view.meters;
-        const loot = (ruleset?.resources ?? []).filter((r: any) => r.objective_value > 0);
+        const revealed = view.goals ?? [];
+        const hidden = view.hidden_goals ?? 0;
         const goals = [
           { key: "win", lines: [
             "Win: pillage the tomb",
@@ -21,12 +23,15 @@ export default function BelzoniGoalsPage() {
             `Forfeit ${meters.forfeit} / ${meters.forfeit_threshold}`,
             "Reaching it ends the match: Forfeited.",
           ] },
-          ...loot.map((r: any) => ({ key: r.name, lines: [
-            `Loot: ${formatEnumName(r.name)}`,
-            `Worth ${r.objective_value} objective each`,
-            `In the depot: ${view.team.owned[r.name] ?? 0}`,
+          ...revealed.map((goal: any) => ({ key: `goal-${goal.index}`, lines: [
+            `Goal ${goal.index}: deliver ${goal.count} ${formatEnumName(goal.resource)}`,
+            `Delivered ${goal.delivered} / ${goal.count}`,
+            goal.met ? `Met on turn ${goal.met_turn}` : "Not met yet",
           ] })),
         ];
+        const upcoming = hidden === 0
+          ? "All goals revealed."
+          : `${hidden} more ${hidden === 1 ? "goal" : "goals"}; the next is revealed on turn ${view.next_goal_turn}.`;
         return (
           <>
             <h3>Goals</h3>
@@ -49,6 +54,7 @@ export default function BelzoniGoalsPage() {
                 ))}
               </tbody>
             </table>
+            <p>{upcoming}</p>
           </>
         );
       }}

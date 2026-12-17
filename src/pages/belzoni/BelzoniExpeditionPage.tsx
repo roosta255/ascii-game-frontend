@@ -4,7 +4,8 @@ import { depotLine, pillagerLines } from "../../belzoni/expeditionRows";
 import { CARD_STYLE } from "../../hiderSeeker/cards";
 
 // /bz/<id>/expedition (milestone 6f): the goal and loss meters, the depot's
-// resources and every pillager, each boxed.
+// resources and every pillager, each boxed. Belzoni milestone 14d: the meters
+// box also shows the forfeit drift per turn and the relief per objective point.
 export default function BelzoniExpeditionPage() {
   return (
     <BzMatchFrame>
@@ -18,6 +19,10 @@ export default function BelzoniExpeditionPage() {
             <div data-testid="meters-card" style={CARD_STYLE}>
               <div>Goal (objective): {meters.objective} / {meters.objective_threshold}</div>
               <div>Loss (forfeit): {meters.forfeit} / {meters.forfeit_threshold}</div>
+              {meters.forfeit_per_turn !== undefined && <div>Forfeit +{meters.forfeit_per_turn} per turn</div>}
+              {meters.forfeit_relief_per_objective !== undefined && (
+                <div>Forfeit -{meters.forfeit_relief_per_objective} per objective point won</div>
+              )}
             </div>
             <h3>Depot</h3>
             {depot.length === 0 ? (
