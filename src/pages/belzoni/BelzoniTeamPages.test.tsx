@@ -86,9 +86,10 @@ describe('Belzoni navigation, Expedition, Goals and Modifiers (milestone 6f)', (
       expect(nav.previousElementSibling!.textContent).toBe('Navigation:');
       expect(nav.nextElementSibling).toBeNull(); // last on the page
       const links = within(nav).getAllByRole('link');
-      expect(links.map((l) => l.textContent)).toEqual(['Rooms', 'Expedition', 'Goals', 'Modifiers', 'Belzoni matches', 'Main Menu']);
+      expect(links.map((l) => l.textContent)).toEqual(
+        ['Rooms', 'Expedition', 'Goals', 'Modifiers', 'Player', 'Belzoni matches', 'Main Menu']);
       expect(links.map((l) => l.getAttribute('href'))).toEqual(
-        ['/bz/bz-1', '/bz/bz-1/expedition', '/bz/bz-1/goals', '/bz/bz-1/modifiers', '/bz', '/']);
+        ['/bz/bz-1', '/bz/bz-1/expedition', '/bz/bz-1/goals', '/bz/bz-1/modifiers', '/bz/bz-1/player', '/bz', '/']);
     });
 
   it('FE-551: the Expedition page shows the goal and loss meters, the depot and every pillager, boxed', async () => {
