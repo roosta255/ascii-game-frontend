@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from '../../AuthContext';
 import BelzoniMatchPage from './BelzoniMatchPage';
@@ -10,10 +10,20 @@ const RULESET = {
   object_kinds: [{ name: 'CHEST', title: 'Chest' }, { name: 'SARCOPHAGUS', title: 'Sarcophagus' }],
   work_orders: [
     { name: 'INSPECT_LOCK', title: 'Inspect lock', min_workers: 1, max_workers: 1, work_units: 2, costs: [] },
-    { name: 'PRY_OPEN', title: 'Pry open', min_workers: 1, max_workers: 2, work_units: 4,
-      costs: [{ resource: 'CASH', amount: 1 }] },
+    { name: 'PRY_OPEN', title: 'Pry open', group: 'OPEN', min_workers: 1, max_workers: 2, work_units: 4,
+      costs: [{ resource: 'CROWBAR', amount: 1 }] },
+    { name: 'KEY_OPEN', title: 'Open with key', group: 'OPEN', min_workers: 1, max_workers: 1, work_units: 1,
+      costs: [{ resource: 'KEY', amount: 1 }] },
+    { name: 'PICK_LOCK', title: 'Pick lock', group: 'OPEN', min_workers: 1, max_workers: 1, work_units: 3,
+      costs: [{ resource: 'LOCKPICK', amount: 1 }] },
   ],
+  work_groups: [{ name: 'OPEN', title: 'Open' }],
 };
+
+const INSPECT = { work_order: 'INSPECT_LOCK', group: null, free: { ENGINEER: 1, THIEF: 0 }, blocked: null };
+const PRY = { work_order: 'PRY_OPEN', group: 'OPEN', free: { LABORER: 2, ENGINEER: 1 }, blocked: null };
+const KEY = { work_order: 'KEY_OPEN', group: 'OPEN', free: { LABORER: 2, ENGINEER: 1 }, blocked: null };
+const PICK = { work_order: 'PICK_LOCK', group: 'OPEN', free: { ENGINEER: 1 }, blocked: 'MISSING_ITEMS' };
 
 const VIEW = {
   match_id: 'bz-1', phase: 'ACTIVE', outcome: 'NONE', revision: 9, turn: 3, host: 'alice', closed: false,
@@ -23,16 +33,18 @@ const VIEW = {
     { id: 0, kind: 'ENTRY_HALL', lock: 'NONE', flags: [], neighbors: [1, null, null, null, null, null],
       depot: false, traits: [], knowledge: [], offered: [] },
     { id: 1, kind: 'BURIAL_CHAMBER', lock: 'KEYED', flags: [], neighbors: [null, null, 0, null, null, null],
-      depot: false, traits: [], knowledge: [], offered: ['INSPECT_LOCK'] },
+      depot: false, traits: [], knowledge: [], offered: ['INSPECT_LOCK'], orders: [INSPECT] },
   ],
   objects: [
-    { id: 0, kind: 'CHEST', room: 1, lock: 'BARRED', traits: ['DUSTY'], offered: ['INSPECT_LOCK', 'PRY_OPEN'],
+    { id: 0, kind: 'CHEST', room: 1, lock: 'BARRED', traits: ['DUSTY'],
+      offered: ['INSPECT_LOCK', 'KEY_OPEN', 'PRY_OPEN', 'PICK_LOCK'], orders: [INSPECT, KEY, PRY, PICK],
       knowledge: [{ trait: 'TRAPPED', knowledge: 'SUSPECTED', lean: 'PRESENT', present: 2, absent: 1 }] },
     { id: 1, kind: 'SARCOPHAGUS', room: 1, lock: 'NONE', traits: [], offered: [], knowledge: [],
-      contents: [{ resource: 'CASH', amount: 3 }] },
-    { id: 2, kind: 'CHEST', room: 0, lock: 'NONE', traits: [], offered: [], knowledge: [] },
+      contents: [{ resource: 'CASH', amount: 3 }], orders: [] },
+    { id: 2, kind: 'CHEST', room: 0, lock: 'NONE', traits: [], offered: [], knowledge: [], orders: [] },
   ],
-  pillagers: [], dropped: [],
+  pillagers: [{ id: 0, type: 'LABORER' }, { id: 1, type: 'ENGINEER' }], dropped: [], events: [],
+  team: { available: { KEY: 1, CROWBAR: 2, LOCKPICK: 0 }, owned: { KEY: 1, CROWBAR: 2, LOCKPICK: 0 } },
 };
 
 function stub(view: unknown) {
@@ -87,19 +99,19 @@ describe('BelzoniRoomPage (milestone 6d)', () => {
     stub(VIEW);
     renderAt('alice', '/bz/bz-1/rooms/1');
     const table = await screen.findByRole('table', { name: 'Objects' });
-    await screen.findByText('Pry open: 1-2 workers, 4 work, costs 1 Cash');
+    await screen.findByRole('button', { name: 'Open' });
     const cards = within(table).getAllByTestId('object-card');
     expect(cards.length).toBe(2);
     cards.forEach((card) => expect(card.style.borderRadius).toBe('4px'));
     expect(Array.from(cards[0].children).map((line) => line.textContent)).toEqual([
       'Chest (#0)', 'Lock: Barred', 'Traits: Dusty', 'Trapped: probably yes (2 for, 1 against)', 'Actions:',
-      'Inspect lock: 1 worker, 2 workPry open: 1-2 workers, 4 work, costs 1 Cash']);
+      'Inspect lockOpen']);
     expect(within(screen.getByRole('list', { name: 'Object 0 actions' })).getAllByRole('listitem').length).toBe(2);
     expect(Array.from(cards[1].children).map((line) => line.textContent)).toEqual([
       'Sarcophagus (#1)', 'Contents: 3 Cash', 'Actions:', 'No actions now.']);
     const summary = screen.getByTestId('room-summary');
     expect(summary.textContent).toContain('Room 1: Burial Chamber');
-    expect(within(summary).getByRole('list', { name: 'Room 1 actions' }).textContent).toBe('Inspect lock: 1 worker, 2 work');
+    expect(within(summary).getByRole('list', { name: 'Room 1 actions' }).textContent).toBe('Inspect lock');
   });
 
   it('FE-549: a room with no objects, an unknown room, and a spectator', async () => {
@@ -126,5 +138,117 @@ describe('BelzoniRoomPage (milestone 6d)', () => {
       .toBe('Cursed: unsure (1 for, 1 against)');
     expect(actionText(RULESET, 'INSPECT_LOCK')).toBe('Inspect lock: 1 worker, 2 work');
     expect(actionText(null, 'KEY_OPEN')).toBe('Key Open');
+  });
+});
+
+describe('BelzoniRoomPage actions (milestone 9d)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    localStorage.clear();
+  });
+
+  function stubWithCommands(view: unknown, commandResponse: { status: number; body: unknown }) {
+    const calls: { url: string; body: any }[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.includes('/commands')) {
+        calls.push({ url, body: JSON.parse(String(init?.body)) });
+        return new Response(JSON.stringify(commandResponse.body), { status: commandResponse.status });
+      }
+      return new Response(JSON.stringify(url.includes('/ruleset') ? RULESET : view), { status: 200 });
+    }));
+    return calls;
+  }
+
+  it('FE-592: the Open orders are one Open button; a blocked action is disabled with its reason', async () => {
+    const blocked = { ...INSPECT, free: { ENGINEER: 0, THIEF: 0 }, blocked: 'NO_FREE_WORKERS' };
+    stub({ ...VIEW, rooms: [VIEW.rooms[0], { ...VIEW.rooms[1], orders: [{ ...INSPECT, blocked: 'TARGET_BUSY' }] }],
+      objects: [{ ...VIEW.objects[0], orders: [blocked, KEY, PRY, PICK] }, VIEW.objects[1]] });
+    renderAt('alice', '/bz/bz-1/rooms/1');
+    const list = await screen.findByRole('list', { name: 'Object 0 actions' });
+    const buttons = within(list).getAllByRole('button');
+    expect(buttons.map((b) => b.textContent)).toEqual(['Inspect lock', 'Open']);
+    expect((buttons[0] as HTMLButtonElement).disabled).toBe(true);
+    expect((buttons[1] as HTMLButtonElement).disabled).toBe(false);
+    expect(list.textContent).toContain('needs 1 free pillager');
+    const roomList = screen.getByRole('list', { name: 'Room 1 actions' });
+    expect(roomList.textContent).toBe('Inspect lock already being worked');
+  });
+
+  it('FE-593: the Open form offers one item per order and disables a blocked one with its reason', async () => {
+    stub(VIEW);
+    renderAt('alice', '/bz/bz-1/rooms/1');
+    fireEvent.click(await screen.findByRole('button', { name: 'Open' }));
+    const form = screen.getByRole('form', { name: 'Open form' });
+    const radios = within(form).getAllByRole('radio') as HTMLInputElement[];
+    expect(radios.map((r) => r.parentElement?.textContent)).toEqual(['Key', 'Crowbar', 'Lockpick']);
+    expect(radios.map((r) => r.checked)).toEqual([true, false, false]);
+    expect(radios[2].disabled).toBe(true);
+    expect(form.textContent).toContain('(no lockpick)');
+  });
+
+  it('FE-594: counts are limited to the free pillagers and Start waits for a total in range', async () => {
+    stub(VIEW);
+    renderAt('alice', '/bz/bz-1/rooms/1');
+    fireEvent.click(await screen.findByRole('button', { name: 'Open' }));
+    const form = screen.getByRole('form', { name: 'Open form' });
+    fireEvent.click(within(form).getByRole('radio', { name: 'Crowbar' }));
+    const start = within(form).getByRole('button', { name: 'Start' }) as HTMLButtonElement;
+    expect(form.textContent).toContain('Laborer (2 free)');
+    expect(form.textContent).toContain('Total: 0 (needs 1-2)');
+    expect(start.disabled).toBe(true);
+    const laborer = within(form).getByRole('spinbutton', { name: 'Laborer' }) as HTMLInputElement;
+    fireEvent.change(laborer, { target: { value: '5' } });
+    expect(laborer.value).toBe('2');
+    expect(start.disabled).toBe(false);
+    fireEvent.change(within(form).getByRole('spinbutton', { name: 'Engineer' }), { target: { value: '1' } });
+    expect(form.textContent).toContain('Total: 3 (needs 1-2)');
+    expect(start.disabled).toBe(true);
+  });
+
+  it('FE-595: Start sends start_event with worker_counts and closes the form', async () => {
+    const calls = stubWithCommands(VIEW, { status: 200, body: { outcome: 'ACCEPTED' } });
+    renderAt('alice', '/bz/bz-1/rooms/1');
+    fireEvent.click(await screen.findByRole('button', { name: 'Open' }));
+    const form = screen.getByRole('form', { name: 'Open form' });
+    fireEvent.click(within(form).getByRole('radio', { name: 'Crowbar' }));
+    fireEvent.change(within(form).getByRole('spinbutton', { name: 'Laborer' }), { target: { value: '2' } });
+    fireEvent.click(within(form).getByRole('button', { name: 'Start' }));
+    await vi.waitFor(() => expect(screen.queryByRole('form', { name: 'Open form' })).toBeNull());
+    expect(calls.length).toBe(1);
+    expect(calls[0].url).toContain('/api/v1/belzoni/matches/bz-1/commands');
+    expect(calls[0].body).toEqual({
+      account: 'alice', expected_revision: 9,
+      command: { type: 'start_event', work_order: 'PRY_OPEN', target: { kind: 'OBJECT', id: 0 },
+        worker_counts: { LABORER: 2 } },
+    });
+  });
+
+  it('FE-596: a refusal keeps the form open with the message; Close closes it with no command', async () => {
+    const calls = stubWithCommands(VIEW, { status: 422, body: { error: 'NOT_ENOUGH_WORKERS', message: 'Not enough free pillagers' } });
+    renderAt('alice', '/bz/bz-1/rooms/1');
+    const list = await screen.findByRole('list', { name: 'Object 0 actions' });
+    fireEvent.click(within(list).getByRole('button', { name: 'Inspect lock' }));
+    const form = screen.getByRole('form', { name: 'Inspect lock form' });
+    expect(within(form).queryAllByRole('radio').length).toBe(0);
+    fireEvent.change(within(form).getByRole('spinbutton', { name: 'Engineer' }), { target: { value: '1' } });
+    fireEvent.click(within(form).getByRole('button', { name: 'Start' }));
+    expect(await within(form).findByText('Not enough free pillagers')).toBeTruthy();
+    fireEvent.click(within(form).getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('form', { name: 'Inspect lock form' })).toBeNull();
+    expect(calls.length).toBe(1);
+  });
+
+  it('FE-597: live tasks show on their target with stage, progress and workers', async () => {
+    stub({ ...VIEW, events: [
+      { slot: 0, serial: 1, work_order: 'PRY_OPEN', target_kind: 'OBJECT', target_id: 0, stage: 'PROVISIONING',
+        workers: [0, 1], progress: 0, required: 4 },
+      { slot: 1, serial: 2, work_order: 'INSPECT_LOCK', target_kind: 'ROOM', target_id: 1, stage: 'WORKING',
+        workers: [1], progress: 1, required: 2 },
+    ] });
+    renderAt('alice', '/bz/bz-1/rooms/1');
+    const objectTasks = await screen.findByRole('list', { name: 'Object 0 tasks' });
+    expect(objectTasks.textContent).toBe('Pry open: fetching items, 0/4, #0 Laborer, #1 Engineer');
+    expect(screen.getByRole('list', { name: 'Room 1 tasks' }).textContent).toBe('Inspect lock: working, 1/2, #1 Engineer');
+    expect(screen.queryByRole('list', { name: 'Object 1 tasks' })).toBeNull();
   });
 });

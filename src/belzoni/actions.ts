@@ -1,0 +1,108 @@
+import { formatEnumName } from "../functions/formatEnumName";
+
+// Belzoni milestone 9d: the room page's actions, from each room's or object's
+// `orders` (one entry per offered work order: {work_order, group, free,
+// blocked}) and the ruleset.
+
+export interface OrderEntry {
+  work_order: string;
+  group: string | null;
+  free: Record<string, number>;
+  blocked: string | null;
+}
+
+// One button: an order on its own, or every order of one group (Open).
+export interface Action {
+  key: string;
+  title: string;
+  orders: OrderEntry[];
+}
+
+const workOrderRow = (ruleset: any, name: string) => ruleset?.work_orders?.find((w: any) => w.name === name);
+
+export function orderTitle(ruleset: any, name: string): string {
+  return workOrderRow(ruleset, name)?.title || formatEnumName(name);
+}
+
+// Orders of one group become one action, at the place of the group's first order.
+export function groupActions(ruleset: any, orders: OrderEntry[] | undefined): Action[] {
+  const actions: Action[] = [];
+  for (const order of orders ?? []) {
+    if (order.group) {
+      const existing = actions.find((a) => a.key === `group:${order.group}`);
+      if (existing) {
+        existing.orders.push(order);
+        continue;
+      }
+      const title = ruleset?.work_groups?.find((g: any) => g.name === order.group)?.title || formatEnumName(order.group);
+      actions.push({ key: `group:${order.group}`, title, orders: [order] });
+    } else {
+      actions.push({ key: order.work_order, title: orderTitle(ruleset, order.work_order), orders: [order] });
+    }
+  }
+  return actions;
+}
+
+// The items an order uses, e.g. "Key" or "Incense + Seal"; "" when none.
+export function itemText(ruleset: any, name: string): string {
+  const costs = workOrderRow(ruleset, name)?.costs ?? [];
+  return costs.map((c: any) => (c.amount > 1 ? `${c.amount} ` : "") + formatEnumName(c.resource)).join(" + ");
+}
+
+// Why an order can't start, as text; "" when it can.
+export function blockedText(ruleset: any, view: any, order: OrderEntry): string {
+  switch (order.blocked) {
+    case null:
+    case undefined:
+      return "";
+    case "TARGET_BUSY":
+      return "already being worked";
+    case "EVENT_CAPACITY":
+      return "too many tasks";
+    case "MISSING_ITEMS": {
+      const costs = workOrderRow(ruleset, order.work_order)?.costs ?? [];
+      const short = costs.filter((c: any) => (view?.team?.available?.[c.resource] ?? 0) < c.amount);
+      const names = (short.length > 0 ? short : costs).map((c: any) => formatEnumName(c.resource).toLowerCase());
+      return names.length > 0 ? `no ${names.join(" or ")}` : "missing items";
+    }
+    case "NO_FREE_WORKERS": {
+      const types = Object.keys(order.free ?? {});
+      const min = workOrderRow(ruleset, order.work_order)?.min_workers ?? 1;
+      if (types.length === 1) return `needs a free ${formatEnumName(types[0]).toLowerCase()}`;
+      return `needs ${min} free ${min === 1 ? "pillager" : "pillagers"}`;
+    }
+    default:
+      return formatEnumName(order.blocked).toLowerCase();
+  }
+}
+
+// An action is enabled when any of its orders can start.
+export function actionEnabled(action: Action): boolean {
+  return action.orders.some((o) => !o.blocked);
+}
+
+// The reason shown on a disabled action: its first order's.
+export function actionReason(ruleset: any, view: any, action: Action): string {
+  return actionEnabled(action) ? "" : blockedText(ruleset, view, action.orders[0]);
+}
+
+const STAGE_TEXT: Record<string, string> = {
+  PROVISIONING: "fetching items",
+  WORKING: "working",
+  HAULING: "hauling",
+};
+
+// One line per live task on a target, from the view's `events`.
+export function taskLines(ruleset: any, view: any, targetKind: "ROOM" | "OBJECT", targetId: number): string[] {
+  return (view?.events ?? [])
+    .filter((e: any) => e.target_kind === targetKind && e.target_id === targetId)
+    .map((e: any) => {
+      const workers = (e.workers ?? []).map((id: number) => {
+        const type = (view.pillagers ?? []).find((p: any) => p.id === id)?.type;
+        return type ? `#${id} ${formatEnumName(type)}` : `#${id}`;
+      });
+      const stage = STAGE_TEXT[e.stage] ?? formatEnumName(e.stage);
+      return `${orderTitle(ruleset, e.work_order)}: ${stage}, ${e.progress}/${e.required}` +
+        (workers.length > 0 ? `, ${workers.join(", ")}` : "");
+    });
+}
