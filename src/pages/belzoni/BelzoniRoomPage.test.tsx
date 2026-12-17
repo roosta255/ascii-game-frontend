@@ -196,23 +196,35 @@ describe('BelzoniRoomPage actions (milestone 9d)', () => {
     expect(form.textContent).toContain('(no lockpick)');
   });
 
-  it('FE-594: counts are limited to the free pillagers and Start waits for a total in range', async () => {
+  it('FE-594: one slot per pillager the order takes; a type runs out once its free pillagers are picked', async () => {
     stub(VIEW);
     renderAt('alice', '/bz/bz-1/rooms/1');
     fireEvent.click(await screen.findByRole('button', { name: 'Open' }));
     const form = screen.getByRole('form', { name: 'Open form' });
+    expect(within(form).getAllByRole('combobox').length).toBe(1);
     fireEvent.click(within(form).getByRole('radio', { name: 'Crowbar' }));
+    expect(within(form).queryAllByRole('spinbutton').length).toBe(0);
+    const slots = within(form).getAllByRole('combobox') as HTMLSelectElement[];
+    expect(slots.length).toBe(2);
+    expect(form.textContent).toContain('Slot 1');
+    expect(form.textContent).toContain('Slot 2 (optional)');
+    expect(Array.from(slots[0].options).map((o) => o.textContent)).toEqual(['Empty', 'Laborer (2 free)', 'Engineer (1 free)']);
     const start = within(form).getByRole('button', { name: 'Start' }) as HTMLButtonElement;
-    expect(form.textContent).toContain('Laborer (2 free)');
-    expect(form.textContent).toContain('Total: 0 (needs 1-2)');
+    expect(form.textContent).toContain('Picked: 0 (needs 1-2)');
     expect(start.disabled).toBe(true);
-    const laborer = within(form).getByRole('spinbutton', { name: 'Laborer' }) as HTMLInputElement;
-    fireEvent.change(laborer, { target: { value: '5' } });
-    expect(laborer.value).toBe('2');
+    fireEvent.change(slots[0], { target: { value: 'ENGINEER' } });
+    expect(form.textContent).toContain('Picked: 1 (needs 1-2)');
     expect(start.disabled).toBe(false);
-    fireEvent.change(within(form).getByRole('spinbutton', { name: 'Engineer' }), { target: { value: '1' } });
-    expect(form.textContent).toContain('Total: 3 (needs 1-2)');
-    expect(start.disabled).toBe(true);
+    const second = within(form).getByRole('combobox', { name: 'Slot 2' }) as HTMLSelectElement;
+    expect(Array.from(second.options).map((o) => o.textContent)).toEqual(['Empty', 'Laborer (2 free)', 'Engineer (0 free)']);
+    expect(Array.from(second.options).map((o) => o.disabled)).toEqual([false, false, true]);
+    fireEvent.change(second, { target: { value: 'LABORER' } });
+    expect(form.textContent).toContain('Picked: 2 (needs 1-2)');
+    fireEvent.change(within(form).getByRole('combobox', { name: 'Slot 1' }), { target: { value: '' } });
+    expect(form.textContent).toContain('Picked: 1 (needs 1-2)');
+    fireEvent.click(within(form).getByRole('radio', { name: 'Key' }));
+    expect(within(form).getAllByRole('combobox').length).toBe(1);
+    expect(form.textContent).toContain('Picked: 0 (needs 1)');
   });
 
   it('FE-595: Start sends start_event with worker_counts and closes the form', async () => {
@@ -221,7 +233,8 @@ describe('BelzoniRoomPage actions (milestone 9d)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Open' }));
     const form = screen.getByRole('form', { name: 'Open form' });
     fireEvent.click(within(form).getByRole('radio', { name: 'Crowbar' }));
-    fireEvent.change(within(form).getByRole('spinbutton', { name: 'Laborer' }), { target: { value: '2' } });
+    fireEvent.change(within(form).getByRole('combobox', { name: 'Slot 1' }), { target: { value: 'LABORER' } });
+    fireEvent.change(within(form).getByRole('combobox', { name: 'Slot 2' }), { target: { value: 'LABORER' } });
     fireEvent.click(within(form).getByRole('button', { name: 'Start' }));
     await vi.waitFor(() => expect(screen.queryByRole('form', { name: 'Open form' })).toBeNull());
     expect(calls.length).toBe(1);
@@ -240,7 +253,7 @@ describe('BelzoniRoomPage actions (milestone 9d)', () => {
     fireEvent.click(within(list).getByRole('button', { name: 'Inspect lock' }));
     const form = screen.getByRole('form', { name: 'Inspect lock form' });
     expect(within(form).queryAllByRole('radio').length).toBe(0);
-    fireEvent.change(within(form).getByRole('spinbutton', { name: 'Engineer' }), { target: { value: '1' } });
+    fireEvent.change(within(form).getByRole('combobox', { name: 'Slot 1' }), { target: { value: 'ENGINEER' } });
     fireEvent.click(within(form).getByRole('button', { name: 'Start' }));
     expect(await within(form).findByText('Not enough free pillagers')).toBeTruthy();
     fireEvent.click(within(form).getByRole('button', { name: 'Close' }));
@@ -310,8 +323,8 @@ describe('Hidden rooms (Belzoni milestone 11d)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Investigate' }));
     const form = screen.getByRole('form', { name: 'Investigate form' });
     expect(form.textContent).toContain('Laborer (2 free)');
-    expect(form.textContent).toContain('Total: 0 (needs 1)');
-    fireEvent.change(within(form).getByRole('spinbutton', { name: 'Engineer' }), { target: { value: '1' } });
+    expect(form.textContent).toContain('Picked: 0 (needs 1)');
+    fireEvent.change(within(form).getByRole('combobox', { name: 'Slot 1' }), { target: { value: 'ENGINEER' } });
     fireEvent.click(within(form).getByRole('button', { name: 'Start' }));
     await vi.waitFor(() => expect(screen.queryByRole('form', { name: 'Investigate form' })).toBeNull());
     expect(calls.length).toBe(1);
