@@ -174,6 +174,16 @@ describe('BelzoniRoomPage actions (milestone 9d)', () => {
     expect(roomList.textContent).toBe('Inspect lock already being worked');
   });
 
+  it('a blocked action says when idle pillagers of a usable type cannot reach the room', async () => {
+    const blocked = { ...INSPECT, free: { ENGINEER: 0, THIEF: 0 }, blocked: 'NO_FREE_WORKERS' };
+    stub({ ...VIEW, pillagers: [{ id: 0, type: 'LABORER', command: 'IDLE', event: null }, { id: 1, type: 'ENGINEER', command: 'IDLE', event: null }],
+      objects: [{ ...VIEW.objects[0], orders: [blocked, KEY, PRY, PICK] }, VIEW.objects[1]] });
+    renderAt('alice', '/bz/bz-1/rooms/1');
+    const list = await screen.findByRole('list', { name: 'Object 0 actions' });
+    expect((within(list).getAllByRole('button')[0] as HTMLButtonElement).disabled).toBe(true);
+    expect(list.textContent).toContain('no free engineer or thief can reach this room');
+  });
+
   it('FE-593: the Open form offers one item per order and disables a blocked one with its reason', async () => {
     stub(VIEW);
     renderAt('alice', '/bz/bz-1/rooms/1');

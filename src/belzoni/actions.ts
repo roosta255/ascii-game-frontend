@@ -67,6 +67,14 @@ export function blockedText(ruleset: any, view: any, order: OrderEntry): string 
     }
     case "NO_FREE_WORKERS": {
       const types = Object.keys(order.free ?? {});
+      // The server counts only pillagers that can reach the target's room. When
+      // some of the usable types are idle anyway, the room is what's in the way.
+      const idle = (view?.pillagers ?? []).some((p: any) =>
+        types.includes(p.type) && p.event == null && (p.command === "IDLE" || p.command === "MOVE_TO_ROOM"));
+      if (idle) {
+        const names = types.map((t) => formatEnumName(t).toLowerCase()).join(" or ");
+        return `no free ${names} can reach this room`;
+      }
       const min = workOrderRow(ruleset, order.work_order)?.min_workers ?? 1;
       if (types.length === 1) return `needs a free ${formatEnumName(types[0]).toLowerCase()}`;
       return `needs ${min} free ${min === 1 ? "pillager" : "pillagers"}`;
