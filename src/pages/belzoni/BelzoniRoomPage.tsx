@@ -114,7 +114,9 @@ export default function BelzoniRoomPage() {
         {actionList(`Room ${room.id} actions`, "ROOM", room.id, room)}
       </div>
       <h3>Objects</h3>
-      {objects.length === 0 ? (
+      {room.hidden ? (
+        <p>Objects show once the room is investigated.</p>
+      ) : objects.length === 0 ? (
         <p>No objects in this room.</p>
       ) : (
         <table aria-label="Objects">

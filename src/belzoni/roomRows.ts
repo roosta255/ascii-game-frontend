@@ -8,16 +8,18 @@ const DIRECTIONS = ["N", "E", "S", "W", "Up", "Down"];
 const names = (list: string[]) => list.map(formatEnumName).join(", ");
 
 export function roomLines(view: any, room: any): string[] {
-  const title = [`Room ${room.id}: ${formatEnumName(room.kind)}`];
-  if (room.id === view.entrance) title.push("entrance");
-  if (room.id === view.exit) title.push("exit");
-  if (room.depot) title.push("depot");
-  const lines = [title.join(" · ")];
-
   const exits = (room.neighbors as (number | null)[])
     .map((n, d) => (n === null ? null : `${DIRECTIONS[d]} ${n}`))
     .filter((text): text is string => text !== null);
-  lines.push(`Exits: ${exits.length > 0 ? exits.join(", ") : "none"}`);
+  const exitLine = `Exits: ${exits.length > 0 ? exits.join(", ") : "none"}`;
+  // Belzoni milestone 11: a hidden room shows only its id and exits.
+  if (room.hidden) return [`Room ${room.id}: Hidden`, exitLine];
+
+  const title = [`Room ${room.id}: ${formatEnumName(room.kind)}`];
+  if (room.id === view.entrance) title.push("entrance");
+  if (view.exit !== null && view.exit !== undefined && room.id === view.exit) title.push("exit");
+  if (room.depot) title.push("depot");
+  const lines = [title.join(" · "), exitLine];
   if (room.lock && room.lock !== "NONE") lines.push(`Lock: ${formatEnumName(room.lock)}`);
   if (room.flags.length > 0) lines.push(`Flags: ${names(room.flags)}`);
   if (room.traits.length > 0) lines.push(`Traits: ${names(room.traits)}`);

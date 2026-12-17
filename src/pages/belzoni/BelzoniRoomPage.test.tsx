@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from '../../AuthContext';
 import BelzoniMatchPage from './BelzoniMatchPage';
@@ -260,5 +260,97 @@ describe('BelzoniRoomPage actions (milestone 9d)', () => {
     expect(objectTasks.textContent).toBe('Pry open: fetching items, 0/4, #0 Laborer, #1 Engineer');
     expect(screen.getByRole('list', { name: 'Room 1 tasks' }).textContent).toBe('Inspect lock: working, 1/2, #1 Engineer');
     expect(screen.queryByRole('list', { name: 'Object 1 tasks' })).toBeNull();
+  });
+});
+
+describe('Hidden rooms (Belzoni milestone 11d)', () => {
+  afterEach(() => {
+    cleanup();   // unmount (and stop the turn reporter) before fetch is unstubbed
+    vi.unstubAllGlobals();
+    localStorage.clear();
+  });
+
+  const INVESTIGATE = { work_order: 'INVESTIGATE', group: null, free: { LABORER: 2, ENGINEER: 1 }, blocked: null };
+  const hiddenRoom = (orders: unknown[]) => ({
+    id: 1, hidden: true, kind: null, lock: null, flags: [], neighbors: [0, null, null, null, null, null],
+    depot: null, traits: [], knowledge: [], offered: orders.length > 0 ? ['INVESTIGATE'] : [], orders,
+  });
+  const hiddenView = (orders: unknown[]) => ({
+    ...VIEW, exit: null,
+    rooms: [{ ...VIEW.rooms[0], hidden: false, neighbors: [null, null, 1, null, null, null] }, hiddenRoom(orders)],
+    objects: [VIEW.objects[2]],
+  });
+
+  function stubCommands(view: unknown) {
+    const calls: { url: string; body: any }[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.includes('/commands')) {
+        calls.push({ url, body: JSON.parse(String(init?.body)) });
+        return new Response(JSON.stringify({ outcome: 'ACCEPTED' }), { status: 200 });
+      }
+      return new Response(JSON.stringify(url.includes('/ruleset') ? RULESET : view), { status: 200 });
+    }));
+    return calls;
+  }
+
+  it('FE-605: a hidden room card shows only "Room <id>: Hidden" and its exits', async () => {
+    stubCommands(hiddenView([INVESTIGATE]));
+    renderAt('alice', '/bz/bz-1');
+    const cards = await screen.findAllByTestId('room-card');
+    expect(cards.length).toBe(2);
+    expect(Array.from(cards[0].children).map((line) => line.textContent)).toEqual([
+      'Room 0: Entry Hall · entrance', 'Exits: S 1', 'Objects: Chest']);
+    expect(Array.from(cards[1].children).map((line) => line.textContent)).toEqual([
+      'Room 1: Hidden', 'Exits: N 0', 'Investigate']);
+  });
+
+  it('FE-606: Investigate opens the action form and sends start_event INVESTIGATE on the room', async () => {
+    const calls = stubCommands(hiddenView([INVESTIGATE]));
+    renderAt('alice', '/bz/bz-1');
+    fireEvent.click(await screen.findByRole('button', { name: 'Investigate' }));
+    const form = screen.getByRole('form', { name: 'Investigate form' });
+    expect(form.textContent).toContain('Laborer (2 free)');
+    expect(form.textContent).toContain('Total: 0 (needs 1)');
+    fireEvent.change(within(form).getByRole('spinbutton', { name: 'Engineer' }), { target: { value: '1' } });
+    fireEvent.click(within(form).getByRole('button', { name: 'Start' }));
+    await vi.waitFor(() => expect(screen.queryByRole('form', { name: 'Investigate form' })).toBeNull());
+    expect(calls.length).toBe(1);
+    expect(calls[0].body).toEqual({
+      account: 'alice', expected_revision: 9,
+      command: { type: 'start_event', work_order: 'INVESTIGATE', target: { kind: 'ROOM', id: 1 },
+        worker_counts: { ENGINEER: 1 } },
+    });
+  });
+
+  it('FE-607: no Investigate button without the order, or for a spectator; a blocked one is disabled', async () => {
+    stubCommands(hiddenView([]));
+    const first = renderAt('alice', '/bz/bz-1');
+    await screen.findAllByTestId('room-card');
+    expect(screen.queryByRole('button', { name: 'Investigate' })).toBeNull();
+    first.unmount();
+    vi.unstubAllGlobals();
+    stubCommands({ ...hiddenView([INVESTIGATE]), audience: 'SPECTATOR' });
+    const second = renderAt('carol', '/bz/bz-1');
+    await screen.findAllByTestId('room-card');
+    expect(screen.queryByRole('button', { name: 'Investigate' })).toBeNull();
+    second.unmount();
+    vi.unstubAllGlobals();
+    stubCommands(hiddenView([{ ...INVESTIGATE, blocked: 'TARGET_BUSY' }]));
+    renderAt('alice', '/bz/bz-1');
+    const button = (await screen.findByRole('button', { name: 'Investigate' })) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    expect(button.parentElement?.textContent).toBe('Investigate already being worked');
+  });
+
+  it('FE-608: the room page of a hidden room shows its lines, the Investigate action and no objects', async () => {
+    stubCommands(hiddenView([INVESTIGATE]));
+    renderAt('alice', '/bz/bz-1/rooms/1');
+    const summary = await screen.findByTestId('room-summary');
+    expect(summary.textContent).toContain('Room 1: Hidden');
+    expect(summary.textContent).toContain('Exits: N 0');
+    const list = await screen.findByRole('list', { name: 'Room 1 actions' });
+    expect(within(list).getAllByRole('button').map((b) => b.textContent)).toEqual(['Investigate']);
+    expect(screen.getByText('Objects show once the room is investigated.')).toBeTruthy();
+    expect(screen.queryByRole('table', { name: 'Objects' })).toBeNull();
   });
 });
