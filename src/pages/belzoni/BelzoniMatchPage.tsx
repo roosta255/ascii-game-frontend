@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback } from "react";
 import { useParams, Link } from "react-router-dom";
 import { createBzClient } from "../../belzoni/bzApi";
 import { roomLines } from "../../belzoni/roomRows";
+import { actionEnabled, actionReason, groupActions } from "../../belzoni/actions";
+import { ActionForm } from "../../belzoni/ActionForm";
 import { useAuth } from "../../AuthContext";
 import { formatEnumName } from "../../functions/formatEnumName";
 import { CARD_STYLE } from "../../hiderSeeker/cards";
@@ -15,12 +17,14 @@ export const BZ_REFRESH_MS = 5000;
 
 // /bz/<id> (milestone 54): a lobby shows its seats (and Start for the host);
 // a started match shows a table of its rooms and what is in them, each room
-// in its own box like the /hs match rows.
+// in its own box like the /hs match rows. Milestone 11d: a hidden room's box
+// has an Investigate button when the player may investigate it.
 export default function BelzoniMatchPage() {
   const { matchId } = useParams<{ matchId: string }>();
   const { account } = useAuth();
   const [view, setView] = useState<any | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [investigating, setInvestigating] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     const response = await client.getMatch(matchId!, account!);
@@ -70,6 +74,32 @@ export default function BelzoniMatchPage() {
     );
   } else {
     const meters = view.meters;
+    const submit = (command: Record<string, unknown>) => client.submitCommand(matchId!, account!, command, view.revision);
+    // The ruleset isn't loaded here: Investigate has no items and takes 1 pillager, the form's defaults.
+    const investigate = (room: any) => {
+      if (!room.hidden || view.audience !== "PLAYER") return null;
+      const action = groupActions(null, room.orders).find((a) => a.key === "INVESTIGATE");
+      if (!action) return null;
+      const reason = actionReason(null, view, action);
+      return (
+        <div>
+          <button type="button" disabled={!actionEnabled(action)} onClick={() => setInvestigating(room.id)}>Investigate</button>
+          {reason && <span> {reason}</span>}
+          {investigating === room.id && (
+            <ActionForm
+              ruleset={null}
+              view={view}
+              action={action}
+              targetKind="ROOM"
+              targetId={room.id}
+              submit={submit}
+              onStarted={() => { setInvestigating(null); load(); }}
+              onClose={() => setInvestigating(null)}
+            />
+          )}
+        </div>
+      );
+    };
     body = (
       <>
         <p>Match {view.match_id} · Turn {view.turn} · {view.phase}
@@ -92,6 +122,7 @@ export default function BelzoniMatchPage() {
                         {index === 0 ? <Link to={`/bz/${view.match_id}/rooms/${room.id}`}>{line}</Link> : line}
                       </div>
                     ))}
+                    {investigate(room)}
                   </div>
                 </td>
               </tr>
