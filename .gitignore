@@ -28,3 +28,6 @@ dist-ssr
 
 # Game files
 var/state/matches/*
+
+# TypeScript incremental build cache
+*.tsbuildinfo
