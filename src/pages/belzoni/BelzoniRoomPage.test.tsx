@@ -4,7 +4,7 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from '../../AuthContext';
 import BelzoniMatchPage from './BelzoniMatchPage';
 import BelzoniRoomPage from './BelzoniRoomPage';
-import { actionText, knowledgeText } from '../../belzoni/objectRows';
+import { actionText, knowledgeText, modifierText, objectLines } from '../../belzoni/objectRows';
 
 const RULESET = {
   object_kinds: [{ name: 'CHEST', title: 'Chest' }, { name: 'SARCOPHAGUS', title: 'Sarcophagus' }],
@@ -147,6 +147,16 @@ describe('BelzoniRoomPage (milestone 6d)', () => {
       .toBe('Cursed: unsure (1 for, 1 against)');
     expect(actionText(RULESET, 'INSPECT_LOCK')).toBe('Inspect lock: 1 worker, 2 work');
     expect(actionText(null, 'KEY_OPEN')).toBe('Key Open');
+  });
+
+  it('FE-1552: an object lists its active modifiers, active or not, with their effects unless hidden', () => {
+    const bonus = { modifier: 'GOAL_BONUS', title: 'Goal bonus', active: false,
+      effects: [{ kind: 'OBJECTIVE', scope: 'ALL_ROOMS_IN_MASK', subject: null, amount: 1, delay_turns: 0 },
+                { kind: 'PILLAGER_FLAG', scope: 'HOST_WORKERS', subject: 'HUNGRY', amount: 0.125, delay_turns: 0 }] };
+    expect(modifierText(bonus)).toBe('Modifier: Goal bonus (inactive): Objective +1; Hungry on the pillagers working it');
+    expect(modifierText({ modifier: 'SECRET_DOOR', title: '', active: true, effects: null })).toBe('Modifier: Secret Door (active)');
+    const object = { id: 2, kind: 'CHEST', lock: 'NONE', traits: [], modifiers: [bonus] };
+    expect(objectLines(RULESET, object)).toEqual(['Chest (#2)', 'Modifier: Goal bonus (inactive): Objective +1; Hungry on the pillagers working it']);
   });
 });
 

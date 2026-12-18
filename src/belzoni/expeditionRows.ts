@@ -38,6 +38,7 @@ const SCOPES: Record<string, string> = {
   TRIGGERING_PILLAGER: "the pillager who set it off",
   ROOM_PILLAGERS: "every pillager in its rooms",
   ALL_ROOMS_IN_MASK: "its rooms",
+  HOST_WORKERS: "the pillagers working it",
 };
 
 export function curseEffectText(effect: any): string {
@@ -50,8 +51,20 @@ export function curseEffectText(effect: any): string {
     case "ROOM_FLAG": return `${subject} in ${scope}${delay}`;
     case "OBJECT_TRAIT": return `${subject} on objects in ${scope}${delay}`;
     case "FORFEIT": return `Forfeit +${effect.amount}${delay}`;
+    case "OBJECTIVE": return `Objective +${effect.amount}${delay}`;
     default: return `A delayed effect${delay}`;
   }
+}
+
+// Milestone 15e: one modifier in play (view.modifiers): its title, its host,
+// when it became active and its effects (none when the view hides them).
+export function modifierLines(ruleset: any, view: any, modifier: any): string[] {
+  const object = (view.objects ?? []).find((o: any) => o.id === modifier.host_id);
+  const kind = object ? ruleset?.object_kinds?.find((k: any) => k.name === object.kind)?.title || formatEnumName(object.kind) : "Object";
+  const host = modifier.host === "GOAL_REWARD" ? `Reward of goal ${modifier.host_id}` : `On ${kind} #${modifier.host_id}`;
+  const lines = [modifier.title || formatEnumName(modifier.modifier), host, `Active since turn ${modifier.activated_turn}`];
+  for (const effect of modifier.effects ?? []) lines.push(curseEffectText(effect));
+  return lines;
 }
 
 export function curseLines(curse: any): string[] {
