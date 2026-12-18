@@ -27,10 +27,15 @@ export function actionText(ruleset: any, name: string): string {
 
 // Milestone 15e: one of the object's active modifiers: its title, whether it
 // applies now (it does while the object is worked on) and its effects.
+// Milestone 16c: a discovery timer (modifier.timer) says when it fires
+// instead: "fires on turn T", "ended" or "waiting".
 export function modifierText(modifier: any): string {
   const effects = (modifier.effects ?? []).map(curseEffectText);
-  return `Modifier: ${modifier.title || formatEnumName(modifier.modifier)} (${modifier.active ? "active" : "inactive"})` +
-    (effects.length > 0 ? `: ${effects.join("; ")}` : "");
+  const title = modifier.title || formatEnumName(modifier.modifier);
+  const state = modifier.timer
+    ? (modifier.ended ? "ended" : modifier.fires_turn != null ? `fires on turn ${modifier.fires_turn}` : "waiting")
+    : (modifier.active ? "active" : "inactive");
+  return `${modifier.timer ? "Timer" : "Modifier"}: ${title} (${state})` + (effects.length > 0 ? `: ${effects.join("; ")}` : "");
 }
 
 // The lines describing one object in the room (its actions are listed apart).

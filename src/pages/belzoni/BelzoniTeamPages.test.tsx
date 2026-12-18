@@ -173,6 +173,13 @@ describe('Belzoni navigation, Expedition, Goals and Modifiers (milestone 6f)', (
       .toBe('Morale +1 for the pillagers working it');
   });
 
+  it('FE-1651: a running discovery timer in play names its object and the turn it fires', () => {
+    const view = { objects: [{ id: 4, kind: 'CHEST' }] };
+    const timer = { modifier: 'TICKING', title: 'Ticking', active: true, effects: null, host: 'OBJECT_TIMER', host_id: 4,
+      activated_turn: 2, triggered_turn: null, fires_turn: 6 };
+    expect(modifierLines(RULESET, view, timer)).toEqual(['Ticking', 'Timer on Chest #4', 'Active since turn 2', 'Fires on turn 6']);
+  });
+
   it('FE-553: curse effect texts', () => {
     expect(curseEffectText({ kind: 'PILLAGER_STAT', scope: 'TRIGGERING_PILLAGER', subject: 'NERVE', amount: -1, delay_turns: 0 }))
       .toBe('Nerve -1 for the pillager who set it off');
