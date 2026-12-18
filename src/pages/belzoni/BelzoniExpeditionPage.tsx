@@ -2,17 +2,23 @@ import { Link } from "react-router-dom";
 import { BzMatchFrame } from "./BzMatchFrame";
 import { depotLine, pillagerLines } from "../../belzoni/expeditionRows";
 import { CARD_STYLE } from "../../hiderSeeker/cards";
+import { formatEnumName } from "../../functions/formatEnumName";
 
 // /bz/<id>/expedition (milestone 6f): the goal and loss meters, the depot's
 // resources and every pillager, each boxed. Belzoni milestone 14d: the meters
 // box also shows the forfeit drift per turn and the relief per objective point.
+// Belzoni milestone 17d: the calculated resources (ruleset class CALCULATED)
+// are boxed under "Calculated" with their amount this turn, and left out of
+// the depot.
 export default function BelzoniExpeditionPage() {
   return (
     <BzMatchFrame>
       {(view, ruleset) => {
         const meters = view.meters;
+        const calculated: string[] = (ruleset?.resources ?? [])
+          .filter((r: any) => r.class === "CALCULATED").map((r: any) => r.name);
         const depot = Object.keys(view.team.owned).filter(
-          (name) => view.team.owned[name] > 0 || view.team.available[name] > 0);
+          (name) => !calculated.includes(name) && (view.team.owned[name] > 0 || view.team.available[name] > 0));
         return (
           <>
             <h3>Expedition</h3>
@@ -24,6 +30,29 @@ export default function BelzoniExpeditionPage() {
                 <div>Forfeit -{meters.forfeit_relief_per_objective} per objective point won</div>
               )}
             </div>
+            {calculated.length > 0 && (
+              <>
+                <h3>Calculated</h3>
+                <table aria-label="Calculated">
+                  <thead>
+                    <tr>
+                      <th>Resource</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {calculated.map((name) => (
+                      <tr key={name}>
+                        <td>
+                          <div data-testid="calculated-card" style={CARD_STYLE}>
+                            {formatEnumName(name)}: {view.team.owned[name] ?? 0}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </>
+            )}
             <h3>Depot</h3>
             {depot.length === 0 ? (
               <p>The depot is empty.</p>
