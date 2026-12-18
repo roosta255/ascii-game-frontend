@@ -1,4 +1,5 @@
 import { formatEnumName } from "../functions/formatEnumName";
+import { curseEffectText } from "./expeditionRows";
 
 // Milestone 6d: the text of the Belzoni room page, from the match view and
 // the ruleset (GET /api/v1/belzoni/ruleset).
@@ -24,6 +25,14 @@ export function actionText(ruleset: any, name: string): string {
     `${row.work_units} work${costs.length > 0 ? `, costs ${costs.join(", ")}` : ""}`;
 }
 
+// Milestone 15e: one of the object's active modifiers: its title, whether it
+// applies now (it does while the object is worked on) and its effects.
+export function modifierText(modifier: any): string {
+  const effects = (modifier.effects ?? []).map(curseEffectText);
+  return `Modifier: ${modifier.title || formatEnumName(modifier.modifier)} (${modifier.active ? "active" : "inactive"})` +
+    (effects.length > 0 ? `: ${effects.join("; ")}` : "");
+}
+
 // The lines describing one object in the room (its actions are listed apart).
 export function objectLines(ruleset: any, object: any): string[] {
   const lines = [`${titleOf(ruleset?.object_kinds, object.kind)} (#${object.id})`];
@@ -35,5 +44,6 @@ export function objectLines(ruleset: any, object: any): string[] {
       : "empty"}`);
   }
   for (const entry of object.knowledge ?? []) lines.push(knowledgeText(entry));
+  for (const modifier of object.modifiers ?? []) lines.push(modifierText(modifier));
   return lines;
 }

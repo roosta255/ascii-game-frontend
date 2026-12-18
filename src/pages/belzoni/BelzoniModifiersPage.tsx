@@ -1,32 +1,39 @@
 import { BzMatchFrame } from "./BzMatchFrame";
-import { curseLines } from "../../belzoni/expeditionRows";
+import { curseLines, modifierLines } from "../../belzoni/expeditionRows";
 import { CARD_STYLE } from "../../hiderSeeker/cards";
 
-// /bz/<id>/modifiers (milestone 6f): the curses that have been triggered in
-// this match, each in its own box. Curses not yet triggered stay hidden.
+// /bz/<id>/modifiers (milestone 6f, 15e): the modifiers in play, each in its
+// own box: the active ones (a met goal's reward, a worked object's active
+// modifier), then the curses that have been triggered. Inactive modifiers,
+// unmet goals' rewards and curses not yet triggered stay hidden.
 export default function BelzoniModifiersPage() {
   return (
     <BzMatchFrame>
-      {(view) => {
+      {(view, ruleset) => {
+        const modifiers = view.modifiers ?? [];
         const curses = view.triggered_curses ?? [];
+        const cards = [
+          ...modifiers.map((modifier: any) => modifierLines(ruleset, view, modifier)),
+          ...curses.map((curse: any) => curseLines(curse)),
+        ];
         return (
           <>
             <h3>Modifiers</h3>
-            {curses.length === 0 ? (
-              <p>No curses have been triggered.</p>
+            {cards.length === 0 ? (
+              <p>No modifiers are in play.</p>
             ) : (
               <table aria-label="Modifiers">
                 <thead>
                   <tr>
-                    <th>Curse</th>
+                    <th>Modifier</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {curses.map((curse: any, index: number) => (
+                  {cards.map((lines: string[], index: number) => (
                     <tr key={index}>
                       <td>
                         <div data-testid="modifier-card" style={CARD_STYLE}>
-                          {curseLines(curse).map((line, i) => <div key={i}>{line}</div>)}
+                          {lines.map((line, i) => <div key={i}>{line}</div>)}
                         </div>
                       </td>
                     </tr>

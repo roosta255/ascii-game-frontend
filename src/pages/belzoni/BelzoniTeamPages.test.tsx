@@ -7,7 +7,7 @@ import BelzoniRoomPage from './BelzoniRoomPage';
 import BelzoniExpeditionPage from './BelzoniExpeditionPage';
 import BelzoniGoalsPage from './BelzoniGoalsPage';
 import BelzoniModifiersPage from './BelzoniModifiersPage';
-import { curseEffectText } from '../../belzoni/expeditionRows';
+import { curseEffectText, modifierLines } from '../../belzoni/expeditionRows';
 
 const RULESET = {
   resources: [
@@ -16,7 +16,7 @@ const RULESET = {
     { name: 'MUMMY', class: 'LOOT', objective_value: 1 },
     { name: 'TORCH', class: 'SUPPLY', objective_value: 0 },
   ],
-  work_orders: [], object_kinds: [],
+  work_orders: [], object_kinds: [{ name: 'CHEST', title: 'Chest' }],
 };
 
 const zeros = { CASH: 0, COIN: 0, MUMMY: 0, TORCH: 0 };
@@ -41,6 +41,12 @@ const VIEW = {
     { id: 1, type: 'PORTER', owner: 1, room: 0, command: 'HAUL', carry: [], flags: [], assessed_stats: null, assessed_turn: 0 },
     { id: 2, type: 'THIEF', owner: null, room: 0, command: 'IDLE', carry: [{ kind: 'OBJECT', id: 4, amount: 1, state: 'HELD' }],
       flags: [], assessed_stats: null, assessed_turn: 0 },
+  ],
+  modifiers: [
+    { modifier: 'GOAL_BONUS', title: 'Goal bonus', active: true, host: 'GOAL_REWARD', host_id: 0, activated_turn: 2, triggered_turn: 2,
+      effects: [{ kind: 'OBJECTIVE', scope: 'ALL_ROOMS_IN_MASK', subject: null, amount: 1, delay_turns: 0 }] },
+    { modifier: 'SECRET', title: 'Secret', active: true, host: 'OBJECT_ACTIVE', host_id: 4, activated_turn: 3, triggered_turn: null,
+      effects: null },
   ],
   triggered_curses: [
     { curse: 'BURIAL_WRATH', status: 'ACTIVE', charge: null, rooms: [0, 3], triggered_turn: 2,
@@ -142,18 +148,29 @@ describe('Belzoni navigation, Expedition, Goals and Modifiers (milestone 6f)', (
     expect(screen.getAllByTestId('goal-card')).toHaveLength(2);
   });
 
-  it('FE-553: the Modifiers page boxes each triggered curse; none yet says so', async () => {
+  it('FE-1550: the Modifiers page boxes each modifier in play, then each triggered curse; none says so', async () => {
     stub(VIEW);
     const first = renderAt('/bz/bz-1/modifiers');
     const table = await screen.findByRole('table', { name: 'Modifiers' });
     const cards = within(table).getAllByTestId('modifier-card');
+    expect(cards.length).toBe(3);
     expectBoxed(cards);
-    expect(linesOf(cards[0])).toEqual(['Burial Wrath: Active', 'Rooms: 0, 3', 'Last triggered on turn 2', 'Charges left: unlimited',
+    expect(linesOf(cards[0])).toEqual(['Goal bonus', 'Reward of goal 0', 'Active since turn 2', 'Objective +1']);
+    expect(linesOf(cards[1])).toEqual(['Secret', 'On Object #4', 'Active since turn 3']);
+    expect(linesOf(cards[2])).toEqual(['Burial Wrath: Active', 'Rooms: 0, 3', 'Last triggered on turn 2', 'Charges left: unlimited',
       'Cursed Wrath on every pillager in its rooms', 'Forfeit +0.5 after 1 turn']);
     first.unmount();
-    stub({ ...VIEW, triggered_curses: [] });
+    stub({ ...VIEW, modifiers: [], triggered_curses: [] });
     renderAt('/bz/bz-1/modifiers');
-    expect(await screen.findByText('No curses have been triggered.')).toBeTruthy();
+    expect(await screen.findByText('No modifiers are in play.')).toBeTruthy();
+  });
+  it('FE-1551: a modifier names its object host; effect texts for OBJECTIVE and HOST_WORKERS', () => {
+    const view = { objects: [{ id: 4, kind: 'CHEST' }] };
+    expect(modifierLines(RULESET, view, VIEW.modifiers[1])).toEqual(['Secret', 'On Chest #4', 'Active since turn 3']);
+    expect(curseEffectText({ kind: 'OBJECTIVE', scope: 'ALL_ROOMS_IN_MASK', subject: null, amount: 0.5, delay_turns: 0 }))
+      .toBe('Objective +0.5');
+    expect(curseEffectText({ kind: 'PILLAGER_STAT', scope: 'HOST_WORKERS', subject: 'MORALE', amount: 1, delay_turns: 0 }))
+      .toBe('Morale +1 for the pillagers working it');
   });
 
   it('FE-553: curse effect texts', () => {
