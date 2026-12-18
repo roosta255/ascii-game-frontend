@@ -16,7 +16,8 @@ const RULESET = {
     { name: 'MUMMY', class: 'LOOT', objective_value: 1 },
     { name: 'TORCH', class: 'SUPPLY', objective_value: 0 },
   ],
-  work_orders: [], object_kinds: [{ name: 'CHEST', title: 'Chest' }],
+  work_orders: [{ name: 'PICK_LOCK', title: 'Pick lock' }, { name: 'PRY_OPEN', title: 'Pry open' }],
+  object_kinds: [{ name: 'CHEST', title: 'Chest' }],
 };
 
 const zeros = { CASH: 0, COIN: 0, MUMMY: 0, TORCH: 0 };
@@ -119,6 +120,32 @@ describe('Belzoni navigation, Expedition, Goals and Modifiers (milestone 6f)', (
     expect(linesOf(pillagers[1])[0]).toBe('P1 Porter (bob)');
     expect(linesOf(pillagers[2]).slice(0, 3)).toEqual(['P2 Thief (the team)', 'Command: Idle', 'Carrying: object #4']);
     expect(within(pillagers[0]).getByRole('link', { name: 'room 0' }).getAttribute('href')).toBe('/bz/bz-1/rooms/0');
+  });
+
+  it('FE-1950: a pillager on a task shows the task, its target and its progress', async () => {
+    stub({
+      ...VIEW,
+      objects: [{ id: 4, kind: 'CHEST', room: 1 }],
+      pillagers: [
+        { ...VIEW.pillagers[0], command: 'WORK_EVENT', event: 0 },
+        { ...VIEW.pillagers[1], command: 'WORK_EVENT', event: 1 },
+        { ...VIEW.pillagers[2], event: null },
+      ],
+      events: [
+        { slot: 0, serial: 1, work_order: 'PICK_LOCK', target_kind: 'ROOM', target_id: 2, stage: 'WORKING',
+          owner: 0, workers: [0], progress: 1.5, required: 3, started_turn: 2 },
+        { slot: 1, serial: 2, work_order: 'PRY_OPEN', target_kind: 'OBJECT', target_id: 4, stage: 'PROVISIONING',
+          owner: 1, workers: [1], progress: 0, required: 2, started_turn: 3 },
+      ],
+    });
+    renderAt('/bz/bz-1/expedition');
+    await screen.findByText('Coin: 4 (4 free) · worth 0.125 objective each');
+    const pillagers = screen.getAllByTestId('pillager-card');
+    expect(linesOf(pillagers[0])).toContain('Task: Pick lock on room 2 (working, 1.5/3)');
+    expect(within(pillagers[0]).getByRole('link', { name: 'room 2' }).getAttribute('href')).toBe('/bz/bz-1/rooms/2');
+    expect(linesOf(pillagers[1])).toContain('Task: Pry open on object #4 (fetching items, 0/2)');
+    expect(within(pillagers[1]).getByRole('link', { name: 'object #4' }).getAttribute('href')).toBe('/bz/bz-1/rooms/1');
+    expect(linesOf(pillagers[2]).some((line) => line?.startsWith('Task:'))).toBe(false);
   });
 
   it('FE-1440: the Goals page boxes the win, the loss and each revealed goal, then the hidden count', async () => {

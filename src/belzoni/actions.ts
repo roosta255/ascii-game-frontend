@@ -100,6 +100,37 @@ const STAGE_TEXT: Record<string, string> = {
   HAULING: "hauling",
 };
 
+// Belzoni milestone 19b: who started a task, from `owner` and the view's seats.
+export function starterText(view: any, owner: number | null | undefined): string {
+  if (owner == null) return "a player who left";
+  const seat = (view?.seats ?? []).find((s: any) => s.player === owner);
+  return seat?.account ?? `player ${owner}`;
+}
+
+// Belzoni milestone 19b: a task's target as text, and the room page it links
+// to (null for a pillager, or an object that is not in a room).
+export function taskTarget(view: any, event: any): { text: string; room: number | null } {
+  if (event.target_kind === "ROOM") return { text: `room ${event.target_id}`, room: event.target_id };
+  if (event.target_kind === "OBJECT") {
+    const room = (view?.objects ?? []).find((o: any) => o.id === event.target_id)?.room;
+    return { text: `object #${event.target_id}`, room: room ?? null };
+  }
+  return { text: `pillager #${event.target_id}`, room: null };
+}
+
+// Belzoni milestone 19b: the live task a pillager works on (same slot as its
+// `event`), or null.
+export function pillagerTask(view: any, pillager: any): any {
+  if (pillager?.event == null) return null;
+  return (view?.events ?? []).find((e: any) => e.slot === pillager.event) ?? null;
+}
+
+// Belzoni milestone 19b: "(working, 1.5/3)" for a task.
+export function taskProgressText(event: any): string {
+  const stage = STAGE_TEXT[event.stage] ?? formatEnumName(event.stage);
+  return `(${stage}, ${event.progress}/${event.required})`;
+}
+
 // One line per live task on a target, from the view's `events`.
 export function taskLines(ruleset: any, view: any, targetKind: "ROOM" | "OBJECT", targetId: number): string[] {
   return (view?.events ?? [])
@@ -111,6 +142,7 @@ export function taskLines(ruleset: any, view: any, targetKind: "ROOM" | "OBJECT"
       });
       const stage = STAGE_TEXT[e.stage] ?? formatEnumName(e.stage);
       return `${orderTitle(ruleset, e.work_order)}: ${stage}, ${e.progress}/${e.required}` +
-        (workers.length > 0 ? `, ${workers.join(", ")}` : "");
+        (workers.length > 0 ? `, ${workers.join(", ")}` : "") +
+        (e.started_turn != null ? `, started turn ${e.started_turn} by ${starterText(view, e.owner)}` : "");
     });
 }
