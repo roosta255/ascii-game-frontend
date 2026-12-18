@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { BzMatchFrame } from "./BzMatchFrame";
 import { depotLine, pillagerLines } from "../../belzoni/expeditionRows";
+import { orderTitle, pillagerTask, taskProgressText, taskTarget } from "../../belzoni/actions";
 import { CARD_STYLE } from "../../hiderSeeker/cards";
 import { formatEnumName } from "../../functions/formatEnumName";
 
@@ -92,6 +93,23 @@ export default function BelzoniExpeditionPage() {
                       <td>
                         <div data-testid="pillager-card" style={CARD_STYLE}>
                           {pillagerLines(view, pillager).map((line, index) => <div key={index}>{line}</div>)}
+                          {(() => {
+                            // Belzoni milestone 19b: the task this pillager works on.
+                            const task = pillagerTask(view, pillager);
+                            if (!task) return null;
+                            const target = taskTarget(view, task);
+                            return (
+                              <div>
+                                {`Task: ${orderTitle(ruleset, task.work_order)} on `}
+                                {target.room != null ? (
+                                  <Link to={`/bz/${view.match_id}/rooms/${target.room}`}>{target.text}</Link>
+                                ) : (
+                                  target.text
+                                )}
+                                {` ${taskProgressText(task)}`}
+                              </div>
+                            );
+                          })()}
                           <div>
                             In <Link to={`/bz/${view.match_id}/rooms/${pillager.room}`}>room {pillager.room}</Link>
                           </div>

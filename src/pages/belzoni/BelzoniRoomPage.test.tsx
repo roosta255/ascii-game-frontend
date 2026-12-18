@@ -303,6 +303,20 @@ describe('BelzoniRoomPage actions (milestone 9d)', () => {
     expect(screen.getByRole('list', { name: 'Room 1 tasks' }).textContent).toBe('Inspect lock: working, 1/2, #1 Engineer');
     expect(screen.queryByRole('list', { name: 'Object 1 tasks' })).toBeNull();
   });
+
+  it('FE-1951: a task line says which turn it started and who started it', async () => {
+    stub({ ...VIEW, events: [
+      { slot: 0, serial: 1, work_order: 'PRY_OPEN', target_kind: 'OBJECT', target_id: 0, stage: 'WORKING',
+        owner: 0, workers: [0], progress: 1, required: 4, started_turn: 5 },
+      { slot: 1, serial: 2, work_order: 'INSPECT_LOCK', target_kind: 'ROOM', target_id: 1, stage: 'WORKING',
+        owner: null, workers: [1], progress: 1, required: 2, started_turn: 6 },
+    ] });
+    renderAt('alice', '/bz/bz-1/rooms/1');
+    const objectTasks = await screen.findByRole('list', { name: 'Object 0 tasks' });
+    expect(objectTasks.textContent).toBe('Pry open: working, 1/4, #0 Laborer, started turn 5 by alice');
+    expect(screen.getByRole('list', { name: 'Room 1 tasks' }).textContent)
+      .toBe('Inspect lock: working, 1/2, #1 Engineer, started turn 6 by a player who left');
+  });
 });
 
 describe('Hidden rooms (Belzoni milestone 11d)', () => {
