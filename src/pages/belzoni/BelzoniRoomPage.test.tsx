@@ -158,6 +158,16 @@ describe('BelzoniRoomPage (milestone 6d)', () => {
     const object = { id: 2, kind: 'CHEST', lock: 'NONE', traits: [], modifiers: [bonus] };
     expect(objectLines(RULESET, object)).toEqual(['Chest (#2)', 'Modifier: Goal bonus (inactive): Objective +1; Hungry on the pillagers working it']);
   });
+
+  it('FE-1650: an object lists its discovery timer with the turn it fires, or ended, or waiting', () => {
+    const effects = [{ kind: 'OBJECTIVE', scope: 'ALL_ROOMS_IN_MASK', subject: null, amount: 1, delay_turns: 0 }];
+    const timer = { modifier: 'TICKING', title: 'Ticking', active: true, timer: true, ended: false, fires_turn: 9, effects };
+    expect(modifierText(timer)).toBe('Timer: Ticking (fires on turn 9): Objective +1');
+    expect(modifierText({ ...timer, active: false, ended: true, fires_turn: null })).toBe('Timer: Ticking (ended): Objective +1');
+    expect(modifierText({ ...timer, active: false, fires_turn: null, effects: null })).toBe('Timer: Ticking (waiting)');
+    const object = { id: 2, kind: 'CHEST', lock: 'NONE', traits: [], modifiers: [timer] };
+    expect(objectLines(RULESET, object)).toEqual(['Chest (#2)', 'Timer: Ticking (fires on turn 9): Objective +1']);
+  });
 });
 
 describe('BelzoniRoomPage actions (milestone 9d)', () => {

@@ -58,11 +58,15 @@ export function curseEffectText(effect: any): string {
 
 // Milestone 15e: one modifier in play (view.modifiers): its title, its host,
 // when it became active and its effects (none when the view hides them).
+// Milestone 16c: a discovery timer's host is "Timer on <Kind> #id", and it
+// says the turn it fires next.
 export function modifierLines(ruleset: any, view: any, modifier: any): string[] {
   const object = (view.objects ?? []).find((o: any) => o.id === modifier.host_id);
   const kind = object ? ruleset?.object_kinds?.find((k: any) => k.name === object.kind)?.title || formatEnumName(object.kind) : "Object";
-  const host = modifier.host === "GOAL_REWARD" ? `Reward of goal ${modifier.host_id}` : `On ${kind} #${modifier.host_id}`;
+  const host = modifier.host === "GOAL_REWARD" ? `Reward of goal ${modifier.host_id}`
+    : modifier.host === "OBJECT_TIMER" ? `Timer on ${kind} #${modifier.host_id}` : `On ${kind} #${modifier.host_id}`;
   const lines = [modifier.title || formatEnumName(modifier.modifier), host, `Active since turn ${modifier.activated_turn}`];
+  if (modifier.fires_turn != null) lines.push(`Fires on turn ${modifier.fires_turn}`);
   for (const effect of modifier.effects ?? []) lines.push(curseEffectText(effect));
   return lines;
 }
