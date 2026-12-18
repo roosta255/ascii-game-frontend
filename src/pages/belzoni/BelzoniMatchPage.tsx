@@ -75,15 +75,20 @@ export default function BelzoniMatchPage() {
   } else {
     const meters = view.meters;
     const submit = (command: Record<string, unknown>) => client.submitCommand(matchId!, account!, command, view.revision);
-    // The ruleset isn't loaded here: Investigate has no items and takes 1 pillager, the form's defaults.
+    // The ruleset isn't loaded here: Investigate and Investigate exits have no
+    // items and take 1 pillager, the form's defaults. A hidden room's card offers
+    // Investigate; an unhidden room's card offers Investigate exits (milestone 21).
     const investigate = (room: any) => {
-      if (!room.hidden || view.audience !== "PLAYER") return null;
-      const action = groupActions(null, room.orders).find((a) => a.key === "INVESTIGATE");
-      if (!action) return null;
+      if (view.audience !== "PLAYER") return null;
+      const key = room.hidden ? "INVESTIGATE" : "INVESTIGATE_EXITS";
+      const title = room.hidden ? "Investigate" : "Investigate exits";
+      const found = groupActions(null, room.orders).find((a) => a.key === key);
+      if (!found) return null;
+      const action = { ...found, title };
       const reason = actionReason(null, view, action);
       return (
         <div>
-          <button type="button" disabled={!actionEnabled(action)} onClick={() => setInvestigating(room.id)}>Investigate</button>
+          <button type="button" disabled={!actionEnabled(action)} onClick={() => setInvestigating(room.id)}>{title}</button>
           {reason && <span> {reason}</span>}
           {investigating === room.id && (
             <ActionForm
