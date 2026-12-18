@@ -7,6 +7,31 @@ import { CARD_STYLE } from "../../hiderSeeker/cards";
 // how many goals are still hidden and when the next one is revealed.
 // Belzoni milestone 17d: a hold-goal (kind HOLD) says "hold N <Resource>" and
 // "Held v / N".
+// Belzoni milestone 20d: a find-goal (FIND) says "find N more <Resource>" and
+// "Found f / N"; a hold-goal with hold_max says "hold N-M <Resource>" and
+// "Held v (N-M)"; a timed hold-goal adds "Turns in range left: r / t"; a goal
+// with reward_resources adds "Reward: 5 Cash + 2 Torch".
+export function goalLines(goal: any): string[] {
+  const resource = formatEnumName(goal.resource);
+  const range = goal.hold_max != null ? `${goal.count}-${goal.hold_max}` : `${goal.count}`;
+  const lines: string[] = [];
+  if (goal.kind === "FIND") {
+    lines.push(`Goal ${goal.index}: find ${goal.count} more ${resource}`, `Found ${goal.found} / ${goal.count}`);
+  } else if (goal.kind === "HOLD") {
+    lines.push(`Goal ${goal.index}: hold ${range} ${resource}`,
+      goal.hold_max != null ? `Held ${goal.held} (${range})` : `Held ${goal.held} / ${goal.count}`);
+    if (goal.hold_turns != null) lines.push(`Turns in range left: ${goal.remaining} / ${goal.hold_turns}`);
+  } else {
+    lines.push(`Goal ${goal.index}: deliver ${goal.count} ${resource}`, `Delivered ${goal.delivered} / ${goal.count}`);
+  }
+  const rewards = goal.reward_resources ?? [];
+  if (rewards.length > 0) {
+    lines.push(`Reward: ${rewards.map((r: any) => `${r.amount} ${formatEnumName(r.resource)}`).join(" + ")}`);
+  }
+  lines.push(goal.met ? `Met on turn ${goal.met_turn}` : "Not met yet");
+  return lines;
+}
+
 export default function BelzoniGoalsPage() {
   return (
     <BzMatchFrame>
@@ -25,11 +50,7 @@ export default function BelzoniGoalsPage() {
             `Forfeit ${meters.forfeit} / ${meters.forfeit_threshold}`,
             "Reaching it ends the match: Forfeited.",
           ] },
-          ...revealed.map((goal: any) => ({ key: `goal-${goal.index}`, lines: [
-            `Goal ${goal.index}: ${goal.kind === "HOLD" ? "hold" : "deliver"} ${goal.count} ${formatEnumName(goal.resource)}`,
-            goal.kind === "HOLD" ? `Held ${goal.held} / ${goal.count}` : `Delivered ${goal.delivered} / ${goal.count}`,
-            goal.met ? `Met on turn ${goal.met_turn}` : "Not met yet",
-          ] })),
+          ...revealed.map((goal: any) => ({ key: `goal-${goal.index}`, lines: goalLines(goal) })),
         ];
         const upcoming = hidden === 0
           ? "All goals revealed."

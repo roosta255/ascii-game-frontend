@@ -192,6 +192,25 @@ describe('Belzoni navigation, Expedition, Goals and Modifiers (milestone 6f)', (
       .toBe('Favor -0.5 per stack while active');
   });
 
+  it('FE-2050: find-goals, hold ranges, hold timers and reward resources on the Goals page', async () => {
+    stub({ ...VIEW, goals: [
+      { index: 0, resource: 'COIN', kind: 'FIND', count: 5, delivered: 0, held: null, remaining: 2, found: 3,
+        hold_max: null, hold_turns: null, reward_resources: [{ resource: 'CASH', amount: 5 }, { resource: 'TORCH', amount: 2 }],
+        met: false, met_turn: null },
+      { index: 1, resource: 'KEY', kind: 'HOLD', count: 2, delivered: 0, held: 3, remaining: 1, found: null,
+        hold_max: 4, hold_turns: 3, reward_resources: [], met: false, met_turn: null },
+      { index: 2, resource: 'TORCH', kind: 'HOLD', count: 1, delivered: 0, held: 6, remaining: 0, found: null,
+        hold_max: null, hold_turns: 2, reward_resources: [{ resource: 'KEY', amount: 1 }], met: true, met_turn: 7 },
+    ] });
+    renderAt('/bz/bz-1/goals');
+    await screen.findByText('Goal 0: find 5 more Coin');
+    const cards = screen.getAllByTestId('goal-card');
+    expect(linesOf(cards[2])).toEqual(['Goal 0: find 5 more Coin', 'Found 3 / 5', 'Reward: 5 Cash + 2 Torch', 'Not met yet']);
+    expect(linesOf(cards[3])).toEqual(['Goal 1: hold 2-4 Key', 'Held 3 (2-4)', 'Turns in range left: 1 / 3', 'Not met yet']);
+    expect(linesOf(cards[4])).toEqual(['Goal 2: hold 1 Torch', 'Held 6 / 1', 'Turns in range left: 0 / 2', 'Reward: 1 Key',
+      'Met on turn 7']);
+  });
+
   it('FE-1441: the Goals page says when every goal is revealed, and names several hidden goals', async () => {
     stub({ ...VIEW, hidden_goals: 0, next_goal_turn: null });
     const first = renderAt('/bz/bz-1/goals');
