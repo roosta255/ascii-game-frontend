@@ -52,6 +52,7 @@ export function curseEffectText(effect: any): string {
     case "OBJECT_TRAIT": return `${subject} on objects in ${scope}${delay}`;
     case "FORFEIT": return `Forfeit +${effect.amount}${delay}`;
     case "OBJECTIVE": return `Objective +${effect.amount}${delay}`;
+    case "CALCULATED_RESOURCE": return `${subject} ${effect.amount > 0 ? "+" : ""}${effect.amount} per stack while active`;   // milestone 17d
     default: return `A delayed effect${delay}`;
   }
 }

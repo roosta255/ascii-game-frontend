@@ -5,6 +5,8 @@ import { CARD_STYLE } from "../../hiderSeeker/cards";
 // /bz/<id>/goals (milestone 6f): the win goal, the loss, and (Belzoni
 // milestone 14d) each goal the match has revealed, each in its own box, then
 // how many goals are still hidden and when the next one is revealed.
+// Belzoni milestone 17d: a hold-goal (kind HOLD) says "hold N <Resource>" and
+// "Held v / N".
 export default function BelzoniGoalsPage() {
   return (
     <BzMatchFrame>
@@ -24,8 +26,8 @@ export default function BelzoniGoalsPage() {
             "Reaching it ends the match: Forfeited.",
           ] },
           ...revealed.map((goal: any) => ({ key: `goal-${goal.index}`, lines: [
-            `Goal ${goal.index}: deliver ${goal.count} ${formatEnumName(goal.resource)}`,
-            `Delivered ${goal.delivered} / ${goal.count}`,
+            `Goal ${goal.index}: ${goal.kind === "HOLD" ? "hold" : "deliver"} ${goal.count} ${formatEnumName(goal.resource)}`,
+            goal.kind === "HOLD" ? `Held ${goal.held} / ${goal.count}` : `Delivered ${goal.delivered} / ${goal.count}`,
             goal.met ? `Met on turn ${goal.met_turn}` : "Not met yet",
           ] })),
         ];

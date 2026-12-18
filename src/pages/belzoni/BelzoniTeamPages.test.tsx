@@ -137,6 +137,34 @@ describe('Belzoni navigation, Expedition, Goals and Modifiers (milestone 6f)', (
     expect(screen.getByText('1 more goal; the next is revealed on turn 31.')).toBeTruthy();
   });
 
+  it('FE-1750: the Expedition page boxes each calculated resource apart from the depot', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(JSON.stringify(url.includes('/ruleset')
+      ? { ...RULESET, resources: [...RULESET.resources, { name: 'FAVOR', class: 'CALCULATED', objective_value: 0 }] }
+      : { ...VIEW, team: { owned: { ...VIEW.team.owned, FAVOR: 7 }, available: { ...VIEW.team.available, FAVOR: 7 } } }),
+      { status: 200 })));
+    renderAt('/bz/bz-1/expedition');
+    expect(await screen.findByText('Favor: 7')).toBeTruthy();
+    const calculated = screen.getAllByTestId('calculated-card');
+    expectBoxed(calculated);
+    expect(calculated.map((c) => c.textContent)).toEqual(['Favor: 7']);
+    expect(screen.getAllByTestId('depot-card').map((c) => c.textContent))
+      .toEqual(['Cash: 20 (18 free)', 'Coin: 4 (4 free) · worth 0.125 objective each']);
+  });
+
+  it('FE-1751: a hold-goal says how much the team holds; no calculated resources, no Calculated table', async () => {
+    stub({ ...VIEW, goals: [{ index: 0, resource: 'FAVOR', kind: 'HOLD', count: 5, delivered: 0, held: 3, met: false, met_turn: null }] });
+    const first = renderAt('/bz/bz-1/goals');
+    expect(await screen.findByText('Goal 0: hold 5 Favor')).toBeTruthy();
+    expect(screen.getByText('Held 3 / 5')).toBeTruthy();
+    first.unmount();
+    stub(VIEW);
+    renderAt('/bz/bz-1/expedition');
+    await screen.findByText('Coin: 4 (4 free) · worth 0.125 objective each');
+    expect(screen.queryByRole('table', { name: 'Calculated' })).toBeNull();
+    expect(curseEffectText({ kind: 'CALCULATED_RESOURCE', scope: 'ALL_ROOMS_IN_MASK', subject: 'FAVOR', amount: -0.5, delay_turns: 0 }))
+      .toBe('Favor -0.5 per stack while active');
+  });
+
   it('FE-1441: the Goals page says when every goal is revealed, and names several hidden goals', async () => {
     stub({ ...VIEW, hidden_goals: 0, next_goal_turn: null });
     const first = renderAt('/bz/bz-1/goals');
