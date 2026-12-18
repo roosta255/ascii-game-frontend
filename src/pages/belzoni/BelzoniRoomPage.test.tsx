@@ -16,6 +16,7 @@ const RULESET = {
       costs: [{ resource: 'KEY', amount: 1 }] },
     { name: 'PICK_LOCK', title: 'Pick lock', group: 'OPEN', min_workers: 1, max_workers: 1, work_units: 3,
       costs: [{ resource: 'LOCKPICK', amount: 1 }] },
+    { name: 'INVESTIGATE_EXITS', title: 'Investigate exits', min_workers: 1, max_workers: 1, work_units: 1, costs: [] },
   ],
   work_groups: [{ name: 'OPEN', title: 'Open' }],
 };
@@ -408,5 +409,73 @@ describe('Hidden rooms (Belzoni milestone 11d)', () => {
     expect(within(list).getAllByRole('button').map((b) => b.textContent)).toEqual(['Investigate']);
     expect(screen.getByText('Objects show once the room is investigated.')).toBeTruthy();
     expect(screen.queryByRole('table', { name: 'Objects' })).toBeNull();
+  });
+});
+
+describe('Investigate exits (Belzoni milestone 21)', () => {
+  afterEach(() => {
+    cleanup();   // unmount (and stop the turn reporter) before fetch is unstubbed
+    vi.unstubAllGlobals();
+    localStorage.clear();
+  });
+
+  const EXITS = { work_order: 'INVESTIGATE_EXITS', group: null, free: { LABORER: 2, ENGINEER: 1 }, blocked: null };
+  const exitsView = (orders: unknown[]) => ({
+    ...VIEW, exit: null,
+    rooms: [{ ...VIEW.rooms[0], hidden: false, neighbors: [null, null, null, null, null, null],
+      offered: orders.length > 0 ? ['INVESTIGATE_EXITS'] : [], orders }],
+    objects: [VIEW.objects[2]],
+  });
+
+  function stubCommands(view: unknown) {
+    const calls: { url: string; body: any }[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.includes('/commands')) {
+        calls.push({ url, body: JSON.parse(String(init?.body)) });
+        return new Response(JSON.stringify({ outcome: 'ACCEPTED' }), { status: 200 });
+      }
+      return new Response(JSON.stringify(url.includes('/ruleset') ? RULESET : view), { status: 200 });
+    }));
+    return calls;
+  }
+
+  it('FE-2150: an unhidden room card with the order has an Investigate exits button that sends start_event', async () => {
+    const calls = stubCommands(exitsView([EXITS]));
+    renderAt('alice', '/bz/bz-1');
+    const cards = await screen.findAllByTestId('room-card');
+    expect(cards.length).toBe(1);
+    expect(Array.from(cards[0].children).map((line) => line.textContent)).toEqual([
+      'Room 0: Entry Hall · entrance', 'Exits: none', 'Objects: Chest', 'Investigate exits']);
+    fireEvent.click(screen.getByRole('button', { name: 'Investigate exits' }));
+    const form = screen.getByRole('form', { name: 'Investigate exits form' });
+    fireEvent.change(within(form).getByRole('combobox', { name: 'Slot 1' }), { target: { value: 'LABORER' } });
+    fireEvent.click(within(form).getByRole('button', { name: 'Start' }));
+    await vi.waitFor(() => expect(screen.queryByRole('form', { name: 'Investigate exits form' })).toBeNull());
+    expect(calls.length).toBe(1);
+    expect(calls[0].body).toEqual({
+      account: 'alice', expected_revision: 9,
+      command: { type: 'start_event', work_order: 'INVESTIGATE_EXITS', target: { kind: 'ROOM', id: 0 },
+        worker_counts: { LABORER: 1 } },
+    });
+  });
+
+  it('FE-2151: no Investigate exits button without the order, or for a spectator', async () => {
+    stubCommands(exitsView([]));
+    const first = renderAt('alice', '/bz/bz-1');
+    await screen.findAllByTestId('room-card');
+    expect(screen.queryByRole('button', { name: 'Investigate exits' })).toBeNull();
+    first.unmount();
+    vi.unstubAllGlobals();
+    stubCommands({ ...exitsView([EXITS]), audience: 'SPECTATOR' });
+    renderAt('carol', '/bz/bz-1');
+    await screen.findAllByTestId('room-card');
+    expect(screen.queryByRole('button', { name: 'Investigate exits' })).toBeNull();
+  });
+
+  it('FE-2152: the room page lists the Investigate exits action', async () => {
+    stubCommands(exitsView([EXITS]));
+    renderAt('alice', '/bz/bz-1/rooms/0');
+    const list = await screen.findByRole('list', { name: 'Room 0 actions' });
+    expect(within(list).getAllByRole('button').map((b) => b.textContent)).toEqual(['Investigate exits']);
   });
 });
