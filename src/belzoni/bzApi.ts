@@ -28,7 +28,7 @@ export interface BzClient {
   getMatch(matchId: string, account: string): Promise<BzResponse>;
   getRuleset(): Promise<BzResponse>;
   submitCommand(matchId: string, account: string, command: Record<string, unknown>, expectedRevision: number): Promise<BzResponse>;
-  autoTurn(matchId: string, account: string, options: { auto: boolean; veto: boolean }): Promise<BzResponse>;
+  autoTurn(matchId: string, account: string, options: { auto: boolean; veto: boolean; skipAllIdle?: boolean; skipAnyIdle?: boolean }): Promise<BzResponse>;
 }
 
 async function toBzResponse(response: Response): Promise<BzResponse> {
@@ -76,7 +76,13 @@ export function createBzClient(apiBase: string, fetchFn: FetchFn): BzClient {
     },
     // Milestone 10b: report the Player page options (POST .../auto-turn).
     autoTurn(matchId, account, options) {
-      return post(`${base}/${encodeURIComponent(matchId)}/auto-turn`, { account, auto: options.auto, veto: options.veto });
+      return post(`${base}/${encodeURIComponent(matchId)}/auto-turn`, { 
+        account, 
+        auto: options.auto, 
+        veto: options.veto,
+        skip_all_idle: options.skipAllIdle,
+        skip_any_idle: options.skipAnyIdle
+      });
     },
   };
 }
