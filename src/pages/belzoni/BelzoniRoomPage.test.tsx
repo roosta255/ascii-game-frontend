@@ -5,6 +5,7 @@ import { AuthProvider } from '../../AuthContext';
 import BelzoniMatchPage from './BelzoniMatchPage';
 import BelzoniRoomPage from './BelzoniRoomPage';
 import { actionText, knowledgeText, modifierText, objectLines } from '../../belzoni/objectRows';
+import { groupActions, orderLabel } from '../../belzoni/actions';
 
 const RULESET = {
   object_kinds: [{ name: 'CHEST', title: 'Chest' }, { name: 'SARCOPHAGUS', title: 'Sarcophagus' }],
@@ -100,14 +101,14 @@ describe('BelzoniRoomPage (milestone 6d)', () => {
     stub(VIEW);
     renderAt('alice', '/bz/bz-1/rooms/1');
     const table = await screen.findByRole('table', { name: 'Objects' });
-    await screen.findByRole('button', { name: 'Open' });
+    await screen.findByRole('button', { name: 'Pry open (Crowbar)' });
     const cards = within(table).getAllByTestId('object-card');
     expect(cards.length).toBe(2);
     cards.forEach((card) => expect(card.style.borderRadius).toBe('4px'));
     expect(Array.from(cards[0].children).map((line) => line.textContent)).toEqual([
       'Chest (#0)', 'Lock: Barred', 'Traits: Dusty', 'Trapped: probably yes (2 for, 1 against)', 'Actions:',
-      'Inspect lockOpen']);
-    expect(within(screen.getByRole('list', { name: 'Object 0 actions' })).getAllByRole('listitem').length).toBe(2);
+      'Inspect lockOpen with key (Key)Pry open (Crowbar)Pick lock (Lockpick) no lockpick']);
+    expect(within(screen.getByRole('list', { name: 'Object 0 actions' })).getAllByRole('listitem').length).toBe(4);
     expect(Array.from(cards[1].children).map((line) => line.textContent)).toEqual([
       'Sarcophagus (#1)', 'Contents: 3 Cash', 'Actions:', 'No actions now.']);
     const summary = screen.getByTestId('room-summary');
@@ -195,13 +196,34 @@ describe('BelzoniRoomPage actions (milestone 9d)', () => {
       objects: [{ ...VIEW.objects[0], orders: [blocked, KEY, PRY, PICK] }, VIEW.objects[1]] });
     renderAt('alice', '/bz/bz-1/rooms/1');
     const list = await screen.findByRole('list', { name: 'Object 0 actions' });
-    const buttons = within(list).getAllByRole('button');
-    expect(buttons.map((b) => b.textContent)).toEqual(['Inspect lock', 'Open']);
-    expect((buttons[0] as HTMLButtonElement).disabled).toBe(true);
-    expect((buttons[1] as HTMLButtonElement).disabled).toBe(false);
-    expect(list.textContent).toContain('needs 1 free pillager');
+    const buttons = within(list).getAllByRole('button') as HTMLButtonElement[];
+    expect(buttons.length).toBe(4);
+    expect(buttons.map((b) => b.disabled)).toEqual([true, false, false, true]);
+    const items = within(list).getAllByRole('listitem');
+    expect(items[0].textContent).toBe('Inspect lock needs 1 free pillager');
+    expect(items[1].textContent).toBe('Open with key (Key)');
+    expect(items[3].textContent).toBe('Pick lock (Lockpick) no lockpick');
     const roomList = screen.getByRole('list', { name: 'Room 1 actions' });
     expect(roomList.textContent).toBe('Inspect lock already being worked');
+  });
+
+  it('BZ-2551: a label is the order title, plus its items in parentheses when it costs any', async () => {
+    const ruleset = { ...RULESET, work_orders: [...RULESET.work_orders,
+      { name: 'OPEN', title: 'Open', group: 'OPEN', min_workers: 1, max_workers: 1, work_units: 1, costs: [] },
+      { name: 'RELEASE_SEAL', title: 'Release seal', min_workers: 1, max_workers: 1, work_units: 1,
+        costs: [{ resource: 'INCENSE', amount: 1 }] },
+      { name: 'BURN', title: 'Burn', min_workers: 1, max_workers: 1, work_units: 1,
+        costs: [{ resource: 'INCENSE', amount: 2 }, { resource: 'SEAL', amount: 1 }] }] };
+    expect(orderLabel(ruleset, 'PRY_OPEN')).toBe('Pry open (Crowbar)');
+    expect(orderLabel(ruleset, 'RELEASE_SEAL')).toBe('Release seal (Incense)');
+    expect(orderLabel(ruleset, 'OPEN')).toBe('Open');
+    expect(orderLabel(ruleset, 'BURN')).toBe('Burn (2 Incense + Seal)');
+    const orders = [INSPECT, { work_order: 'OPEN', group: 'OPEN', free: {}, blocked: null }, PRY];
+    expect(groupActions(ruleset, orders).map((a) => [a.key, a.title, a.label])).toEqual([
+      ['INSPECT_LOCK', 'Inspect lock', 'Inspect lock'],
+      ['OPEN', 'Open', 'Open'],
+      ['PRY_OPEN', 'Pry open', 'Pry open (Crowbar)'],
+    ]);
   });
 
   it('a blocked action says when idle pillagers of a usable type cannot reach the room', async () => {
@@ -217,22 +239,19 @@ describe('BelzoniRoomPage actions (milestone 9d)', () => {
   it('FE-593: the Open form offers one item per order and disables a blocked one with its reason', async () => {
     stub(VIEW);
     renderAt('alice', '/bz/bz-1/rooms/1');
-    fireEvent.click(await screen.findByRole('button', { name: 'Open' }));
-    const form = screen.getByRole('form', { name: 'Open form' });
-    const radios = within(form).getAllByRole('radio') as HTMLInputElement[];
-    expect(radios.map((r) => r.parentElement?.textContent)).toEqual(['Key', 'Crowbar', 'Lockpick']);
-    expect(radios.map((r) => r.checked)).toEqual([true, false, false]);
-    expect(radios[2].disabled).toBe(true);
-    expect(form.textContent).toContain('(no lockpick)');
+    fireEvent.click(await screen.findByRole('button', { name: 'Open with key (Key)' }));
+    const form = screen.getByRole('form', { name: 'Open with key form' });
+    expect(within(form).queryAllByRole('radio').length).toBe(0);
+    expect(form.textContent).toContain('Uses: Key');
   });
 
   it('FE-594: one slot per pillager the order takes; a type runs out once its free pillagers are picked', async () => {
     stub(VIEW);
     renderAt('alice', '/bz/bz-1/rooms/1');
-    fireEvent.click(await screen.findByRole('button', { name: 'Open' }));
-    const form = screen.getByRole('form', { name: 'Open form' });
-    expect(within(form).getAllByRole('combobox').length).toBe(1);
-    fireEvent.click(within(form).getByRole('radio', { name: 'Crowbar' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Open with key (Key)' }));
+    expect(within(screen.getByRole('form', { name: 'Open with key form' })).getAllByRole('combobox').length).toBe(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Pry open (Crowbar)' }));
+    const form = screen.getByRole('form', { name: 'Pry open form' });
     expect(within(form).queryAllByRole('spinbutton').length).toBe(0);
     const slots = within(form).getAllByRole('combobox') as HTMLSelectElement[];
     expect(slots.length).toBe(2);
@@ -252,21 +271,17 @@ describe('BelzoniRoomPage actions (milestone 9d)', () => {
     expect(form.textContent).toContain('Picked: 2 (needs 1-2)');
     fireEvent.change(within(form).getByRole('combobox', { name: 'Slot 1' }), { target: { value: '' } });
     expect(form.textContent).toContain('Picked: 1 (needs 1-2)');
-    fireEvent.click(within(form).getByRole('radio', { name: 'Key' }));
-    expect(within(form).getAllByRole('combobox').length).toBe(1);
-    expect(form.textContent).toContain('Picked: 0 (needs 1)');
   });
 
   it('FE-595: Start sends start_event with worker_counts and closes the form', async () => {
     const calls = stubWithCommands(VIEW, { status: 200, body: { outcome: 'ACCEPTED' } });
     renderAt('alice', '/bz/bz-1/rooms/1');
-    fireEvent.click(await screen.findByRole('button', { name: 'Open' }));
-    const form = screen.getByRole('form', { name: 'Open form' });
-    fireEvent.click(within(form).getByRole('radio', { name: 'Crowbar' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Pry open (Crowbar)' }));
+    const form = screen.getByRole('form', { name: 'Pry open form' });
     fireEvent.change(within(form).getByRole('combobox', { name: 'Slot 1' }), { target: { value: 'LABORER' } });
     fireEvent.change(within(form).getByRole('combobox', { name: 'Slot 2' }), { target: { value: 'LABORER' } });
     fireEvent.click(within(form).getByRole('button', { name: 'Start' }));
-    await vi.waitFor(() => expect(screen.queryByRole('form', { name: 'Open form' })).toBeNull());
+    await vi.waitFor(() => expect(screen.queryByRole('form', { name: 'Pry open form' })).toBeNull());
     expect(calls.length).toBe(1);
     expect(calls[0].url).toContain('/api/v1/belzoni/matches/bz-1/commands');
     expect(calls[0].body).toEqual({

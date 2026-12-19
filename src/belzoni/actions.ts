@@ -11,10 +11,12 @@ export interface OrderEntry {
   blocked: string | null;
 }
 
-// One button: an order on its own, or every order of one group (Open).
+// One button: one offered order (milestone 25c: orders are no longer merged
+// by group). `title` is the order's own title; `label` adds its costs.
 export interface Action {
   key: string;
   title: string;
+  label: string;
   orders: OrderEntry[];
 }
 
@@ -24,23 +26,22 @@ export function orderTitle(ruleset: any, name: string): string {
   return workOrderRow(ruleset, name)?.title || formatEnumName(name);
 }
 
-// Orders of one group become one action, at the place of the group's first order.
+// Belzoni milestone 25c: "Pry open (Crowbar)"; the title alone when the order
+// costs nothing.
+export function orderLabel(ruleset: any, name: string): string {
+  const title = orderTitle(ruleset, name);
+  const items = itemText(ruleset, name);
+  return items ? `${title} (${items})` : title;
+}
+
+// Belzoni milestone 25c: every offered order is its own action, in order.
 export function groupActions(ruleset: any, orders: OrderEntry[] | undefined): Action[] {
-  const actions: Action[] = [];
-  for (const order of orders ?? []) {
-    if (order.group) {
-      const existing = actions.find((a) => a.key === `group:${order.group}`);
-      if (existing) {
-        existing.orders.push(order);
-        continue;
-      }
-      const title = ruleset?.work_groups?.find((g: any) => g.name === order.group)?.title || formatEnumName(order.group);
-      actions.push({ key: `group:${order.group}`, title, orders: [order] });
-    } else {
-      actions.push({ key: order.work_order, title: orderTitle(ruleset, order.work_order), orders: [order] });
-    }
-  }
-  return actions;
+  return (orders ?? []).map((order) => ({
+    key: order.work_order,
+    title: orderTitle(ruleset, order.work_order),
+    label: orderLabel(ruleset, order.work_order),
+    orders: [order],
+  }));
 }
 
 // The items an order uses, e.g. "Key" or "Incense + Seal"; "" when none.

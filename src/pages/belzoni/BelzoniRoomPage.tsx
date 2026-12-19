@@ -72,7 +72,7 @@ export default function BelzoniRoomPage() {
             return (
               <li key={action.key}>
                 <button type="button" disabled={!actionEnabled(action)} onClick={() => setForm({ kind, id, key: action.key })}>
-                  {action.title}
+                  {action.label}
                 </button>
                 {reason && <span> {reason}</span>}
               </li>
