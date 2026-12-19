@@ -44,8 +44,32 @@ export default function BelzoniPlayerPage() {
                     Veto turn advance
                   </label>
                 </div>
+                <div>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={options.skipAllIdle}
+                      onChange={(e) => change({ ...options, skipAllIdle: e.target.checked })}
+                    />
+                    Ignore auto turn when all pillagers are idle
+                  </label>
+                </div>
+                <div>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={options.skipAnyIdle}
+                      onChange={(e) => change({ ...options, skipAnyIdle: e.target.checked })}
+                    />
+                    Ignore auto turn when any pillager is idle
+                  </label>
+                </div>
                 <div>Auto on: {names(answer?.auto_players)}</div>
                 <div>Veto on: {names(answer?.veto_players)}</div>
+                <div>Auto held (pillagers idle): {names(answer?.held_players)}</div>
+                {answer?.all_idle !== undefined || answer?.any_idle !== undefined ? (
+                  <div>Idle pillagers: {answer.all_idle ? 'all' : answer.any_idle ? 'some' : 'none'}</div>
+                ) : null}
               </div>
             )}
           </>

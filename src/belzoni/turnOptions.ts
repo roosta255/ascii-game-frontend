@@ -14,6 +14,8 @@ export const BZ_TURN_REPORT_MS = 10000;
 export interface TurnOptions {
   auto: boolean;
   veto: boolean;
+  skipAllIdle: boolean;
+  skipAnyIdle: boolean;
 }
 
 // The server's last answer: who has each option on.
@@ -23,6 +25,9 @@ export interface TurnAnswer {
   revision: number;
   auto_players: string[];
   veto_players: string[];
+  held_players?: string[];
+  all_idle?: boolean;
+  any_idle?: boolean;
 }
 
 const OPTIONS_EVENT = "bz-turn-options";
@@ -34,9 +39,14 @@ export const turnOptionsKey = (matchId: string, account: string) => `bz-turn-opt
 export function loadTurnOptions(matchId: string, account: string): TurnOptions {
   try {
     const stored = JSON.parse(localStorage.getItem(turnOptionsKey(matchId, account)) ?? "null");
-    return { auto: stored?.auto === true, veto: stored?.veto === true };
+    return { 
+      auto: stored?.auto === true, 
+      veto: stored?.veto === true,
+      skipAllIdle: stored?.skipAllIdle === true,
+      skipAnyIdle: stored?.skipAnyIdle === true
+    };
   } catch {
-    return { auto: false, veto: false };
+    return { auto: false, veto: false, skipAllIdle: false, skipAnyIdle: false };
   }
 }
 

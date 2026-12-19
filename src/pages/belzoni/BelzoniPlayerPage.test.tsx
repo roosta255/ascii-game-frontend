@@ -64,12 +64,13 @@ describe('BelzoniPlayerPage (milestone 10b)', () => {
     const fetchFn = stub(VIEW, ANSWER);
     const first = renderPlayer();
     fireEvent.click(await screen.findByRole('checkbox', { name: 'Auto turn advance' }));
-    expect(JSON.parse(localStorage.getItem(turnOptionsKey('bz-1', 'alice'))!)).toEqual({ auto: true, veto: false });
+    expect(JSON.parse(localStorage.getItem(turnOptionsKey('bz-1', 'alice'))!)).toEqual(
+      { auto: true, veto: false, skipAllIdle: false, skipAnyIdle: false });
     await waitFor(() => expect(reports(fetchFn).some((r) => r.body.auto === true)).toBe(true));
     first.unmount();
     renderPlayer();
     expect((await screen.findByRole('checkbox', { name: 'Auto turn advance' }) as HTMLInputElement).checked).toBe(true);
-    expect(loadTurnOptions('bz-1', 'bob')).toEqual({ auto: false, veto: false });
+    expect(loadTurnOptions('bz-1', 'bob')).toEqual({ auto: false, veto: false, skipAllIdle: false, skipAnyIdle: false });
   });
 
   it('FE-602: the report body, sent at once and every 10 seconds', async () => {
@@ -80,7 +81,7 @@ describe('BelzoniPlayerPage (milestone 10b)', () => {
     await screen.findByRole('checkbox', { name: 'Veto turn advance' });
     await waitFor(() => expect(reports(fetchFn).length).toBe(1));
     expect(reports(fetchFn)[0]).toEqual({ url: '/api/v1/belzoni/matches/bz-1/auto-turn',
-      body: { account: 'alice', auto: false, veto: true } });
+      body: { account: 'alice', auto: false, veto: true, skip_all_idle: false, skip_any_idle: false } });
     await act(async () => { await vi.advanceTimersByTimeAsync(BZ_TURN_REPORT_MS); });
     expect(reports(fetchFn).length).toBe(2);
     await act(async () => { await vi.advanceTimersByTimeAsync(BZ_TURN_REPORT_MS); });
@@ -103,5 +104,36 @@ describe('BelzoniPlayerPage (milestone 10b)', () => {
     await waitFor(() => expect(reports(fetchFn).length).toBe(1));
     await act(async () => { await vi.advanceTimersByTimeAsync(BZ_TURN_REPORT_MS * 2); });
     expect(reports(fetchFn).length).toBe(1);
+  });
+
+  it('BZ-2610: two idle options, off by default, saved and sent in the report', async () => {
+    const fetchFn = stub(VIEW, ANSWER);
+    renderPlayer();
+    const all = await screen.findByRole('checkbox', { name: 'Ignore auto turn when all pillagers are idle' }) as HTMLInputElement;
+    const any = screen.getByRole('checkbox', { name: 'Ignore auto turn when any pillager is idle' }) as HTMLInputElement;
+    expect(all.checked).toBe(false);
+    expect(any.checked).toBe(false);
+    fireEvent.click(all);
+    expect(JSON.parse(localStorage.getItem(turnOptionsKey('bz-1', 'alice'))!)).toEqual(
+      { auto: false, veto: false, skipAllIdle: true, skipAnyIdle: false });
+    await waitFor(() => expect(reports(fetchFn).some((r) => r.body.skip_all_idle === true)).toBe(true));
+    fireEvent.click(any);
+    await waitFor(() => expect(reports(fetchFn).some((r) => r.body.skip_any_idle === true)).toBe(true));
+    expect(loadTurnOptions('bz-1', 'alice')).toEqual({ auto: false, veto: false, skipAllIdle: true, skipAnyIdle: true });
+  });
+
+  it('BZ-2611: the page shows who is held and how many pillagers are idle', async () => {
+    stub(VIEW, { status: 200, body: { advanced: false, turn: 3, revision: 9, auto_players: ['bob'], veto_players: [],
+      held_players: ['alice'], all_idle: false, any_idle: true } });
+    renderPlayer();
+    expect(await screen.findByText('Auto held (pillagers idle): alice')).toBeTruthy();
+    expect(screen.getByText('Idle pillagers: some')).toBeTruthy();
+  });
+
+  it('BZ-2611: an answer without the 26a fields shows no one held and no idle line', async () => {
+    stub(VIEW, ANSWER);
+    renderPlayer();
+    expect(await screen.findByText('Auto held (pillagers idle): none')).toBeTruthy();
+    expect(screen.queryByText(/^Idle pillagers:/)).toBeNull();
   });
 });
