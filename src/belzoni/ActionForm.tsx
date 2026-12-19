@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { formatEnumName } from "../functions/formatEnumName";
-import { Action, blockedText, itemText } from "./actions";
+import { Action, itemText } from "./actions";
 
 // Belzoni milestone 9d: the form behind an action button. The player picks
 // the item (for a group such as Open) and the pillagers that take part; the
@@ -21,13 +21,12 @@ interface Props {
 }
 
 export function ActionForm({ ruleset, view, action, targetKind, targetId, submit, onStarted, onClose }: Props) {
-  const firstOpen = action.orders.find((o) => !o.blocked) ?? action.orders[0];
-  const [chosen, setChosen] = useState<string>(firstOpen.work_order);
   const [slots, setSlots] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
 
-  const order = action.orders.find((o) => o.work_order === chosen) ?? firstOpen;
+  // Belzoni milestone 25c: an action is one order.
+  const order = action.orders[0];
   const row = ruleset?.work_orders?.find((w: any) => w.name === order.work_order);
   const min = row?.min_workers ?? 1;
   const max = row?.max_workers ?? 1;
@@ -39,12 +38,6 @@ export function ActionForm({ ruleset, view, action, targetKind, targetId, submit
   // Free pillagers of a type that the other slots have not taken.
   const left = (type: string, slot: number) =>
     (order.free[type] ?? 0) - picked.filter((t, i) => i !== slot && t === type).length;
-
-  const choose = (name: string) => {
-    setChosen(name);
-    setSlots([]);
-    setError(null);
-  };
 
   const pick = (slot: number, type: string) => {
     const next = [...picked];
@@ -75,33 +68,7 @@ export function ActionForm({ ruleset, view, action, targetKind, targetId, submit
   return (
     <form aria-label={`${action.title} form`} onSubmit={(e) => { e.preventDefault(); if (canStart) start(); }}>
       <div>{action.title}</div>
-      {action.orders.length > 1 ? (
-        <fieldset>
-          <legend>Item</legend>
-          {action.orders.map((o) => {
-            const reason = blockedText(ruleset, view, o);
-            const label = itemText(ruleset, o.work_order) || formatEnumName(o.work_order);
-            return (
-              <div key={o.work_order}>
-                <label>
-                  <input
-                    type="radio"
-                    name="item"
-                    value={o.work_order}
-                    checked={o.work_order === order.work_order}
-                    disabled={!!o.blocked}
-                    onChange={() => choose(o.work_order)}
-                  />
-                  {label}
-                </label>
-                {reason && <span> ({reason})</span>}
-              </div>
-            );
-          })}
-        </fieldset>
-      ) : (
-        items && <div>Uses: {items}</div>
-      )}
+      {items && <div>Uses: {items}</div>}
       <fieldset>
         <legend>Pillagers</legend>
         {picked.map((type, slot) => (
