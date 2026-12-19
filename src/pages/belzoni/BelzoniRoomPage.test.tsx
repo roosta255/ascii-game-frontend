@@ -203,8 +203,9 @@ describe('BelzoniRoomPage actions (milestone 9d)', () => {
     expect(items[0].textContent).toBe('Inspect lock needs 1 free pillager');
     expect(items[1].textContent).toBe('Open with key (Key)');
     expect(items[3].textContent).toBe('Pick lock (Lockpick) no lockpick');
-    const roomList = screen.getByRole('list', { name: 'Room 1 actions' });
-    expect(roomList.textContent).toBe('Inspect lock already being worked');
+    // Milestone 26c: the room's only order is busy, so it shows no button.
+    expect(screen.queryByRole('list', { name: 'Room 1 actions' })).toBeNull();
+    expect(screen.getByTestId('room-summary').textContent).toContain('No actions now.');
   });
 
   it('BZ-2551: a label is the order title, plus its items in parentheses when it costs any', async () => {
@@ -315,8 +316,8 @@ describe('BelzoniRoomPage actions (milestone 9d)', () => {
     ] });
     renderAt('alice', '/bz/bz-1/rooms/1');
     const objectTasks = await screen.findByRole('list', { name: 'Object 0 tasks' });
-    expect(objectTasks.textContent).toBe('Pry open: fetching items, 0/4, #0 Laborer, #1 Engineer');
-    expect(screen.getByRole('list', { name: 'Room 1 tasks' }).textContent).toBe('Inspect lock: working, 1/2, #1 Engineer');
+    expect(objectTasks.textContent).toBe('Pry open in progress: fetching items, 0/4, #0 Laborer, #1 Engineer');
+    expect(screen.getByRole('list', { name: 'Room 1 tasks' }).textContent).toBe('Inspect lock in progress: working, 1/2, #1 Engineer');
     expect(screen.queryByRole('list', { name: 'Object 1 tasks' })).toBeNull();
   });
 
@@ -329,9 +330,9 @@ describe('BelzoniRoomPage actions (milestone 9d)', () => {
     ] });
     renderAt('alice', '/bz/bz-1/rooms/1');
     const objectTasks = await screen.findByRole('list', { name: 'Object 0 tasks' });
-    expect(objectTasks.textContent).toBe('Pry open: working, 1/4, #0 Laborer, started turn 5 by alice');
+    expect(objectTasks.textContent).toBe('Pry open in progress: working, 1/4, #0 Laborer, started turn 5 by alice');
     expect(screen.getByRole('list', { name: 'Room 1 tasks' }).textContent)
-      .toBe('Inspect lock: working, 1/2, #1 Engineer, started turn 6 by a player who left');
+      .toBe('Inspect lock in progress: working, 1/2, #1 Engineer, started turn 6 by a player who left');
   });
 });
 
@@ -409,9 +410,9 @@ describe('Hidden rooms (Belzoni milestone 11d)', () => {
     vi.unstubAllGlobals();
     stubCommands(hiddenView([{ ...INVESTIGATE, blocked: 'TARGET_BUSY' }]));
     renderAt('alice', '/bz/bz-1');
-    const button = (await screen.findByRole('button', { name: 'Investigate' })) as HTMLButtonElement;
-    expect(button.disabled).toBe(true);
-    expect(button.parentElement?.textContent).toBe('Investigate already being worked');
+    // Milestone 26c: a room already being investigated shows no button, only the line.
+    expect(await screen.findByText('Investigate in progress...')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Investigate' })).toBeNull();
   });
 
   it('FE-608: the room page of a hidden room shows its lines, the Investigate action and no objects', async () => {
@@ -492,5 +493,45 @@ describe('Investigate exits (Belzoni milestone 21)', () => {
     renderAt('alice', '/bz/bz-1/rooms/0');
     const list = await screen.findByRole('list', { name: 'Room 0 actions' });
     expect(within(list).getAllByRole('button').map((b) => b.textContent)).toEqual(['Investigate exits']);
+  });
+});
+
+describe('Busy actions and hidden flags (Belzoni milestone 26c)', () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    localStorage.clear();
+  });
+
+  it('BZ-2620: an order whose target is already being worked is not shown; other blocked orders are', async () => {
+    stub({ ...VIEW, objects: [{ ...VIEW.objects[0], orders: [{ ...INSPECT, blocked: 'TARGET_BUSY' }, KEY, PICK] }, VIEW.objects[1]],
+      events: [{ slot: 0, serial: 1, work_order: 'INSPECT_LOCK', target_kind: 'OBJECT', target_id: 0, stage: 'WORKING',
+        workers: [1], progress: 1, required: 2 }] });
+    renderAt('alice', '/bz/bz-1/rooms/1');
+    const list = await screen.findByRole('list', { name: 'Object 0 actions' });
+    expect(within(list).getAllByRole('button').map((b) => b.textContent)).toEqual(['Open with key (Key)', 'Pick lock (Lockpick)']);
+    expect(list.textContent).not.toContain('already being worked');
+    expect(screen.getByRole('list', { name: 'Object 0 tasks' }).textContent).toBe('Inspect lock in progress: working, 1/2, #1 Engineer');
+  });
+
+  it('BZ-2621: groupActions leaves out TARGET_BUSY orders', () => {
+    expect(groupActions(RULESET, [{ ...INSPECT, blocked: 'TARGET_BUSY' }, PRY]).map((a) => a.key)).toEqual(['PRY_OPEN']);
+    expect(groupActions(RULESET, [{ ...INSPECT, blocked: 'TARGET_BUSY' }])).toEqual([]);
+  });
+
+  it('BZ-2622: the ENTERED and CHARTED flags are not shown; other flags are', async () => {
+    stub({ ...VIEW, rooms: [VIEW.rooms[0], { ...VIEW.rooms[1], flags: ['ENTERED', 'CHARTED', 'HOT'] }] });
+    renderAt('alice', '/bz/bz-1/rooms/1');
+    const summary = await screen.findByTestId('room-summary');
+    expect(summary.textContent).toContain('Flags: Hot');
+    expect(summary.textContent).not.toContain('Entered');
+    expect(summary.textContent).not.toContain('Charted');
+  });
+
+  it('BZ-2622: a room with only ENTERED and CHARTED has no Flags line', async () => {
+    stub({ ...VIEW, rooms: [VIEW.rooms[0], { ...VIEW.rooms[1], flags: ['ENTERED', 'CHARTED'] }] });
+    renderAt('alice', '/bz/bz-1/rooms/1');
+    const summary = await screen.findByTestId('room-summary');
+    expect(summary.textContent).not.toContain('Flags:');
   });
 });

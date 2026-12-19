@@ -83,7 +83,15 @@ export default function BelzoniMatchPage() {
       const key = room.hidden ? "INVESTIGATE" : "INVESTIGATE_EXITS";
       const title = room.hidden ? "Investigate" : "Investigate exits";
       const found = groupActions(null, room.orders).find((a) => a.key === key);
-      if (!found) return null;
+      if (!found) {
+        // Check if there's an order with TARGET_BUSY in the original orders array
+        const hasBusyOrder = (room.orders || []).some((order: any) => order.work_order === key && order.blocked === "TARGET_BUSY");
+        if (hasBusyOrder) {
+          return <div>{title} in progress...</div>;
+        }
+        return null;
+      }
+      
       const action = { ...found, title };
       const reason = actionReason(null, view, action);
       return (

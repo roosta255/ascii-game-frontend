@@ -77,7 +77,7 @@ describe('BelzoniMatchPage (milestone 54)', () => {
       expect(card.style.padding).toBe('0.75rem');
     }
     expect(Array.from(cards[0].children).map((line) => line.textContent)).toEqual([
-      'Room 0: Entry Hall · entrance · depot', 'Exits: N 1', 'Flags: Entered',
+      'Room 0: Entry Hall · entrance · depot', 'Exits: N 1',
       'Pillagers: P0 Digger (yours), P1 Porter']);
     expect(screen.getByText('Match bz-1 · Turn 3 · ACTIVE')).toBeTruthy();
     expect(screen.getByText('Objective 1.5 / 8 · Forfeit 0 / 8')).toBeTruthy();

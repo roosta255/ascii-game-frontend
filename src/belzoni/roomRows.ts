@@ -21,7 +21,11 @@ export function roomLines(view: any, room: any): string[] {
   if (room.depot) title.push("depot");
   const lines = [title.join(" · "), exitLine];
   if (room.lock && room.lock !== "NONE") lines.push(`Lock: ${formatEnumName(room.lock)}`);
-  if (room.flags.length > 0) lines.push(`Flags: ${names(room.flags)}`);
+  
+  // Filter out ENTERED and CHARTED flags
+  const filteredFlags = room.flags.filter((flag: string) => flag !== 'ENTERED' && flag !== 'CHARTED');
+  if (filteredFlags.length > 0) lines.push(`Flags: ${names(filteredFlags)}`);
+  
   if (room.traits.length > 0) lines.push(`Traits: ${names(room.traits)}`);
 
   const objects = (view.objects ?? []).filter((o: any) => o.room === room.id);
