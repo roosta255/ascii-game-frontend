@@ -36,7 +36,7 @@ export function orderLabel(ruleset: any, name: string): string {
 
 // Belzoni milestone 25c: every offered order is its own action, in order.
 export function groupActions(ruleset: any, orders: OrderEntry[] | undefined): Action[] {
-  return (orders ?? []).map((order) => ({
+  return (orders ?? []).filter((order) => order.blocked !== "TARGET_BUSY").map((order) => ({
     key: order.work_order,
     title: orderTitle(ruleset, order.work_order),
     label: orderLabel(ruleset, order.work_order),
@@ -142,7 +142,7 @@ export function taskLines(ruleset: any, view: any, targetKind: "ROOM" | "OBJECT"
         return type ? `#${id} ${formatEnumName(type)}` : `#${id}`;
       });
       const stage = STAGE_TEXT[e.stage] ?? formatEnumName(e.stage);
-      return `${orderTitle(ruleset, e.work_order)}: ${stage}, ${e.progress}/${e.required}` +
+      return `${orderTitle(ruleset, e.work_order)} in progress: ${stage}, ${e.progress}/${e.required}` +
         (workers.length > 0 ? `, ${workers.join(", ")}` : "") +
         (e.started_turn != null ? `, started turn ${e.started_turn} by ${starterText(view, e.owner)}` : "");
     });
