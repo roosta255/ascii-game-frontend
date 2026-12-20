@@ -149,3 +149,20 @@ describe('BelzoniMatchPage (milestone 54)', () => {
     await waitFor(() => expect(screen.queryByRole('list', { name: 'Players' })).toBeNull());
   });
 });
+
+describe('BelzoniMatchPage stale revision (Belzoni milestone 28)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    localStorage.clear();
+  });
+
+  it('FE-2161: a STALE_REVISION refusal of Start re-reads the lobby and says to press Start again', async () => {
+    const fetchFn = stubMatch([LOBBY, { ...LOBBY, revision: 3 }], 409);
+    renderMatch('alice');
+    (await screen.findByRole('button', { name: 'Start' })).click();
+    expect(await screen.findByText('The lobby changed. The page is up to date now: press Start again.')).toBeTruthy();
+    const reads = (fetchFn.mock.calls as unknown as Call[]).filter(([url, init]) =>
+      url === '/api/v1/belzoni/matches/bz-1?account=alice' && (!init || init.method !== 'POST'));
+    expect(reads.length).toBe(2);
+  });
+});

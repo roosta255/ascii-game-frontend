@@ -9,6 +9,8 @@ import { Action, itemText } from "./actions";
 // player picks a pillager type for each slot from a list, so no keyboard is
 // needed. The slots after min_workers are optional.
 
+export const STALE_REVISION_TEXT = "The turn moved on. The page is up to date now: press Start again.";
+
 interface Props {
   ruleset: any;
   view: any;
@@ -60,7 +62,11 @@ export function ActionForm({ ruleset, view, action, targetKind, targetId, submit
     if (response.status === 200) {
       onStarted();
     } else {
-      setError(response.body?.message ?? response.body?.error ?? `Could not start (${response.status})`);
+      if (response.body?.error === "STALE_REVISION") {
+        setError(STALE_REVISION_TEXT);
+      } else {
+        setError(response.body?.message ?? response.body?.error ?? `Could not start (${response.status})`);
+      }
     }
   };
 

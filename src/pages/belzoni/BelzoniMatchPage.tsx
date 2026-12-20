@@ -46,6 +46,9 @@ export default function BelzoniMatchPage() {
     const response = await client.startMatch(matchId!, account!, view.revision);
     if (response.status === 200) {
       load();
+    } else if (response.status === 409) {
+      await load();
+      setError("The lobby changed. The page is up to date now: press Start again.");
     } else {
       setError(response.body?.message ?? `Start failed (${response.status})`);
     }
@@ -74,7 +77,13 @@ export default function BelzoniMatchPage() {
     );
   } else {
     const meters = view.meters;
-    const submit = (command: Record<string, unknown>) => client.submitCommand(matchId!, account!, command, view.revision);
+    const submit = async (command: Record<string, unknown>) => {
+    const response = await client.submitCommand(matchId!, account!, command, view.revision);
+    if (response.status === 409) {
+      await load();
+    }
+    return response;
+  };
     // The ruleset isn't loaded here: Investigate and Investigate exits have no
     // items and take 1 pillager, the form's defaults. A hidden room's card offers
     // Investigate; an unhidden room's card offers Investigate exits (milestone 21).

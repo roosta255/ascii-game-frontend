@@ -535,3 +535,43 @@ describe('Busy actions and hidden flags (Belzoni milestone 26c)', () => {
     expect(summary.textContent).not.toContain('Flags:');
   });
 });
+
+describe('BelzoniRoomPage stale revision (Belzoni milestone 28)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    localStorage.clear();
+  });
+
+  it('FE-2160: a STALE_REVISION refusal re-reads the match at once; the form stays open and the next Start sends the new revision', async () => {
+    const posts: any[] = [];
+    let reads = 0;
+    let revision = 9;
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.includes('/ruleset')) return new Response(JSON.stringify(RULESET), { status: 200 });
+      if (url.includes('/commands')) {
+        const body = JSON.parse(String(init?.body));
+        posts.push(body);
+        if (body.expected_revision !== 10) {
+          revision = 10;
+          return new Response(JSON.stringify({ error: 'STALE_REVISION', message: 'expected_revision is not the current revision', revision: 10 }), { status: 409 });
+        }
+        return new Response(JSON.stringify({ outcome: 'ACCEPTED' }), { status: 200 });
+      }
+      reads += 1;
+      return new Response(JSON.stringify({ ...VIEW, revision }), { status: 200 });
+    }));
+    renderAt('alice', '/bz/bz-1/rooms/1');
+    const list = await screen.findByRole('list', { name: 'Object 0 actions' });
+    fireEvent.click(within(list).getByRole('button', { name: 'Inspect lock' }));
+    const form = screen.getByRole('form', { name: 'Inspect lock form' });
+    fireEvent.change(within(form).getByRole('combobox', { name: 'Slot 1' }), { target: { value: 'ENGINEER' } });
+    const readsBefore = reads;
+    fireEvent.click(within(form).getByRole('button', { name: 'Start' }));
+    expect(await within(form).findByText('The turn moved on. The page is up to date now: press Start again.')).toBeTruthy();
+    expect(reads).toBe(readsBefore + 1);
+    expect(posts.map((p) => p.expected_revision)).toEqual([9]);
+    fireEvent.click(within(screen.getByRole('form', { name: 'Inspect lock form' })).getByRole('button', { name: 'Start' }));
+    await vi.waitFor(() => expect(screen.queryByRole('form', { name: 'Inspect lock form' })).toBeNull());
+    expect(posts.map((p) => p.expected_revision)).toEqual([9, 10]);
+  });
+});

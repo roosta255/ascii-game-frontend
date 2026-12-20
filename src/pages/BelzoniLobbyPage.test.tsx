@@ -182,3 +182,25 @@ describe('BelzoniLobbyPage (milestone 54)', () => {
     expect(await screen.findByText('The match is closed')).toBeTruthy();
   });
 });
+
+describe('BelzoniLobbyPage stale revision (Belzoni milestone 28)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    localStorage.clear();
+  });
+
+  it('FE-2162: a STALE_REVISION refusal of Join shows the message and re-reads the table, so the next Join sends the new revision', async () => {
+    const after = MATCHES.map((m) => (m.match_id === 'bz-open' ? { ...m, revision: 5 } : m));
+    const fetchFn = stubApi([MATCHES, after], 409, { error: 'STALE_REVISION', message: 'expected_revision is not the current revision', revision: 5 });
+    renderLobby('alice');
+    await screen.findByText('bz-open');
+    within(cardOf('bz-open')).getByRole('button', { name: 'Join' }).click();
+    expect(await screen.findByText('expected_revision is not the current revision')).toBeTruthy();
+    await waitFor(() => expect(callsOf(fetchFn).filter(([url]) => url.includes('/api/v1/belzoni/matches?')).length).toBe(2));
+    within(cardOf('bz-open')).getByRole('button', { name: 'Join' }).click();
+    await waitFor(() => expect(callsOf(fetchFn).filter(([url]) => url.endsWith('/join')).length).toBe(2));
+    const joins = callsOf(fetchFn).filter(([url]) => url.endsWith('/join'));
+    expect(JSON.parse(String(joins[1][1]!.body)).expected_revision).toBe(5);
+  });
+});
+

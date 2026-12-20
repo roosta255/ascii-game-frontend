@@ -47,6 +47,9 @@ export default function BelzoniLobbyPage() {
       loadMatches();
     } else {
       setError(response.body?.message ?? `${what} failed (${response.status})`);
+      if (response.status === 409) {
+        loadMatches();
+      }
     }
   };
 
