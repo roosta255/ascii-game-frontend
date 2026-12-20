@@ -58,7 +58,13 @@ export default function BelzoniRoomPage() {
 
   const isPlayer = view.audience === "PLAYER";
   const objects = (view.objects ?? []).filter((o: any) => o.room === room.id);
-  const submit = (command: Record<string, unknown>) => client.submitCommand(matchId!, account!, command, view.revision);
+  const submit = async (command: Record<string, unknown>) => {
+    const response = await client.submitCommand(matchId!, account!, command, view.revision);
+    if (response.status === 409) {
+      await load();
+    }
+    return response;
+  };
   const actionList = (label: string, kind: "ROOM" | "OBJECT", id: number, subject: any) => {
     if (!isPlayer) return <div>Actions show for players in the match.</div>;
     const actions = groupActions(ruleset, subject.orders);
