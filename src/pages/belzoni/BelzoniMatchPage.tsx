@@ -88,7 +88,7 @@ export default function BelzoniMatchPage() {
     // The ruleset isn't loaded here: Investigate and Investigate exits have no
     // items and take 1 pillager, the form's defaults. A hidden room's card offers
     // Investigate; an unhidden room's card offers Investigate exits (milestone 21).
-    const investigate = (room: any) => {
+    const investigate = (room: any): JSX.Element | null => {
       if (view.audience !== "PLAYER") return null;
       
       // BZ-2951: Find the appropriate order considering torch/lamp orders
@@ -123,6 +123,17 @@ export default function BelzoniMatchPage() {
         if (hasBusyOrder) {
           return <div>{key} in progress...</div>;
         }
+        return null;
+      }
+      
+      // Make sure we have a valid action before proceeding
+      if (!foundOrder) {
+        return null;
+      }
+      
+      // Ensure foundOrder is not null before creating action
+      if (!foundOrder) {
+        // This should never happen, but just in case
         return null;
       }
       
