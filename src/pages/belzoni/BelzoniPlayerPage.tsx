@@ -3,6 +3,7 @@ import { useAuth } from "../../AuthContext";
 import { BzMatchFrame } from "./BzMatchFrame";
 import { useTurnOptions } from "../../belzoni/turnOptions";
 import { CARD_STYLE } from "../../hiderSeeker/cards";
+import { finishedText } from "../../belzoni/site";
 
 // /bz/<id>/player (milestone 10b): the player's two turn options. Auto turn
 // advance ends the turn after 10 seconds with no change; Veto turn advance
@@ -17,53 +18,103 @@ export default function BelzoniPlayerPage() {
     <BzMatchFrame>
       {(view) => {
         const seated = view.audience === "PLAYER";
+        const finished = finishedText(view);
+        
         return (
           <>
             <h3>Player</h3>
+            {finished && <p>{finished}</p>}
             {!seated ? (
               <p>Options show for players in the match.</p>
             ) : (
               <div data-testid="turn-options" style={CARD_STYLE}>
-                <div>
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={options.auto}
-                      onChange={(e) => change({ ...options, auto: e.target.checked })}
-                    />
-                    Auto turn advance
-                  </label>
-                </div>
-                <div>
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={options.veto}
-                      onChange={(e) => change({ ...options, veto: e.target.checked })}
-                    />
-                    Veto turn advance
-                  </label>
-                </div>
-                <div>
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={options.skipAllIdle}
-                      onChange={(e) => change({ ...options, skipAllIdle: e.target.checked })}
-                    />
-                    Ignore auto turn when all pillagers are idle
-                  </label>
-                </div>
-                <div>
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={options.skipAnyIdle}
-                      onChange={(e) => change({ ...options, skipAnyIdle: e.target.checked })}
-                    />
-                    Ignore auto turn when any pillager is idle
-                  </label>
-                </div>
+                {finished ? (
+                  <>
+                    <div>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={options.auto}
+                          disabled={true}
+                        />
+                        Auto turn advance
+                      </label>
+                    </div>
+                    <div>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={options.veto}
+                          disabled={true}
+                        />
+                        Veto turn advance
+                      </label>
+                    </div>
+                    <div>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={options.skipAllIdle}
+                          disabled={true}
+                        />
+                        Ignore auto turn when all pillagers are idle
+                      </label>
+                    </div>
+                    <div>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={options.skipAnyIdle}
+                          disabled={true}
+                        />
+                        Ignore auto turn when any pillager is idle
+                      </label>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={options.auto}
+                          onChange={(e) => change({ ...options, auto: e.target.checked })}
+                        />
+                        Auto turn advance
+                      </label>
+                    </div>
+                    <div>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={options.veto}
+                          onChange={(e) => change({ ...options, veto: e.target.checked })}
+                        />
+                        Veto turn advance
+                      </label>
+                    </div>
+                    <div>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={options.skipAllIdle}
+                          onChange={(e) => change({ ...options, skipAllIdle: e.target.checked })}
+                        />
+                        Ignore auto turn when all pillagers are idle
+                      </label>
+                    </div>
+                    <div>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={options.skipAnyIdle}
+                          onChange={(e) => change({ ...options, skipAnyIdle: e.target.checked })}
+                        />
+                        Ignore auto turn when any pillager is idle
+                      </label>
+                    </div>
+                  </>
+                )}
                 <div>Auto on: {names(answer?.auto_players)}</div>
                 <div>Veto on: {names(answer?.veto_players)}</div>
                 <div>Auto held (pillagers idle): {names(answer?.held_players)}</div>

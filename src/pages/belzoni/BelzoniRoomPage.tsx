@@ -9,6 +9,7 @@ import { useAuth } from "../../AuthContext";
 import { CARD_STYLE } from "../../hiderSeeker/cards";
 import { BZ_REFRESH_MS } from "./BelzoniMatchPage";
 import { BzMenu } from "../../belzoni/BzMenu";
+import { finishedText } from "../../belzoni/site";
 
 const client = createBzClient(API_BASE, (url, init) => fetch(url, init));
 
@@ -65,8 +66,17 @@ export default function BelzoniRoomPage() {
     }
     return response;
   };
+  
+  const finished = finishedText(view);
+  
   const actionList = (label: string, kind: "ROOM" | "OBJECT", id: number, subject: any) => {
     if (!isPlayer) return <div>Actions show for players in the match.</div>;
+    
+    // BZ-2952: If match is finished, show no actions
+    if (view.phase === "COMPLETE") {
+      return <p>No actions: the match is over.</p>;
+    }
+    
     const actions = groupActions(ruleset, subject.orders);
     if (actions.length === 0) return <div>No actions now.</div>;
     const open = form && form.kind === kind && form.id === id ? actions.find((a) => a.key === form.key) : undefined;
@@ -112,6 +122,7 @@ export default function BelzoniRoomPage() {
 
   return (
     <div style={{ padding: 16 }}>
+      {finished && <p>{finished}</p>}
       <div data-testid="room-summary" style={CARD_STYLE}>
         {roomLines(view, room).map((line, index) => <div key={index}>{line}</div>)}
         {(room.knowledge ?? []).map((entry: any) => <div key={entry.trait}>{knowledgeText(entry)}</div>)}

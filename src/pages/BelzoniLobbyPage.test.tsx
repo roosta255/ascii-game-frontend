@@ -148,11 +148,11 @@ describe('BelzoniLobbyPage (milestone 54)', () => {
     expect(screen.queryByText('Belzoni match page')).toBeNull();
   });
 
-  it('Milestone 6g: the create form has a Biome dropdown from the ruleset, and Create sends the pick', async () => {
+  it('Milestone 6g: the create form has a Dig site dropdown from the ruleset, and Create sends the pick', async () => {
     BIOMES = [{ name: 'EGYPTIAN_TOMB', title: 'Egyptian tomb' }, { name: 'MAYAN_TEMPLE', title: '' }];
     const fetchFn = stubApi([[]], 201, { match_id: 'bz-new', player: 0, revision: 0 });
     renderLobby('alice');
-    const select = await screen.findByLabelText('Biome:') as HTMLSelectElement;
+    const select = await screen.findByLabelText('Dig site:') as HTMLSelectElement;
     await waitFor(() => expect(Array.from(select.options).map((o) => o.textContent)).toEqual(['Egyptian tomb', 'Mayan Temple']));
     expect(select.value).toBe('EGYPTIAN_TOMB');
     fireEvent.change(select, { target: { value: 'MAYAN_TEMPLE' } });
@@ -166,7 +166,7 @@ describe('BelzoniLobbyPage (milestone 54)', () => {
   it('Milestone 6g: without the ruleset the dropdown shows Default and Create sends no biome', async () => {
     const fetchFn = stubApi([[]], 201, { match_id: 'bz-new', player: 0, revision: 0 });
     renderLobby('alice');
-    const select = await screen.findByLabelText('Biome:') as HTMLSelectElement;
+    const select = await screen.findByLabelText('Dig site:') as HTMLSelectElement;
     expect(select.disabled).toBe(true);
     screen.getByRole('button', { name: 'Create' }).click();
     expect(await screen.findByText('Belzoni match page')).toBeTruthy();
