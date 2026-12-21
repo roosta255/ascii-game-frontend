@@ -1,3 +1,4 @@
+import React from "react";
 import { useState, useEffect, useCallback } from "react";
 import { useParams, Link } from "react-router-dom";
 import { createBzClient } from "../../belzoni/bzApi";
@@ -88,6 +89,9 @@ export default function BelzoniMatchPage() {
     // The ruleset isn't loaded here: Investigate and Investigate exits have no
     // items and take 1 pillager, the form's defaults. A hidden room's card offers
     // Investigate; an unhidden room's card offers Investigate exits (milestone 21).
+    // The ruleset isn't loaded here: Investigate and Investigate exits have no
+    // items and take 1 pillager, the form's defaults. A hidden room's card offers
+    // Investigate; an unhidden room's card offers Investigate exits (milestone 21).
     const investigate = (room: any): JSX.Element | null => {
       if (view.audience !== "PLAYER") return null;
       
@@ -115,6 +119,7 @@ export default function BelzoniMatchPage() {
         foundOrder = allOrders.length > 0 ? allOrders[0] : null;
       }
       
+      // If we still don't have an order, check for TARGET_BUSY and return in-progress message
       if (!foundOrder) {
         // Check if there's an order with TARGET_BUSY in the original orders array
         const hasBusyOrder = (room.orders || []).some((order: any) => 
@@ -123,17 +128,6 @@ export default function BelzoniMatchPage() {
         if (hasBusyOrder) {
           return <div>{key} in progress...</div>;
         }
-        return null;
-      }
-      
-      // Make sure we have a valid action before proceeding
-      if (!foundOrder) {
-        return null;
-      }
-      
-      // Ensure foundOrder is not null before creating action
-      if (!foundOrder) {
-        // This should never happen, but just in case
         return null;
       }
       
@@ -149,7 +143,7 @@ export default function BelzoniMatchPage() {
         formTitle += " (Lamp)";
       }
       
-      // Ensure foundOrder is not null before creating action
+      // Create action with the proper title
       const action = { ...foundOrder, title: formTitle };
       const reason = actionReason(null, view, action);
       
@@ -157,6 +151,11 @@ export default function BelzoniMatchPage() {
       const isBlockedByMissingItems = (room.orders || []).some(
         (order: any) => order.work_order === foundOrder.key && order.blocked === "MISSING_ITEMS"
       );
+      
+      // Ensure we don't pass null to ActionForm - this should never happen but TypeScript is being strict
+      if (!action) {
+        return null;
+      }
       
       return (
         <div>
