@@ -9,6 +9,7 @@ import { formatEnumName } from "../../functions/formatEnumName";
 import { CARD_STYLE } from "../../hiderSeeker/cards";
 import { BzMenu } from "../../belzoni/BzMenu";
 import { ViewLink } from "../../ViewLink";
+import { finishedText, siteLine } from "../../belzoni/site";
 
 const client = createBzClient(API_BASE, (url, init) => fetch(url, init));
 
@@ -84,28 +85,34 @@ export default function BelzoniMatchPage() {
     }
     return response;
   };
-    // The ruleset isn't loaded here: Investigate and Investigate exits have no
-    // items and take 1 pillager, the form's defaults. A hidden room's card offers
+    // The ruleset isn't loaded here: Investigate and Investigate exits take 1
+    // pillager, the form's default. Milestone 29e: a dark room offers them with a
+    // torch or a lamp instead; one button starts the first that can start. A hidden room's card offers
     // Investigate; an unhidden room's card offers Investigate exits (milestone 21).
     const investigate = (room: any) => {
       if (view.audience !== "PLAYER") return null;
       const key = room.hidden ? "INVESTIGATE" : "INVESTIGATE_EXITS";
       const title = room.hidden ? "Investigate" : "Investigate exits";
-      const found = groupActions(null, room.orders).find((a) => a.key === key);
+      const keys = [key, `${key}_TORCH`, `${key}_LAMP`];
+      const choices = groupActions(null, room.orders).filter((a) => keys.includes(a.key));
+      const found = choices.find(actionEnabled) ?? choices[0];
       if (!found) {
         // Check if there's an order with TARGET_BUSY in the original orders array
-        const hasBusyOrder = (room.orders || []).some((order: any) => order.work_order === key && order.blocked === "TARGET_BUSY");
+        const hasBusyOrder = (room.orders || []).some((order: any) => keys.includes(order.work_order) && order.blocked === "TARGET_BUSY");
         if (hasBusyOrder) {
           return <div>{title} in progress...</div>;
         }
         return null;
       }
       
-      const action = { ...found, title };
-      const reason = actionReason(null, view, action);
+      const item = found.key === key ? "" : found.key.endsWith("_TORCH") ? " (Torch)" : " (Lamp)";
+      const label = title + item;
+      const action = { ...found, title: label };
+      const missing = item !== "" && found.orders[0].blocked === "MISSING_ITEMS";
+      const reason = missing ? "too dark: needs a torch or a lamp" : actionReason(null, view, action);
       return (
         <div>
-          <button type="button" disabled={!actionEnabled(action)} onClick={() => setInvestigating(room.id)}>{title}</button>
+          <button type="button" disabled={!actionEnabled(action)} onClick={() => setInvestigating(room.id)}>{missing ? title : label}</button>
           {reason && <span> {reason}</span>}
           {investigating === room.id && (
             <ActionForm
@@ -126,6 +133,8 @@ export default function BelzoniMatchPage() {
       <>
         <p>Match {view.match_id} · Turn {view.turn} · {view.phase}
           {view.phase === "COMPLETE" && view.outcome !== "NONE" ? ` · ${formatEnumName(view.outcome)}` : ""}</p>
+        {finishedText(view) && <p>{finishedText(view)}</p>}
+        {view.site && <p>{siteLine(view)}</p>}
         <p>Objective {meters.objective} / {meters.objective_threshold} · Forfeit {meters.forfeit} / {meters.forfeit_threshold}</p>
         <table aria-label="Rooms">
           <thead>

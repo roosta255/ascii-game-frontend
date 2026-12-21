@@ -115,7 +115,7 @@ export default function BelzoniLobbyPage() {
     <div style={{ padding: 16 }}>
       <div>
         <h3>Create a new match</h3>
-        <label htmlFor="create-biome">Biome:</label>{" "}
+        <label htmlFor="create-biome">Dig site:</label>{" "}
         <select id="create-biome" value={biome} onChange={(e) => setBiome(e.target.value)} disabled={biomes.length === 0}>
           {biomes.length === 0 && <option value="">Default</option>}
           {biomes.map((b) => (

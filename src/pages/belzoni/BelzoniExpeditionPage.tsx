@@ -4,6 +4,7 @@ import { depotLine, pillagerLines } from "../../belzoni/expeditionRows";
 import { orderTitle, pillagerTask, taskProgressText, taskTarget } from "../../belzoni/actions";
 import { CARD_STYLE } from "../../hiderSeeker/cards";
 import { formatEnumName } from "../../functions/formatEnumName";
+import { siteLine } from "../../belzoni/site";
 
 // /bz/<id>/expedition (milestone 6f): the goal and loss meters, the depot's
 // resources and every pillager, each boxed. Belzoni milestone 14d: the meters
@@ -18,11 +19,39 @@ export default function BelzoniExpeditionPage() {
         const meters = view.meters;
         const calculated: string[] = (ruleset?.resources ?? [])
           .filter((r: any) => r.class === "CALCULATED").map((r: any) => r.name);
+        // BZ-2953: the tallies show under Standing, not in the Depot
+        const tallies: string[] = (ruleset?.resources ?? [])
+          .filter((r: any) => r.class === "TALLY").map((r: any) => r.name);
         const depot = Object.keys(view.team.owned).filter(
-          (name) => !calculated.includes(name) && (view.team.owned[name] > 0 || view.team.available[name] > 0));
+          (name) => !calculated.includes(name) && !tallies.includes(name) && (view.team.owned[name] > 0 || view.team.available[name] > 0));
+        
         return (
           <>
             <h3>Expedition</h3>
+            {view.site && <p>{siteLine(view)}</p>}
+            {tallies.length > 0 && (
+              <>
+                <h3>Standing</h3>
+                <table aria-label="Standing">
+                  <thead>
+                    <tr>
+                      <th>Resource</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {tallies.map((name: string) => (
+                      <tr key={name}>
+                        <td>
+                          <div data-testid="tally-card" style={CARD_STYLE}>
+                            {formatEnumName(name)}: {view.team.owned[name] ?? 0}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </>
+            )}
             <div data-testid="meters-card" style={CARD_STYLE}>
               <div>Goal (objective): {meters.objective} / {meters.objective_threshold}</div>
               <div>Loss (forfeit): {meters.forfeit} / {meters.forfeit_threshold}</div>
