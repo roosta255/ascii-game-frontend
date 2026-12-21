@@ -12,6 +12,9 @@ import { BzMenu } from "../../belzoni/BzMenu";
 import { ViewLink } from "../../ViewLink";
 import { siteLine, finishedText } from "../../belzoni/site";
 
+// Make sure React is properly imported for JSX
+const { createElement } = React;
+
 const client = createBzClient(API_BASE, (url, init) => fetch(url, init));
 
 // The match is re-read this often, so other players' moves show up.
@@ -92,7 +95,7 @@ export default function BelzoniMatchPage() {
     // The ruleset isn't loaded here: Investigate and Investigate exits have no
     // items and take 1 pillager, the form's defaults. A hidden room's card offers
     // Investigate; an unhidden room's card offers Investigate exits (milestone 21).
-    const investigate = (room: any): JSX.Element | null => {
+    const investigate = (room: any) => {
       if (view.audience !== "PLAYER") return null;
       
       // BZ-2951: Find the appropriate order considering torch/lamp orders
@@ -152,7 +155,7 @@ export default function BelzoniMatchPage() {
         (order: any) => order.work_order === foundOrder.key && order.blocked === "MISSING_ITEMS"
       );
       
-      // Ensure we don't pass null to ActionForm - this should never happen but TypeScript is being strict
+      // Ensure we're not passing undefined to ActionForm - this should never happen but TypeScript is strict
       if (!action) {
         return null;
       }
