@@ -70,13 +70,9 @@ export default function BelzoniRoomPage() {
   const finished = finishedText(view);
   
   const actionList = (label: string, kind: "ROOM" | "OBJECT", id: number, subject: any) => {
+    // BZ-2952: a finished match
+    if (finished) return <p>No actions: the match is over.</p>;
     if (!isPlayer) return <div>Actions show for players in the match.</div>;
-    
-    // BZ-2952: If match is finished, show no actions
-    if (view.phase === "COMPLETE") {
-      return <p>No actions: the match is over.</p>;
-    }
-    
     const actions = groupActions(ruleset, subject.orders);
     if (actions.length === 0) return <div>No actions now.</div>;
     const open = form && form.kind === kind && form.id === id ? actions.find((a) => a.key === form.key) : undefined;

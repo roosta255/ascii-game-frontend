@@ -1,4 +1,3 @@
-import React from "react";
 import { useState, useEffect, useCallback } from "react";
 import { useParams, Link } from "react-router-dom";
 import { createBzClient } from "../../belzoni/bzApi";
@@ -10,10 +9,7 @@ import { formatEnumName } from "../../functions/formatEnumName";
 import { CARD_STYLE } from "../../hiderSeeker/cards";
 import { BzMenu } from "../../belzoni/BzMenu";
 import { ViewLink } from "../../ViewLink";
-import { siteLine, finishedText } from "../../belzoni/site";
-
-// Make sure React is properly imported for JSX
-const { createElement } = React;
+import { finishedText, siteLine } from "../../belzoni/site";
 
 const client = createBzClient(API_BASE, (url, init) => fetch(url, init));
 
@@ -89,88 +85,35 @@ export default function BelzoniMatchPage() {
     }
     return response;
   };
-    // The ruleset isn't loaded here: Investigate and Investigate exits have no
-    // items and take 1 pillager, the form's defaults. A hidden room's card offers
-    // Investigate; an unhidden room's card offers Investigate exits (milestone 21).
-    // The ruleset isn't loaded here: Investigate and Investigate exits have no
-    // items and take 1 pillager, the form's defaults. A hidden room's card offers
+    // The ruleset isn't loaded here: Investigate and Investigate exits take 1
+    // pillager, the form's default. Milestone 29e: a dark room offers them with a
+    // torch or a lamp instead; one button starts the first that can start. A hidden room's card offers
     // Investigate; an unhidden room's card offers Investigate exits (milestone 21).
     const investigate = (room: any) => {
       if (view.audience !== "PLAYER") return null;
-      
-      // BZ-2951: Find the appropriate order considering torch/lamp orders
-      let key = room.hidden ? "INVESTIGATE" : "INVESTIGATE_EXITS";
-      const plainKey = key;
-      const torchKey = `${key}_TORCH`;
-      const lampKey = `${key}_LAMP`;
-      
-      // Look for the plain work order key first
-      let foundOrder = groupActions(null, room.orders).find((a) => a.key === plainKey);
-      
-      // If not enabled, look for torch then lamp orders
-      if (!foundOrder || !actionEnabled(foundOrder)) {
-        foundOrder = groupActions(null, room.orders).find((a) => a.key === torchKey && actionEnabled(a));
-      }
-      
-      if (!foundOrder || !actionEnabled(foundOrder)) {
-        foundOrder = groupActions(null, room.orders).find((a) => a.key === lampKey && actionEnabled(a));
-      }
-      
-      // If none enabled, use the first offered order
-      if (!foundOrder) {
-        const allOrders = groupActions(null, room.orders);
-        foundOrder = allOrders.length > 0 ? allOrders[0] : null;
-      }
-      
-      // If we still don't have an order, check for TARGET_BUSY and return in-progress message
-      if (!foundOrder) {
+      const key = room.hidden ? "INVESTIGATE" : "INVESTIGATE_EXITS";
+      const title = room.hidden ? "Investigate" : "Investigate exits";
+      const keys = [key, `${key}_TORCH`, `${key}_LAMP`];
+      const choices = groupActions(null, room.orders).filter((a) => keys.includes(a.key));
+      const found = choices.find(actionEnabled) ?? choices[0];
+      if (!found) {
         // Check if there's an order with TARGET_BUSY in the original orders array
-        const hasBusyOrder = (room.orders || []).some((order: any) => 
-          (order.work_order === plainKey || order.work_order === torchKey || order.work_order === lampKey) && 
-          order.blocked === "TARGET_BUSY");
+        const hasBusyOrder = (room.orders || []).some((order: any) => keys.includes(order.work_order) && order.blocked === "TARGET_BUSY");
         if (hasBusyOrder) {
-          return <div>{key} in progress...</div>;
+          return <div>{title} in progress...</div>;
         }
         return null;
       }
       
-      // Determine the title and suffix for the button
-      let title = plainKey === "INVESTIGATE" ? "Investigate" : "Investigate exits";
-      let formTitle = title;
-      
-      if (foundOrder.key === torchKey) {
-        title += " (Torch)";
-        formTitle += " (Torch)";
-      } else if (foundOrder.key === lampKey) {
-        title += " (Lamp)";
-        formTitle += " (Lamp)";
-      }
-      
-      // Create action with the proper title
-      const action = { ...foundOrder, title: formTitle };
-      const reason = actionReason(null, view, action);
-      
-      // Check if the selected order is blocked by MISSING_ITEMS
-      const isBlockedByMissingItems = (room.orders || []).some(
-        (order: any) => order.work_order === foundOrder.key && order.blocked === "MISSING_ITEMS"
-      );
-      
-      // Ensure we're not passing undefined to ActionForm - this should never happen but TypeScript is strict
-      if (!action) {
-        return null;
-      }
-      
+      const item = found.key === key ? "" : found.key.endsWith("_TORCH") ? " (Torch)" : " (Lamp)";
+      const label = title + item;
+      const action = { ...found, title: label };
+      const missing = item !== "" && found.orders[0].blocked === "MISSING_ITEMS";
+      const reason = missing ? "too dark: needs a torch or a lamp" : actionReason(null, view, action);
       return (
         <div>
-          <button 
-            type="button" 
-            disabled={isBlockedByMissingItems || !actionEnabled(action)} 
-            onClick={() => setInvestigating(room.id)}
-          >
-            {title}
-          </button>
-          {isBlockedByMissingItems && <span> too dark: needs a torch or a lamp</span>}
-          {reason && !isBlockedByMissingItems && <span> {reason}</span>}
+          <button type="button" disabled={!actionEnabled(action)} onClick={() => setInvestigating(room.id)}>{missing ? title : label}</button>
+          {reason && <span> {reason}</span>}
           {investigating === room.id && (
             <ActionForm
               ruleset={null}
@@ -186,15 +129,13 @@ export default function BelzoniMatchPage() {
         </div>
       );
     };
-    
-    const finished = finishedText(view);
     body = (
       <>
-        {finished && <p>{finished}</p>}
         <p>Match {view.match_id} · Turn {view.turn} · {view.phase}
           {view.phase === "COMPLETE" && view.outcome !== "NONE" ? ` · ${formatEnumName(view.outcome)}` : ""}</p>
-        <p>Objective {meters.objective} / {meters.objective_threshold} · Forfeit {meters.forfeit} / {meters.forfeit_threshold}</p>
+        {finishedText(view) && <p>{finishedText(view)}</p>}
         {view.site && <p>{siteLine(view)}</p>}
+        <p>Objective {meters.objective} / {meters.objective_threshold} · Forfeit {meters.forfeit} / {meters.forfeit_threshold}</p>
         <table aria-label="Rooms">
           <thead>
             <tr>

@@ -19,12 +19,11 @@ export default function BelzoniExpeditionPage() {
         const meters = view.meters;
         const calculated: string[] = (ruleset?.resources ?? [])
           .filter((r: any) => r.class === "CALCULATED").map((r: any) => r.name);
-        const depot = Object.keys(view.team.owned).filter(
-          (name) => !calculated.includes(name) && (view.team.owned[name] > 0 || view.team.available[name] > 0));
-        
-        // BZ-2953: Find tally resources
-        const tallies = (ruleset?.resources ?? [])
+        // BZ-2953: the tallies show under Standing, not in the Depot
+        const tallies: string[] = (ruleset?.resources ?? [])
           .filter((r: any) => r.class === "TALLY").map((r: any) => r.name);
+        const depot = Object.keys(view.team.owned).filter(
+          (name) => !calculated.includes(name) && !tallies.includes(name) && (view.team.owned[name] > 0 || view.team.available[name] > 0));
         
         return (
           <>
