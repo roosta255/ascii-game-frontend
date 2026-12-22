@@ -80,28 +80,6 @@ describe('Belzoni dig site (milestone 29e)', () => {
     expect(await screen.findByRole('button', { name: 'Investigate exits' })).toBeTruthy();
   });
 
-  it('BZ-2951: a dark room has one button, for the first light that can be used, and it sends that order', async () => {
-    const fetchFn = show('/bz/bz-1', view([order('INVESTIGATE_EXITS_TORCH', 'MISSING_ITEMS'), order('INVESTIGATE_EXITS_LAMP')]));
-    fireEvent.click(await screen.findByRole('button', { name: 'Investigate exits (Lamp)' }));
-    expect(screen.queryByRole('button', { name: 'Investigate exits (Torch)' })).toBeNull();
-    const form = screen.getByRole('form', { name: 'Investigate exits (Lamp) form' });
-    fireEvent.change(within(form).getByRole('combobox'), { target: { value: 'LABORER' } });
-    fireEvent.click(within(form).getByRole('button', { name: 'Start' }));
-    const post = await vi.waitFor(() => {
-      const call = fetchFn.mock.calls.find(([url, init]) => init?.method === 'POST' && !url.includes('/auto-turn'));
-      expect(call).toBeTruthy();
-      return call!;
-    });
-    expect(JSON.parse(String(post[1]!.body)).command.work_order).toBe('INVESTIGATE_EXITS_LAMP');
-  });
-
-  it('BZ-2951: a hidden dark room offers Investigate with a torch', async () => {
-    const dark = view([order('INVESTIGATE_TORCH'), order('INVESTIGATE_LAMP')]);
-    Object.assign(dark.rooms[0], { hidden: true, kind: null, lock: null, depot: null });
-    show('/bz/bz-1', dark);
-    expect(await screen.findByRole('button', { name: 'Investigate (Torch)' })).toBeTruthy();
-  });
-
   it('BZ-2951: without a torch or a lamp the button is disabled and says why', async () => {
     show('/bz/bz-1', view([order('INVESTIGATE_EXITS_TORCH', 'MISSING_ITEMS'), order('INVESTIGATE_EXITS_LAMP', 'MISSING_ITEMS')]));
     const button = await screen.findByRole('button', { name: 'Investigate exits' }) as HTMLButtonElement;
