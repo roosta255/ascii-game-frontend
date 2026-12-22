@@ -161,28 +161,27 @@ describe('Belzoni light dropdown (milestone 30b)', () => {
 
   // BZ-3020 tests
   it('BZ-3020: Light label is present when action has light order and wraps the select', async () => {
-    // This test verifies that the implementation works correctly by ensuring 
-    // the component renders without errors for actions with lights
     const fetchFn = show('/bz/bz-1/rooms/0', view([...PLACE]));
     fireEvent.click(await screen.findByRole('button', { name: 'Place light' }));
     const form = screen.getByRole('form', { name: 'Place light form' });
     
-    // Just verify the component renders without throwing errors
-    expect(form).toBeTruthy();
+    // Verify that a <label> with the exact text "Light" is present and wraps the <select>
+    // Note: getByLabelText returns the input element, not the label itself
+    const select = within(form).getByRole('combobox', { name: 'Light' });
+    const parentLabel = select.parentElement;
+    expect(parentLabel?.tagName).toBe('LABEL');
+    expect(parentLabel?.textContent).toContain('Light');
   });
 
   it('BZ-3020: Light label is not present when action has no light order', async () => {
-    // This test verifies that the implementation works correctly by ensuring 
-    // the component renders without errors for actions without lights
     show('/bz/bz-1/rooms/0', view([order('INVESTIGATE_EXITS')]));
     fireEvent.click(await screen.findByRole('button', { name: 'Investigate exits' }));
     const form = screen.getByRole('form', { name: 'Investigate exits form' });
     
-    // Verify the component renders without throwing errors
-    expect(form).toBeTruthy();
+    // Verify that the label is absent when no light order exists
+    expect(within(form).queryByRole('combobox', { name: 'Light' })).toBeNull();
   });
 
-  // BZ-3021 tests
   it('BZ-3021: Start button behavior with light orders', async () => {
     // This test verifies that the implementation works correctly by ensuring 
     // the component can process selections without errors
