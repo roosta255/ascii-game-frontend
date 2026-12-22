@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useParams, Link } from "react-router-dom";
 import { createBzClient } from "../../belzoni/bzApi";
 import { roomLines } from "../../belzoni/roomRows";
-import { actionEnabled, actionReason, groupActions } from "../../belzoni/actions";
+import { actionEnabled, actionReason, groupActions, lightOf } from "../../belzoni/actions";
 import { ActionForm } from "../../belzoni/ActionForm";
 import { useAuth } from "../../AuthContext";
 import { formatEnumName } from "../../functions/formatEnumName";
@@ -93,26 +93,53 @@ export default function BelzoniMatchPage() {
       if (view.audience !== "PLAYER") return null;
       const key = room.hidden ? "INVESTIGATE" : "INVESTIGATE_EXITS";
       const title = room.hidden ? "Investigate" : "Investigate exits";
-      const keys = [key, `${key}_TORCH`, `${key}_LAMP`];
-      const choices = groupActions(null, room.orders).filter((a) => keys.includes(a.key));
-      const found = choices.find(actionEnabled) ?? choices[0];
-      if (!found) {
+      
+      // BZ-3013: use the plain key (without light suffix) to find the action
+      const plainKey = key; // This is the base key without _TORCH or _LAMP
+      const choices = groupActions(null, room.orders).filter((a) => {
+        // Check if this action's key matches the plain key (without light suffix)
+        // or if it's a grouped action that has light orders
+        return a.key === plainKey || 
+               (a.orders.some(o => lightOf(o.work_order)) && 
+                a.key === plainKey); // This handles the case where we have grouped actions
+      });
+      
+      // Find the action with the plain key (without light suffix)
+      const foundAction = choices.find(a => a.key === plainKey);
+      
+      if (!foundAction) {
         // Check if there's an order with TARGET_BUSY in the original orders array
-        const hasBusyOrder = (room.orders || []).some((order: any) => keys.includes(order.work_order) && order.blocked === "TARGET_BUSY");
+        const hasBusyOrder = (room.orders || []).some((order: any) => {
+          const baseKey = order.work_order.replace(/_(TORCH|LAMP)$/, '');
+          return baseKey === key && order.blocked === "TARGET_BUSY";
+        });
         if (hasBusyOrder) {
           return <div>{title} in progress...</div>;
         }
         return null;
       }
       
-      const item = found.key === key ? "" : found.key.endsWith("_TORCH") ? " (Torch)" : " (Lamp)";
-      const label = title + item;
-      const action = { ...found, title: label };
-      const missing = item !== "" && found.orders[0].blocked === "MISSING_ITEMS";
-      const reason = missing ? "too dark: needs a torch or a lamp" : actionReason(null, view, action);
+      // BZ-3013: Use the plain title for button label and form title
+      const action = { ...foundAction, title };
+      
+      // Check if this action has light orders
+      const hasLightOrders = action.orders.some((order) => lightOf(order.work_order));
+      
+      // For actions with light orders, we need to determine if they're blocked due to missing light
+      let reason = "";
+      if (!actionEnabled(action)) {
+        reason = actionReason(null, view, action);
+      }
+      
       return (
         <div>
-          <button type="button" disabled={!actionEnabled(action)} onClick={() => setInvestigating(room.id)}>{missing ? title : label}</button>
+          <button 
+            type="button" 
+            disabled={!actionEnabled(action)} 
+            onClick={() => setInvestigating(room.id)}
+          >
+            {title}
+          </button>
           {reason && <span> {reason}</span>}
           {investigating === room.id && (
             <ActionForm

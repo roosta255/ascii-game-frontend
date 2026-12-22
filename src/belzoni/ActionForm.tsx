@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { formatEnumName } from "../functions/formatEnumName";
-import { Action, itemText } from "./actions";
+import { Action, itemText, lightOf } from "./actions";
 
 // Belzoni milestone 9d: the form behind an action button. The player picks
 // the item (for a group such as Open) and the pillagers that take part; the
@@ -26,20 +26,20 @@ export function ActionForm({ ruleset, view, action, targetKind, targetId, submit
   const [slots, setSlots] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  const [selectedLight, setSelectedLight] = useState<string>("");
 
   // Belzoni milestone 25c: an action is one order.
-  const order = action.orders[0];
-  const row = ruleset?.work_orders?.find((w: any) => w.name === order.work_order);
+  const row = ruleset?.work_orders?.find((w: any) => w.name === action.orders[0].work_order);
   const min = row?.min_workers ?? 1;
   const max = row?.max_workers ?? 1;
-  const types = Object.keys(order.free ?? {});
+  const types = Object.keys(action.orders[0].free ?? {});
   const picked = Array.from({ length: max }, (_, i) => slots[i] ?? "");
   const filled = picked.filter((t) => t !== "").length;
-  const canStart = !order.blocked && filled >= min && filled <= max && !sending;
+  const canStart = !action.orders[0].blocked && filled >= min && filled <= max && !sending;
 
   // Free pillagers of a type that the other slots have not taken.
   const left = (type: string, slot: number) =>
-    (order.free[type] ?? 0) - picked.filter((t, i) => i !== slot && t === type).length;
+    (action.orders[0].free[type] ?? 0) - picked.filter((t, i) => i !== slot && t === type).length;
 
   const pick = (slot: number, type: string) => {
     const next = [...picked];
@@ -52,9 +52,19 @@ export function ActionForm({ ruleset, view, action, targetKind, targetId, submit
     setError(null);
     const workerCounts: Record<string, number> = {};
     for (const t of picked) if (t !== "") workerCounts[t] = (workerCounts[t] ?? 0) + 1;
+    
+    // Determine the work order to submit based on whether we have a light
+    let workOrder = action.orders[0].work_order;
+    if (action.orders.some((order) => lightOf(order.work_order))) {
+      // If this action has lights, use the selected light to construct the proper work order
+      if (selectedLight) {
+        workOrder = `${action.key}_${selectedLight}`;
+      }
+    }
+    
     const response = await submit({
       type: "start_event",
-      work_order: order.work_order,
+      work_order: workOrder,
       target: { kind: targetKind, id: targetId },
       worker_counts: workerCounts,
     });
@@ -70,11 +80,49 @@ export function ActionForm({ ruleset, view, action, targetKind, targetId, submit
     }
   };
 
-  const items = itemText(ruleset, order.work_order);
+  // BZ-3012: If the action has a light, show a dropdown instead of "Uses:" line
+  const hasLight = action.orders.some((order) => lightOf(order.work_order));
+  
+  // Find the first order that can start to set initial selection
+  useEffect(() => {
+    if (hasLight && !selectedLight) {
+      let initialSelectedLight = "";
+      const firstUsableOrder = action.orders.find((order) => !order.blocked);
+      if (firstUsableOrder) {
+        initialSelectedLight = lightOf(firstUsableOrder.work_order);
+      } else {
+        // If none can start, default to the first order
+        initialSelectedLight = lightOf(action.orders[0].work_order);
+      }
+      setSelectedLight(initialSelectedLight);
+    }
+  }, [hasLight, selectedLight, action]);
+
+  const items = itemText(ruleset, action.orders[0].work_order);
   return (
     <form aria-label={`${action.title} form`} onSubmit={(e) => { e.preventDefault(); if (canStart) start(); }}>
       <div>{action.title}</div>
-      {items && <div>Uses: {items}</div>}
+      {hasLight ? (
+        <select 
+          aria-label="Light" 
+          value={selectedLight} 
+          onChange={(e) => setSelectedLight(e.target.value)}
+        >
+          {action.orders.map((order) => {
+            const light = lightOf(order.work_order);
+            const count = view?.team?.available?.[light] ?? 0;
+            return (
+              <option 
+                key={order.work_order} 
+                value={light} 
+                disabled={!!order.blocked}
+              >
+                {`${formatEnumName(light)} (${count} free)`}
+              </option>
+            );
+          })}
+        </select>
+      ) : items && <div>Uses: {items}</div>}
       <fieldset>
         <legend>Pillagers</legend>
         {picked.map((type, slot) => (

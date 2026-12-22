@@ -34,14 +34,68 @@ export function orderLabel(ruleset: any, name: string): string {
   return items ? `${title} (${items})` : title;
 }
 
+// BZ-3010: lightOf returns "TORCH" for names ending with "_TORCH", "LAMP" for "_LAMP",
+// and "" otherwise (including names starting with "TAKE_").
+export function lightOf(name: string): string {
+  // Return "" for names that start with "TAKE_" 
+  if (name.startsWith("TAKE_")) return "";
+  if (name.endsWith("_TORCH")) return "TORCH";
+  if (name.endsWith("_LAMP")) return "LAMP";
+  return "";
+}
+
 // Belzoni milestone 25c: every offered order is its own action, in order.
 export function groupActions(ruleset: any, orders: OrderEntry[] | undefined): Action[] {
-  return (orders ?? []).filter((order) => order.blocked !== "TARGET_BUSY").map((order) => ({
+  const actions = (orders ?? []).filter((order) => order.blocked !== "TARGET_BUSY").map((order) => ({
     key: order.work_order,
     title: orderTitle(ruleset, order.work_order),
     label: orderLabel(ruleset, order.work_order),
     orders: [order],
   }));
+  
+  // BZ-3010: combine torch and lamp orders that share the same base name
+  const result: Action[] = [];
+  const seenKeys = new Set<string>();
+  
+  for (let i = 0; i < actions.length; i++) {
+    const action = actions[i];
+    if (seenKeys.has(action.key)) continue;
+    
+    const light = lightOf(action.key);
+    if (light) {
+      // Find the matching action with the other light
+      const baseKey = action.key.substring(0, action.key.length - light.length - 1);
+      const otherKey = `${baseKey}_${light === "TORCH" ? "LAMP" : "TORCH"}`;
+      const otherActionIndex = actions.findIndex(a => a.key === otherKey);
+      
+      if (otherActionIndex !== -1) {
+        // Combine the two actions
+        const combinedKey = baseKey;
+        const combinedTitle = action.title; // The title should be from one of the orders, not modified
+        const combinedOrders = [action.orders[0], actions[otherActionIndex].orders[0]];
+        
+        result.push({
+          key: combinedKey,
+          title: combinedTitle,
+          label: combinedTitle, // BZ-3010: label should be the title without item in it
+          orders: combinedOrders
+        });
+        
+        seenKeys.add(action.key);
+        seenKeys.add(otherKey);
+      } else {
+        // No matching light order, keep as is
+        result.push(action);
+        seenKeys.add(action.key);
+      }
+    } else {
+      // Not a light order, keep as is
+      result.push(action);
+      seenKeys.add(action.key);
+    }
+  }
+  
+  return result;
 }
 
 // The items an order uses, e.g. "Key" or "Incense + Seal"; "" when none.
@@ -90,9 +144,32 @@ export function actionEnabled(action: Action): boolean {
   return action.orders.some((o) => !o.blocked);
 }
 
-// The reason shown on a disabled action: its first order's.
+// BZ-3011: For a disabled action, actionReason returns the reason of the first order
+// that is not blocked by MISSING_ITEMS. If none and the action's orders have a light,
+// for key "PLACE" return "no torch or lamp", for others return "too dark: needs a torch or a lamp".
 export function actionReason(ruleset: any, view: any, action: Action): string {
-  return actionEnabled(action) ? "" : blockedText(ruleset, view, action.orders[0]);
+  if (actionEnabled(action)) return "";
+  
+  // Find the first order that is not blocked by MISSING_ITEMS
+  const nonMissingOrder = action.orders.find((order) => order.blocked !== "MISSING_ITEMS");
+  
+  if (nonMissingOrder) {
+    return blockedText(ruleset, view, nonMissingOrder);
+  }
+  
+  // If all orders are blocked by MISSING_ITEMS and the action has a light,
+  // return appropriate message
+  const hasLight = action.orders.some((order) => lightOf(order.work_order));
+  if (hasLight) {
+    if (action.key === "PLACE") {
+      return "no torch or lamp";
+    } else {
+      return "too dark: needs a torch or a lamp";
+    }
+  }
+  
+  // Otherwise, return the first order's reason
+  return blockedText(ruleset, view, action.orders[0]);
 }
 
 const STAGE_TEXT: Record<string, string> = {
