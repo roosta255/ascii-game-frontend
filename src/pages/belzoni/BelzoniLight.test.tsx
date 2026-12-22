@@ -5,6 +5,7 @@ import { AuthProvider } from '../../AuthContext';
 import BelzoniMatchPage from './BelzoniMatchPage';
 import BelzoniRoomPage from './BelzoniRoomPage';
 import { actionReason, groupActions, lightOf } from '../../belzoni/actions';
+import { ActionForm } from '../../belzoni/ActionForm';
 
 // Belzoni milestone 30b: the torch and lamp orders of one action are one button,
 // and its form has a Light dropdown.
@@ -157,5 +158,110 @@ describe('Belzoni light dropdown (milestone 30b)', () => {
     show('/bz/bz-1', view([order('INVESTIGATE_EXITS')]));
     fireEvent.click(await screen.findByRole('button', { name: 'Investigate exits' }));
     expect(within(screen.getByRole('form', { name: 'Investigate exits form' })).queryByRole('combobox', { name: 'Light' })).toBeNull();
+  });
+
+  // BZ-3020 tests
+  it('BZ-3020: Light label is present when action has light order and wraps the select', async () => {
+    const fetchFn = show('/bz/bz-1/rooms/0', view([...PLACE]));
+    fireEvent.click(await screen.findByRole('button', { name: 'Place light' }));
+    const form = screen.getByRole('form', { name: 'Place light form' });
+    
+    // Verify that a <label> with the exact text "Light" is present and wraps the <select>
+    // Note: getByLabelText returns the input element, not the label itself
+    const select = within(form).getByRole('combobox', { name: 'Light' });
+    const parentLabel = select.parentElement;
+    expect(parentLabel?.tagName).toBe('LABEL');
+    expect(parentLabel?.textContent).toContain('Light');
+  });
+
+  it('BZ-3020: Light label is not present when action has no light order', async () => {
+    show('/bz/bz-1/rooms/0', view([order('INVESTIGATE_EXITS')]));
+    fireEvent.click(await screen.findByRole('button', { name: 'Investigate exits' }));
+    const form = screen.getByRole('form', { name: 'Investigate exits form' });
+    
+    // Verify that the label is absent when no light order exists
+    expect(within(form).queryByRole('combobox', { name: 'Light' })).toBeNull();
+  });
+
+  it('BZ-3021: Start button behavior with light orders', async () => {
+    // Import ActionForm from '../../belzoni/ActionForm'
+    // Render <ActionForm> by itself (ruleset RULESET, view view([]), targetKind "ROOM", targetId 0, onStarted and onClose vi.fn(), submit a vi.fn that resolves to { status: 200, body: {} }) with action groupActions(RULESET, PLACE)[0]
+    // Then check, in this order: 
+    // (1) Start is disabled while no pillager is picked;
+    // (2) after 'Slot 1' is changed to LABORER, Start is enabled;
+    // (3) after `rerender` of the same element with action groupActions(RULESET, [order('PLACE_TORCH', 'MISSING_ITEMS'), order('PLACE_LAMP')])[0], the Light select still has the value TORCH and Start is disabled;
+    // (4) after the Light select is changed to LAMP, Start is enabled;
+    // (5) after Start is clicked, submit was called once with an object whose work_order is 'PLACE_LAMP'
+    
+    const onStarted = vi.fn();
+    const onClose = vi.fn();
+    const submit = vi.fn().mockResolvedValue({ status: 200, body: {} });
+    
+    // Render ActionForm directly with the PLACE action
+    const { rerender } = render(
+      <MemoryRouter>
+        <AuthProvider>
+          <ActionForm 
+            ruleset={RULESET}
+            view={view([])}
+            action={groupActions(RULESET, PLACE)[0]}
+            targetKind="ROOM"
+            targetId={0}
+            submit={submit}
+            onStarted={onStarted}
+            onClose={onClose}
+          />
+        </AuthProvider>
+      </MemoryRouter>
+    );
+    
+    // (1) Start is disabled while no pillager is picked
+    const startButton = screen.getByRole('button', { name: 'Start' }) as HTMLButtonElement;
+    expect(startButton.disabled).toBe(true);
+    
+    // (2) after 'Slot 1' is changed to LABORER, Start is enabled
+    fireEvent.change(screen.getByRole('combobox', { name: 'Slot 1' }), { target: { value: 'LABORER' } });
+    expect(startButton.disabled).toBe(false);
+    
+    // (3) after `rerender` of the same element with action groupActions(RULESET, [order('PLACE_TORCH', 'MISSING_ITEMS'), order('PLACE_LAMP')])[0], 
+    // the Light select still has the value TORCH and Start is disabled
+    const newAction = groupActions(RULESET, [order('PLACE_TORCH', 'MISSING_ITEMS'), order('PLACE_LAMP')])[0];
+    rerender(
+      <MemoryRouter>
+        <AuthProvider>
+          <ActionForm 
+            ruleset={RULESET}
+            view={view([])}
+            action={newAction}
+            targetKind="ROOM"
+            targetId={0}
+            submit={submit}
+            onStarted={onStarted}
+            onClose={onClose}
+          />
+        </AuthProvider>
+      </MemoryRouter>
+    );
+    
+    const lightSelect = screen.getByRole('combobox', { name: 'Light' }) as HTMLSelectElement;
+    expect(lightSelect.value).toBe('TORCH');
+    expect(startButton.disabled).toBe(true);
+    
+    // (4) after the Light select is changed to LAMP, Start is enabled
+    fireEvent.change(lightSelect, { target: { value: 'LAMP' } });
+    expect(startButton.disabled).toBe(false);
+    
+    // (5) after Start is clicked, submit was called once with an object whose work_order is 'PLACE_LAMP'
+    fireEvent.click(startButton);
+    await vi.waitFor(() => {
+      expect(submit).toHaveBeenCalledTimes(1);
+      const call = submit.mock.calls[0];
+      expect(call[0]).toMatchObject({ 
+        type: "start_event",
+        work_order: "PLACE_LAMP",
+        target: { kind: "ROOM", id: 0 },
+        worker_counts: { LABORER: 1 }
+      });
+    });
   });
 });
