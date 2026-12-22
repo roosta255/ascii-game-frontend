@@ -35,7 +35,8 @@ export function ActionForm({ ruleset, view, action, targetKind, targetId, submit
   const types = Object.keys(action.orders[0].free ?? {});
   const picked = Array.from({ length: max }, (_, i) => slots[i] ?? "");
   const filled = picked.filter((t) => t !== "").length;
-  const canStart = !action.orders[0].blocked && filled >= min && filled <= max && !sending;
+  // Check if any order in the action can start (for light actions, we need to check if at least one order is not blocked)
+  const canStart = action.orders.some((o) => !o.blocked) && filled >= min && filled <= max && !sending;
 
   // Free pillagers of a type that the other slots have not taken.
   const left = (type: string, slot: number) =>
