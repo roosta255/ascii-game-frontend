@@ -45,7 +45,7 @@ export function ActionForm({ ruleset, view, action, targetKind, targetId, submit
     // If there's a light, check if the currently selected light's order is blocked
     const selectedOrder = action.orders.find((order) => lightOf(order.work_order) === selectedLight);
     if (selectedOrder) {
-      canStart = !selectedOrder.blocked;
+      canStart = canStart && !selectedOrder.blocked;
     } else {
       // If no order matches the selected light, default to checking if any order is not blocked
       canStart = action.orders.some((o) => !o.blocked) && canStart;
