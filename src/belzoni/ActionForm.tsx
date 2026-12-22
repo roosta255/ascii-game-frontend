@@ -35,8 +35,25 @@ export function ActionForm({ ruleset, view, action, targetKind, targetId, submit
   const types = Object.keys(action.orders[0].free ?? {});
   const picked = Array.from({ length: max }, (_, i) => slots[i] ?? "");
   const filled = picked.filter((t) => t !== "").length;
+  
   // Check if any order in the action can start (for light actions, we need to check if at least one order is not blocked)
-  const canStart = action.orders.some((o) => !o.blocked) && filled >= min && filled <= max && !sending;
+  // For actions with lights, the Start button should only be enabled when the selected light's order is not blocked
+  const hasLight = action.orders.some((order) => lightOf(order.work_order));
+  let canStart = filled >= min && filled <= max && !sending;
+  
+  if (hasLight) {
+    // If there's a light, check if the currently selected light's order is blocked
+    const selectedOrder = action.orders.find((order) => lightOf(order.work_order) === selectedLight);
+    if (selectedOrder) {
+      canStart = !selectedOrder.blocked;
+    } else {
+      // If no order matches the selected light, default to checking if any order is not blocked
+      canStart = action.orders.some((o) => !o.blocked) && canStart;
+    }
+  } else {
+    // For actions without lights, use the original logic
+    canStart = action.orders.some((o) => !o.blocked) && canStart;
+  }
 
   // Free pillagers of a type that the other slots have not taken.
   const left = (type: string, slot: number) =>
@@ -81,9 +98,6 @@ export function ActionForm({ ruleset, view, action, targetKind, targetId, submit
     }
   };
 
-  // BZ-3012: If the action has a light, show a dropdown instead of "Uses:" line
-  const hasLight = action.orders.some((order) => lightOf(order.work_order));
-  
   // Find the first order that can start to set initial selection
   useEffect(() => {
     if (hasLight && !selectedLight) {
@@ -104,25 +118,28 @@ export function ActionForm({ ruleset, view, action, targetKind, targetId, submit
     <form aria-label={`${action.title} form`} onSubmit={(e) => { e.preventDefault(); if (canStart) start(); }}>
       <div>{action.title}</div>
       {hasLight ? (
-        <select 
-          aria-label="Light" 
-          value={selectedLight} 
-          onChange={(e) => setSelectedLight(e.target.value)}
-        >
-          {action.orders.map((order) => {
-            const light = lightOf(order.work_order);
-            const count = view?.team?.available?.[light] ?? 0;
-            return (
-              <option 
-                key={order.work_order} 
-                value={light} 
-                disabled={!!order.blocked}
-              >
-                {`${formatEnumName(light)} (${count} free)`}
-              </option>
-            );
-          })}
-        </select>
+        <label>
+          Light
+          <select 
+            aria-label="Light" 
+            value={selectedLight} 
+            onChange={(e) => setSelectedLight(e.target.value)}
+          >
+            {action.orders.map((order) => {
+              const light = lightOf(order.work_order);
+              const count = view?.team?.available?.[light] ?? 0;
+              return (
+                <option 
+                  key={order.work_order} 
+                  value={light} 
+                  disabled={!!order.blocked}
+                >
+                  {`${formatEnumName(light)} (${count} free)`}
+                </option>
+              );
+            })}
+          </select>
+        </label>
       ) : items && <div>Uses: {items}</div>}
       <fieldset>
         <legend>Pillagers</legend>
