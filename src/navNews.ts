@@ -4,15 +4,16 @@
 
 type Seen = Record<string, string[]>;
 
-// What was seen under the key, or null on the first use. A value that cannot
-// be read counts as a first use.
-function loadSeen(storageKey: string): Seen | null {
+// What was seen under the key: empty on the first use, and when the value
+// cannot be read. An entry that is not in it has not been used yet.
+function loadSeen(storageKey: string): Seen {
   try {
-    const stored = JSON.parse(localStorage.getItem(storageKey) ?? "null");
-    if (stored === null || typeof stored !== "object" || Array.isArray(stored)) return null;
-    return Object.values(stored).every(Array.isArray) ? stored : null;
+    const stored = JSON.parse(localStorage.getItem(storageKey) ?? "{}");
+    const readable = stored !== null && typeof stored === "object" && !Array.isArray(stored)
+      && Object.values(stored).every(Array.isArray);
+    return readable ? stored : {};
   } catch {
-    return null;
+    return {};
   }
 }
 
@@ -33,10 +34,11 @@ export function computeAsterisks(
   const after: Seen = { ...before };
   const news = new Set<string>();
   for (const [entry, items] of Object.entries(itemsByEntry)) {
-    let seen = before?.[entry];
-    if (seen === undefined || entry === openEntry) {
-      seen = [...new Set([...(seen ?? []), ...items])];
-    } else if (items.some((item) => !before![entry].includes(item))) {
+    const firstUse = !(entry in before);
+    let seen = before[entry] ?? [];
+    if (firstUse || entry === openEntry) {
+      seen = [...new Set([...seen, ...items])];
+    } else if (items.some((item) => !seen.includes(item))) {
       news.add(entry);
     }
     after[entry] = options.forgetGone?.includes(entry) ? seen.filter((item) => items.includes(item)) : seen;
