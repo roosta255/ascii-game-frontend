@@ -1,95 +1,50 @@
-/**
- * Computes which navigation entries should show asterisks based on new items.
- * 
- * @param storageKey - Unique key for storing seen items in localStorage
- * @param itemsByEntry - Map of entry names to arrays of item identifiers
- * @param openEntry - Name of the currently open entry, or null if none
- * @param options - Optional settings
- * @returns Set of entry names that should show asterisks
- */
+// Milestone 62: which navigation entries have news, for the asterisks in the
+// match pages' navigation bars. What was seen is kept in localStorage, per
+// storage key, as a list of items for each entry.
+
+type Seen = Record<string, string[]>;
+
+// What was seen under the key, or null on the first use. A value that cannot
+// be read counts as a first use.
+function loadSeen(storageKey: string): Seen | null {
+  try {
+    const stored = JSON.parse(localStorage.getItem(storageKey) ?? "null");
+    if (stored === null || typeof stored !== "object" || Array.isArray(stored)) return null;
+    return Object.values(stored).every(Array.isArray) ? stored : null;
+  } catch {
+    return null;
+  }
+}
+
+// The names of the entries that show an item the player has not seen.
+// The first use of a key counts everything as seen, and so does an open entry
+// for its own items. New items of other entries are not stored, so their
+// asterisk stays until the entry is opened. Calling this again with the same
+// input gives the same answer.
+// Seen items stay seen when they go away, except in the entries named in
+// forgetGone: there an item that comes back is new again.
 export function computeAsterisks(
   storageKey: string,
   itemsByEntry: Record<string, string[]>,
   openEntry: string | null,
-  options?: { forgetGone?: boolean }
+  options: { forgetGone?: string[] } = {}
 ): Set<string> {
-  let seenItems: Record<string, Record<string, boolean>> = {};
-  
-  // Read existing data from localStorage
+  const before = loadSeen(storageKey);
+  const after: Seen = { ...before };
+  const news = new Set<string>();
+  for (const [entry, items] of Object.entries(itemsByEntry)) {
+    let seen = before?.[entry];
+    if (seen === undefined || entry === openEntry) {
+      seen = [...new Set([...(seen ?? []), ...items])];
+    } else if (items.some((item) => !before![entry].includes(item))) {
+      news.add(entry);
+    }
+    after[entry] = options.forgetGone?.includes(entry) ? seen.filter((item) => items.includes(item)) : seen;
+  }
   try {
-    const stored = localStorage.getItem(storageKey);
-    if (stored) {
-      seenItems = JSON.parse(stored);
-    }
-  } catch (e) {
-    // If parsing fails, treat as first use - no asterisks
-    // and we'll store the current items below
+    localStorage.setItem(storageKey, JSON.stringify(after));
+  } catch {
+    // Not saved: the page still works, without asterisks that last.
   }
-
-  const asteriskEntries = new Set<string>();
-  
-  // Process each entry
-  for (const [entryName, items] of Object.entries(itemsByEntry)) {
-    // Initialize seen set for this entry if it doesn't exist
-    if (!seenItems[entryName]) {
-      seenItems[entryName] = {};
-    }
-    
-    const seenForEntry = seenItems[entryName];
-    
-    // Check each item in the current view - determine if it's new
-    let hasNewItems = false;
-    for (const item of items) {
-      // If this item hasn't been seen yet, mark it as new
-      if (!seenForEntry[item]) {
-        hasNewItems = true;
-      }
-    }
-    
-    // Mark all items as seen now (this is what happens on every call)
-    // This is the key: we mark them as seen for storage purposes but 
-    // we only return asterisks based on whether they were previously unseen
-    for (const item of items) {
-      seenForEntry[item] = true;
-    }
-    
-    // If the entry is currently open, mark all current items as seen in storage too
-    if (entryName === openEntry) {
-      for (const item of items) {
-        seenForEntry[item] = true;
-      }
-    }
-    
-    // If we found new items and this isn't the open entry, add to asterisk set
-    // This is the key: on first use, all items are marked as seen immediately,
-    // so hasNewItems will be false for the first call, but true for subsequent calls
-    // when new items appear
-    if (hasNewItems && entryName !== openEntry) {
-      asteriskEntries.add(entryName);
-    }
-  }
-  
-  // Handle forgetting gone items if enabled
-  if (options?.forgetGone) {
-    for (const [entryName, items] of Object.entries(itemsByEntry)) {
-      const seenForEntry = seenItems[entryName];
-      if (seenForEntry) {
-        // Remove items that are no longer present
-        for (const item in seenForEntry) {
-          if (!items.includes(item)) {
-            delete seenForEntry[item];
-          }
-        }
-      }
-    }
-  }
-  
-  // Save updated data back to localStorage
-  try {
-    localStorage.setItem(storageKey, JSON.stringify(seenItems));
-  } catch (e) {
-    // If storage fails, we continue without saving - this is acceptable
-  }
-  
-  return asteriskEntries;
+  return news;
 }

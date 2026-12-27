@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useParams } from "react-router-dom";
 import { useAuth } from "../../AuthContext";
 import { useBzMatch } from "../../belzoni/useBzMatch";
-import { BzMenuWithNews } from "../../belzoni/BzMenuWithNews";
+import { BzMenu } from "../../belzoni/BzMenu";
 
 // Milestone 6f: the frame of the Expedition, Goals and Modifiers pages: it
 // loads the match, says so while it is loading, in the lobby or closed, and
@@ -22,7 +22,7 @@ export function BzMatchFrame({ children }: { children: (view: any, ruleset: any)
     <div style={{ padding: 16 }}>
       {body}
       {view && error && <p style={{ color: "red" }}>{error}</p>}
-      <BzMenuWithNews matchId={matchId!} view={view} />
+      <BzMenu matchId={matchId!} view={view} />
     </div>
   );
 }
