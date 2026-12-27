@@ -11,10 +11,19 @@ import { CARD_STYLE } from "../../hiderSeeker/cards";
 // "Found f / N"; a hold-goal with hold_max says "hold N-M <Resource>" and
 // "Held v (N-M)"; a timed hold-goal adds "Turns in range left: r / t"; a goal
 // with reward_resources adds "Reward: 5 Cash + 2 Torch".
-export function goalLines(goal: any): string[] {
+// Belzoni milestone 31i: a faction's goal starts with "For <title>" (the goal
+// has the faction's name, `factions` its title); extras and rewards name
+// their amounts by title.
+const amountText = (item: any): string => `${item.amount} ${item.title ?? formatEnumName(item.name)}`;
+
+export function goalLines(goal: any, factions: any[] = []): string[] {
   const resource = formatEnumName(goal.resource);
   const range = goal.hold_max != null ? `${goal.count}-${goal.hold_max}` : `${goal.count}`;
   const lines: string[] = [];
+  if (goal.faction) {
+    const faction = factions.find((row: any) => row.faction === goal.faction);
+    lines.push(`For ${faction?.title ?? formatEnumName(goal.faction)}`);
+  }
   if (goal.kind === "FIND") {
     lines.push(`Goal ${goal.index}: find ${goal.count} more ${resource}`, `Found ${goal.found} / ${goal.count}`);
   } else if (goal.kind === "HOLD") {
@@ -24,30 +33,15 @@ export function goalLines(goal: any): string[] {
   } else {
     lines.push(`Goal ${goal.index}: deliver ${goal.count} ${resource}`, `Delivered ${goal.delivered} / ${goal.count}`);
   }
-  
-  // Add faction line if present
-  if (goal.faction) {
-    lines.unshift(`For ${goal.faction.title ?? goal.faction}`);
+  const extras = goal.extras ?? [];
+  if (extras.length > 0) {
+    lines.push(`Also needs: ${extras.map((extra: any) => `${amountText(extra)}${extra.met ? "" : " (missing)"}`).join(" + ")}`);
   }
-  
-  // Add extras line if present
-  if (goal.extras && goal.extras.length > 0) {
-    const extraLines = goal.extras.map((extra: any) => 
-      `${extra.amount} ${extra.name}${!extra.met ? ' (missing)' : ''}`
-    ).join(' + ');
-    lines.push(`Also needs: ${extraLines}`);
-  }
-  
-  // Add reward line if present
-  const rewards = goal.reward_resources ?? [];
-  if (rewards.length > 0 || goal.rewards?.length > 0) {
-    const allRewards = [
-      ...rewards.map((r: any) => `${r.amount} ${formatEnumName(r.resource)}`),
-      ...(goal.rewards || []).map((r: any) => `${r.amount} ${r.title ?? r.name}`)
-    ].join(' + ');
-    lines.push(`Reward: ${allRewards}`);
-  }
-  
+  const rewards = [
+    ...(goal.reward_resources ?? []).map((r: any) => `${r.amount} ${formatEnumName(r.resource)}`),
+    ...(goal.rewards ?? []).map(amountText),
+  ];
+  if (rewards.length > 0) lines.push(`Reward: ${rewards.join(" + ")}`);
   lines.push(goal.met ? `Met on turn ${goal.met_turn}` : "Not met yet");
   return lines;
 }
@@ -59,6 +53,7 @@ export default function BelzoniGoalsPage() {
         const meters = view.meters;
         const revealed = view.goals ?? [];
         const hidden = view.hidden_goals ?? 0;
+        const factions = view.factions ?? [];
         const goals = [
           { key: "win", lines: [
             "Win: pillage the tomb",
@@ -70,7 +65,7 @@ export default function BelzoniGoalsPage() {
             `Forfeit ${meters.forfeit} / ${meters.forfeit_threshold}`,
             "Reaching it ends the match: Forfeited.",
           ] },
-          ...revealed.map((goal: any) => ({ key: `goal-${goal.index}`, lines: goalLines(goal) })),
+          ...revealed.map((goal: any) => ({ key: `goal-${goal.index}`, lines: goalLines(goal, factions) })),
         ];
         const upcoming = hidden === 0
           ? "All goals revealed."
@@ -98,9 +93,7 @@ export default function BelzoniGoalsPage() {
               </tbody>
             </table>
             <p>{upcoming}</p>
-            
-            {/* Render Factions table if factions exist */}
-            {view.factions && view.factions.length > 0 && (
+            {factions.length > 0 && (
               <>
                 <h3>Factions</h3>
                 <table aria-label="Factions">
@@ -110,13 +103,13 @@ export default function BelzoniGoalsPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {view.factions.map((faction: any, index: number) => (
-                      <tr key={index}>
+                    {factions.map((faction: any) => (
+                      <tr key={faction.faction}>
                         <td>
                           <div data-testid="faction-card" style={CARD_STYLE}>
                             <div>{faction.title}</div>
                             <div>{faction.text}</div>
-                            <div>Favor: 3</div>
+                            <div>Favor: {faction.points}</div>
                           </div>
                         </td>
                       </tr>
