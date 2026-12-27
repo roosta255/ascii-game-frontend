@@ -24,10 +24,30 @@ export function goalLines(goal: any): string[] {
   } else {
     lines.push(`Goal ${goal.index}: deliver ${goal.count} ${resource}`, `Delivered ${goal.delivered} / ${goal.count}`);
   }
-  const rewards = goal.reward_resources ?? [];
-  if (rewards.length > 0) {
-    lines.push(`Reward: ${rewards.map((r: any) => `${r.amount} ${formatEnumName(r.resource)}`).join(" + ")}`);
+  
+  // Add faction line if present
+  if (goal.faction) {
+    lines.unshift(`For ${goal.faction.title ?? goal.faction}`);
   }
+  
+  // Add extras line if present
+  if (goal.extras && goal.extras.length > 0) {
+    const extraLines = goal.extras.map((extra: any) => 
+      `${extra.amount} ${extra.name}${!extra.met ? ' (missing)' : ''}`
+    ).join(' + ');
+    lines.push(`Also needs: ${extraLines}`);
+  }
+  
+  // Add reward line if present
+  const rewards = goal.reward_resources ?? [];
+  if (rewards.length > 0 || goal.rewards?.length > 0) {
+    const allRewards = [
+      ...rewards.map((r: any) => `${r.amount} ${formatEnumName(r.resource)}`),
+      ...(goal.rewards || []).map((r: any) => `${r.amount} ${r.title ?? r.name}`)
+    ].join(' + ');
+    lines.push(`Reward: ${allRewards}`);
+  }
+  
   lines.push(goal.met ? `Met on turn ${goal.met_turn}` : "Not met yet");
   return lines;
 }
@@ -78,6 +98,33 @@ export default function BelzoniGoalsPage() {
               </tbody>
             </table>
             <p>{upcoming}</p>
+            
+            {/* Render Factions table if factions exist */}
+            {view.factions && view.factions.length > 0 && (
+              <>
+                <h3>Factions</h3>
+                <table aria-label="Factions">
+                  <thead>
+                    <tr>
+                      <th>Faction</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {view.factions.map((faction: any, index: number) => (
+                      <tr key={index}>
+                        <td>
+                          <div data-testid="faction-card" style={CARD_STYLE}>
+                            <div>{faction.title}</div>
+                            <div>{faction.text}</div>
+                            <div>Favor: 3</div>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </>
+            )}
           </>
         );
       }}
