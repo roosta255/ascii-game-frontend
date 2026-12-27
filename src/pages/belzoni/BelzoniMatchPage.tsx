@@ -7,7 +7,7 @@ import { ActionForm } from "../../belzoni/ActionForm";
 import { useAuth } from "../../AuthContext";
 import { formatEnumName } from "../../functions/formatEnumName";
 import { CARD_STYLE } from "../../hiderSeeker/cards";
-import { BzMenu } from "../../belzoni/BzMenu";
+import { BzMenuWithNews } from "../../belzoni/BzMenuWithNews";
 import { ViewLink } from "../../ViewLink";
 import { finishedText, siteLine } from "../../belzoni/site";
 
@@ -57,7 +57,7 @@ export default function BelzoniMatchPage() {
 
   // Milestone 56: no header links line; the Navigation bar below has them.
   if (!view) {
-    return <div style={{ padding: 16 }}><p>{error ?? "Loading..."}</p><BzMenu matchId={matchId!} /></div>;
+    return <div style={{ padding: 16 }}><p>{error ?? "Loading..."}</p><BzMenuWithNews matchId={matchId!} view={null} /></div>;
   }
 
   let body;
@@ -199,7 +199,7 @@ export default function BelzoniMatchPage() {
         <ViewLink game="bz" matchId={matchId!} account={account} />
       )}
       {error && <p style={{ color: "red" }}>{error}</p>}
-      <BzMenu matchId={matchId!} />
+      <BzMenuWithNews matchId={matchId!} view={view} />
     </div>
   );
 }

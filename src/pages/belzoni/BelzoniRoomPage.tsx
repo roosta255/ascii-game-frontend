@@ -8,7 +8,7 @@ import { ActionForm } from "../../belzoni/ActionForm";
 import { useAuth } from "../../AuthContext";
 import { CARD_STYLE } from "../../hiderSeeker/cards";
 import { BZ_REFRESH_MS } from "./BelzoniMatchPage";
-import { BzMenu } from "../../belzoni/BzMenu";
+import { BzMenuWithNews } from "../../belzoni/BzMenuWithNews";
 import { finishedText } from "../../belzoni/site";
 
 const client = createBzClient(API_BASE, (url, init) => fetch(url, init));
@@ -49,12 +49,12 @@ export default function BelzoniRoomPage() {
 
   // Milestone 56: no header links line; the Navigation bar below has them.
   if (!view) {
-    return <div style={{ padding: 16 }}><p>{error ?? "Loading..."}</p><BzMenu matchId={matchId!} /></div>;
+    return <div style={{ padding: 16 }}><p>{error ?? "Loading..."}</p><BzMenuWithNews matchId={matchId!} view={null} /></div>;
   }
 
   const room = (view.rooms ?? []).find((r: any) => String(r.id) === roomId);
   if (!room) {
-    return <div style={{ padding: 16 }}><p>This room is not known yet.</p><BzMenu matchId={matchId!} /></div>;
+    return <div style={{ padding: 16 }}><p>This room is not known yet.</p><BzMenuWithNews matchId={matchId!} view={null} /></div>;
   }
 
   const isPlayer = view.audience === "PLAYER";
@@ -150,7 +150,7 @@ export default function BelzoniRoomPage() {
         </table>
       )}
       {error && <p style={{ color: "red" }}>{error}</p>}
-      <BzMenu matchId={matchId!} />
+      <BzMenuWithNews matchId={matchId!} view={view} />
     </div>
   );
 }
