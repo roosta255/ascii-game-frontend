@@ -89,6 +89,7 @@ describe("62a: the Belzoni tutorial starts with auto-turn on", () => {
       renderMenu();
       fireEvent.click(button("Belzoni"));
       await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/bz/m-1"));
+      expect(screen.queryByText(/failed|error/i)).toBeNull();
       expect(setItem).toHaveBeenCalledWith(turnOptionsKey("m-1", "Player_1"), expect.anything());
     } finally {
       setItem.mockRestore();
