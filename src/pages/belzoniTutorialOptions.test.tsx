@@ -22,7 +22,21 @@ function stubApi(answer: () => Promise<Response>) {
 
 const button = (game: string) => screen.getByRole("button", { name: `${game} tutorial` }) as HTMLButtonElement;
 
-describe("belzoni tutorial options saving - core functionality", () => {
+function renderMenu() {
+  return render(
+    <AuthProvider>
+      <MemoryRouter initialEntries={["/"]}>
+        <Where />
+        <Routes>
+          <Route path="/" element={<GameMenuPage />} />
+          <Route path="*" element={<p>match page</p>} />
+        </Routes>
+      </MemoryRouter>
+    </AuthProvider>
+  );
+}
+
+describe("62a: the Belzoni tutorial starts with auto-turn on", () => {
   beforeEach(() => {
     vi.unstubAllGlobals();
     localStorage.clear();
@@ -35,21 +49,7 @@ describe("belzoni tutorial options saving - core functionality", () => {
   });
 
   it("FE-980: saves turn options for Belzoni tutorial and navigates to match page", async () => {
-    function renderMenu() {
-      return render(
-        <AuthProvider>
-          <MemoryRouter initialEntries={["/"]}>
-            <Where />
-            <Routes>
-              <Route path="/" element={<GameMenuPage />} />
-              <Route path="*" element={<p>match page</p>} />
-            </Routes>
-          </MemoryRouter>
-        </AuthProvider>
-      );
-    }
-
-    const tutorials = stubApi(async () => new Response(JSON.stringify({ match_id: "m-1" }), { status: 201 }));
+    stubApi(async () => new Response(JSON.stringify({ match_id: "m-1" }), { status: 201 }));
     renderMenu();
     fireEvent.click(button("Belzoni"));
     
@@ -69,20 +69,6 @@ describe("belzoni tutorial options saving - core functionality", () => {
   });
 
   it("FE-980: does not save turn options when tutorial returns 422", async () => {
-    function renderMenu() {
-      return render(
-        <AuthProvider>
-          <MemoryRouter initialEntries={["/"]}>
-            <Where />
-            <Routes>
-              <Route path="/" element={<GameMenuPage />} />
-              <Route path="*" element={<p>match page</p>} />
-            </Routes>
-          </MemoryRouter>
-        </AuthProvider>
-      );
-    }
-
     stubApi(async () => new Response(JSON.stringify({ message: "generation failed" }), { status: 422 }));
     renderMenu();
     fireEvent.click(button("Belzoni"));
@@ -95,39 +81,26 @@ describe("belzoni tutorial options saving - core functionality", () => {
   });
 
   it("FE-982: navigates even when localStorage throws during save", async () => {
-    function renderMenu() {
-      return render(
-        <AuthProvider>
-          <MemoryRouter initialEntries={["/"]}>
-            <Where />
-            <Routes>
-              <Route path="/" element={<GameMenuPage />} />
-              <Route path="*" element={<p>match page</p>} />
-            </Routes>
-          </MemoryRouter>
-        </AuthProvider>
-      );
-    }
-
-    // Mock localStorage.setItem to throw an error
-    const originalSetItem = localStorage.setItem;
-    vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new Error("localStorage error");
     });
-    
     try {
-      const tutorials = stubApi(async () => new Response(JSON.stringify({ match_id: "m-1" }), { status: 201 }));
+      stubApi(async () => new Response(JSON.stringify({ match_id: "m-1" }), { status: 201 }));
       renderMenu();
       fireEvent.click(button("Belzoni"));
-      
-      // Wait for navigation to happen despite localStorage error
-      await waitFor(() => {
-        const whereElement = screen.getByTestId("where");
-        expect(whereElement.textContent).toBe("/bz/m-1");
-      });
+      await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/bz/m-1"));
+      expect(setItem).toHaveBeenCalledWith(turnOptionsKey("m-1", "Player_1"), expect.anything());
     } finally {
-      // Restore original implementation
-      localStorage.setItem = originalSetItem;
+      setItem.mockRestore();
     }
   });
+
+  it.each([["Hider-Seeker", "/hs/m-1"], ["Puzzle-Dungeon", "/match/m-1"]])(
+    "FE-981: the %s tutorial saves no turn options", async (game, page) => {
+      stubApi(async () => new Response(JSON.stringify({ match_id: "m-1" }), { status: 201 }));
+      renderMenu();
+      fireEvent.click(button(game));
+      await waitFor(() => expect(screen.getByTestId("where").textContent).toBe(page));
+      expect(localStorage.getItem(turnOptionsKey("m-1", "Player_1"))).toBeNull();
+    });
 });

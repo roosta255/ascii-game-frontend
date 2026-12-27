@@ -37,7 +37,7 @@ export default function GameMenuPage() {
           try {
             saveTurnOptions(matchId, account, { auto: true, veto: false, skipAllIdle: true, skipAnyIdle: false });
           } catch {
-            // Ignore localStorage errors to prevent preventing navigation
+            // The options are a convenience: without localStorage the match still opens.
           }
         }
         
