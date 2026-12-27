@@ -96,11 +96,17 @@ describe("62a: the Belzoni tutorial starts with auto-turn on", () => {
   });
 
   it.each([["Hider-Seeker", "/hs/m-1"], ["Puzzle-Dungeon", "/match/m-1"]])(
-    "FE-981: the %s tutorial saves no turn options", async (game, page) => {
-      stubApi(async () => new Response(JSON.stringify({ match_id: "m-1" }), { status: 201 }));
-      renderMenu();
+    "FE-981: the %s tutorial saves no turn options, and Belzoni's saves them only for its own match", async (game, page) => {
+      const matchIds = ["m-1", "m-2"];
+      stubApi(async () => new Response(JSON.stringify({ match_id: matchIds.shift() }), { status: 201 }));
+      const first = renderMenu();
       fireEvent.click(button(game));
       await waitFor(() => expect(screen.getByTestId("where").textContent).toBe(page));
+      first.unmount();
+      renderMenu();
+      fireEvent.click(button("Belzoni"));
+      await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/bz/m-2"));
       expect(localStorage.getItem(turnOptionsKey("m-1", "Player_1"))).toBeNull();
+      expect(localStorage.getItem(turnOptionsKey("m-2", "Player_1"))).not.toBeNull();
     });
 });
