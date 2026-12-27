@@ -12,7 +12,7 @@ function newsItems(view: any): Record<string, string[]> {
     Goals: (view.goals ?? []).map((goal: any) => String(goal.index)),
     Modifiers: [
       ...(view.modifiers ?? []).map((m: any) => `${m.modifier}:${m.host}:${m.host_id}`),
-      ...(view.triggered_curses ?? []).map((c: any) => `curse:${c.curse}`),
+      ...(view.triggered_curses ?? []).map((c: any) => c.curse),
     ],
   };
 }
