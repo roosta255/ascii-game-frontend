@@ -49,12 +49,12 @@ export default function BelzoniRoomPage() {
 
   // Milestone 56: no header links line; the Navigation bar below has them.
   if (!view) {
-    return <div style={{ padding: 16 }}><p>{error ?? "Loading..."}</p><BzMenu matchId={matchId!} /></div>;
+    return <div style={{ padding: 16 }}><p>{error ?? "Loading..."}</p><BzMenu matchId={matchId!} view={null} /></div>;
   }
 
   const room = (view.rooms ?? []).find((r: any) => String(r.id) === roomId);
   if (!room) {
-    return <div style={{ padding: 16 }}><p>This room is not known yet.</p><BzMenu matchId={matchId!} /></div>;
+    return <div style={{ padding: 16 }}><p>This room is not known yet.</p><BzMenu matchId={matchId!} view={view} /></div>;
   }
 
   const isPlayer = view.audience === "PLAYER";
@@ -150,7 +150,7 @@ export default function BelzoniRoomPage() {
         </table>
       )}
       {error && <p style={{ color: "red" }}>{error}</p>}
-      <BzMenu matchId={matchId!} />
+      <BzMenu matchId={matchId!} view={view} />
     </div>
   );
 }

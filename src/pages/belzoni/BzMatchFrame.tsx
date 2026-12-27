@@ -22,7 +22,7 @@ export function BzMatchFrame({ children }: { children: (view: any, ruleset: any)
     <div style={{ padding: 16 }}>
       {body}
       {view && error && <p style={{ color: "red" }}>{error}</p>}
-      <BzMenu matchId={matchId!} />
+      <BzMenu matchId={matchId!} view={view} />
     </div>
   );
 }
