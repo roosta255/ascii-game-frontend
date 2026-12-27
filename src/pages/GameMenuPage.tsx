@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../AuthContext";
+import { saveTurnOptions } from "../belzoni/turnOptions";
 
 export default function GameMenuPage() {
   const { account } = useAuth();
@@ -29,7 +30,18 @@ export default function GameMenuPage() {
 
       if (response.status === 201) {
         const data = await response.json();
-        navigate(`${tutorialInfo[game].pagePrefix}${data.match_id}`);
+        const matchId = data.match_id;
+        
+        // Save turn options only for Belzoni tutorial
+        if (game === "Belzoni" && account !== null) {
+          try {
+            saveTurnOptions(matchId, account, { auto: true, veto: false, skipAllIdle: true, skipAnyIdle: false });
+          } catch {
+            // The options are a convenience: without localStorage the match still opens.
+          }
+        }
+        
+        navigate(`${tutorialInfo[game].pagePrefix}${matchId}`);
       } else {
         let message = "Tutorial failed";
         if (response.status) {
