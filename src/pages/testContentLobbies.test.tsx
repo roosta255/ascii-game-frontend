@@ -1,190 +1,109 @@
 // @vitest-environment jsdom
-import { render, screen, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { AuthProvider } from "../AuthContext";
+import type { AuthClient } from "../authApi";
 import LobbyPage from "./LobbyPage";
 import BelzoniLobbyPage from "./BelzoniLobbyPage";
 import HiderSeekerLobbyPage from "./HiderSeekerLobbyPage";
 
-// Mock fetch for testing
-const mockFetch = vi.fn();
+const REFUSAL = 'This level is test content. Turn on "Show test content" on the Account page.';
+const OPEN_MATCH = {
+  filename: "m1", username: "bob", host: "bob", generator: "BORROWED_KEY", isCompleted: false, isStarted: false,
+  isFull: false, isEmpty: false, turners: [], titan: { player: { account: "bob" } }, builders: [],
+};
 
-describe("test content opt-in", () => {
-  beforeEach(() => {
-    vi.stubGlobal("fetch", mockFetch);
-    localStorage.clear();
+function stubApi(matches: string[] = []) {
+  const fetchFn = vi.fn(async (url: string, init?: RequestInit) => {
+    const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
+    if (init?.method === "POST") return new Response(REFUSAL, { status: 403 });
+    if (url.includes("/api/generators")) {
+      return json({ generators: ["TUTORIAL", "BORROWED_KEY"], test_generators: ["BORROWED_KEY"] });
+    }
+    if (url.includes("/api/v1/belzoni/ruleset")) {
+      return json({ biomes: [{ name: "CAVE", title: "Pirate caves", is_public: true }, { name: "REEF", title: "Reef", is_public: false }] });
+    }
+    if (url.includes("/api/v1/intranets")) {
+      return json({ intranets: [{ name: "CORNER_BAKERY" }, { name: "NEW_BANK", is_public: false }] });
+    }
+    if (url.endsWith("/api/match/m1")) return json(JSON.stringify(OPEN_MATCH));
+    return json({ matches });
   });
+  vi.stubGlobal("fetch", fetchFn);
+  return () => fetchFn.mock.calls.map(([url]) => url);
+}
 
+function renderLobby(lobby: ReactNode, optedIn: boolean) {
+  localStorage.setItem("currentAccount", "alice");
+  const me = { user_id: "u1", name: "alice", has_recovery_code: false, show_test_content: optedIn };
+  const client = { me: vi.fn(async () => ({ status: 200, body: me })) } as unknown as AuthClient;
+  render(
+    <AuthProvider mode="session" client={client}>
+      <MemoryRouter>{lobby}</MemoryRouter>
+    </AuthProvider>
+  );
+}
+
+const option = (name: string) => screen.findByRole("option", { name }) as Promise<HTMLOptionElement>;
+
+describe("milestone 63b: test content in the lobbies", () => {
   afterEach(() => {
-    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
     localStorage.clear();
   });
 
-  const renderLobbyWithAuth = (lobbyComponent: React.ReactNode, showTestContent: boolean) => {
-    return render(
-      <AuthProvider mode="session" client={{ 
-        me: async () => ({ status: 200, body: { name: "testuser", show_test_content: showTestContent } }),
-        setTestContent: async (on: boolean) => ({ status: 200, body: { show_test_content: on } }),
-        createAnonymous: async () => ({ status: 200, body: {} }),
-        recoveryCode: async () => ({ status: 200, body: {} }),
-        recover: async () => ({ status: 200, body: {} }),
-        logout: async () => ({ status: 200, body: {} })
-      } as any)}>
-        <MemoryRouter initialEntries={["/pd"]}>
-          {lobbyComponent}
-        </MemoryRouter>
-      </AuthProvider>
-    );
-  };
+  it.each([
+    ["Puzzle-Dungeon", <LobbyPage />, "/api/generators", "TUTORIAL"],
+    ["Belzoni", <BelzoniLobbyPage />, "/api/v1/belzoni/ruleset", "Pirate caves"],
+    ["Hider-Seeker", <HiderSeekerLobbyPage />, "/api/v1/intranets", "Corner Bakery"],
+  ])("FE-1102: %s asks for test content only with the opt-in on", async (_game, lobby, route, shown) => {
+    let urls = stubApi();
+    renderLobby(lobby, false);
+    await option(shown);
+    expect(urls().some((url) => url.endsWith(route))).toBe(true);
+    expect(urls().some((url) => url.includes("include_test"))).toBe(false);
 
-  it("with opt-in off, no request URL contains include_test", async () => {
-    mockFetch.mockImplementation(async (url: string) => {
-      if (url.includes("/api/generators")) {
-        return new Response(JSON.stringify({ generators: ["TUTORIAL"] }), { status: 200 });
-      } else if (url.includes("/api/v1/belzoni/ruleset")) {
-        return new Response(JSON.stringify({ biomes: [] }), { status: 200 });
-      } else if (url.includes("/api/v1/intranets")) {
-        return new Response(JSON.stringify({ intranets: [] }), { status: 200 });
-      }
-      return new Response("", { status: 404 });
-    });
-
-    renderLobbyWithAuth(<LobbyPage />, false);
-    
-    // Wait for the fetches to happen
-    await waitFor(() => {
-      expect(mockFetch).toHaveBeenCalledWith(expect.stringContaining("/api/generators"));
-      expect(mockFetch).not.toHaveBeenCalledWith(expect.stringContaining("include_test"));
-    });
+    urls = stubApi();
+    renderLobby(lobby, true);
+    await waitFor(() => expect(urls().some((url) => url.endsWith(`${route}?include_test=true`))).toBe(true));
   });
 
-  it("with opt-in on, the generators request ends with include_test=true", async () => {
-    mockFetch.mockImplementation(async (url: string) => {
-      if (url.includes("/api/generators?include_test=true")) {
-        return new Response(JSON.stringify({ generators: ["TUTORIAL"] }), { status: 200 });
-      } else if (url.includes("/api/v1/belzoni/ruleset")) {
-        return new Response(JSON.stringify({ biomes: [] }), { status: 200 });
-      } else if (url.includes("/api/v1/intranets")) {
-        return new Response(JSON.stringify({ intranets: [] }), { status: 200 });
-      }
-      return new Response("", { status: 404 });
-    });
-
-    renderLobbyWithAuth(<LobbyPage />, true);
-    
-    // Wait for the fetches to happen
-    await waitFor(() => {
-      expect(mockFetch).toHaveBeenCalledWith(expect.stringContaining("/api/generators?include_test=true"));
-    });
+  it("FE-1104: a test generator is marked, and keeps its plain value", async () => {
+    stubApi();
+    renderLobby(<LobbyPage />, true);
+    expect((await option("BORROWED_KEY (test)")).value).toBe("BORROWED_KEY");
+    expect((await option("TUTORIAL")).value).toBe("TUTORIAL");
   });
 
-  it("with opt-in on, the Belzoni ruleset request ends with include_test=true", async () => {
-    mockFetch.mockImplementation(async (url: string) => {
-      if (url.includes("/api/generators")) {
-        return new Response(JSON.stringify({ generators: ["TUTORIAL"] }), { status: 200 });
-      } else if (url.includes("/api/v1/belzoni/ruleset?include_test=true")) {
-        return new Response(JSON.stringify({ biomes: [] }), { status: 200 });
-      } else if (url.includes("/api/v1/intranets")) {
-        return new Response(JSON.stringify({ intranets: [] }), { status: 200 });
-      }
-      return new Response("", { status: 404 });
-    });
-
-    renderLobbyWithAuth(<BelzoniLobbyPage />, true);
-    
-    // Wait for the fetches to happen
-    await waitFor(() => {
-      expect(mockFetch).toHaveBeenCalledWith(expect.stringContaining("/api/v1/belzoni/ruleset?include_test=true"));
-    });
+  it("FE-1104: a biome that is not public is marked", async () => {
+    stubApi();
+    renderLobby(<BelzoniLobbyPage />, true);
+    expect((await option("Reef (test)")).value).toBe("REEF");
+    await option("Pirate caves");
   });
 
-  it("with opt-in on, the Hider-Seeker intranets request ends with include_test=true", async () => {
-    mockFetch.mockImplementation(async (url: string) => {
-      if (url.includes("/api/generators")) {
-        return new Response(JSON.stringify({ generators: ["TUTORIAL"] }), { status: 200 });
-      } else if (url.includes("/api/v1/belzoni/ruleset")) {
-        return new Response(JSON.stringify({ biomes: [] }), { status: 200 });
-      } else if (url.includes("/api/v1/intranets?include_test=true")) {
-        return new Response(JSON.stringify({ intranets: [] }), { status: 200 });
-      }
-      return new Response("", { status: 404 });
-    });
-
-    renderLobbyWithAuth(<HiderSeekerLobbyPage />, true);
-    
-    // Wait for the fetches to happen
-    await waitFor(() => {
-      expect(mockFetch).toHaveBeenCalledWith(expect.stringContaining("/api/v1/intranets?include_test=true"));
-    });
+  it("FE-1104: an intranet that is not public is marked; an absent is_public marks nothing", async () => {
+    stubApi();
+    renderLobby(<HiderSeekerLobbyPage />, true);
+    expect((await option("New Bank (test)")).value).toBe("NEW_BANK");
+    await option("Corner Bakery");
   });
 
-  it("generators with test_generators shows (test) suffix", async () => {
-    mockFetch.mockImplementation(async (url: string) => {
-      if (url.includes("/api/generators")) {
-        return new Response(JSON.stringify({ 
-          generators: ["TUTORIAL", "BORROWED_KEY"], 
-          test_generators: ["BORROWED_KEY"] 
-        }), { status: 200 });
-      }
-      return new Response("", { status: 404 });
-    });
-
-    renderLobbyWithAuth(<LobbyPage />, true);
-    
-    // Wait for the dropdown to be populated
-    await waitFor(() => {
-      expect(screen.getByText("TUTORIAL")).toBeInTheDocument();
-      expect(screen.getByText("BORROWED_KEY (test)")).toBeInTheDocument();
-    });
+  it("FE-1105: a refused create shows the server's message", async () => {
+    stubApi();
+    renderLobby(<LobbyPage />, true);
+    await option("BORROWED_KEY (test)");
+    fireEvent.change(screen.getByLabelText(/Name/), { target: { value: "try" } });
+    fireEvent.change(screen.getByLabelText(/Generator/), { target: { value: "BORROWED_KEY" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create Match" }));
+    expect(await screen.findByText(REFUSAL)).toBeTruthy();
   });
 
-  it("biomes with is_public false shows (test) suffix", async () => {
-    mockFetch.mockImplementation(async (url: string) => {
-      if (url.includes("/api/generators")) {
-        return new Response(JSON.stringify({ generators: ["TUTORIAL"] }), { status: 200 });
-      } else if (url.includes("/api/v1/belzoni/ruleset")) {
-        return new Response(JSON.stringify({ 
-          biomes: [
-            { name: "CAVE", title: "Pirate caves", is_public: true },
-            { name: "REEF", title: "Reef", is_public: false }
-          ] 
-        }), { status: 200 });
-      }
-      return new Response("", { status: 404 });
-    });
-
-    renderLobbyWithAuth(<BelzoniLobbyPage />, true);
-    
-    // Wait for the dropdown to be populated
-    await waitFor(() => {
-      expect(screen.getByText("Pirate caves")).toBeInTheDocument();
-      expect(screen.getByText("Reef (test)")).toBeInTheDocument();
-    });
-  });
-
-  it("intranets with is_public false shows (test) suffix", async () => {
-    mockFetch.mockImplementation(async (url: string) => {
-      if (url.includes("/api/generators")) {
-        return new Response(JSON.stringify({ generators: ["TUTORIAL"] }), { status: 200 });
-      } else if (url.includes("/api/v1/belzoni/ruleset")) {
-        return new Response(JSON.stringify({ biomes: [] }), { status: 200 });
-      } else if (url.includes("/api/v1/intranets")) {
-        return new Response(JSON.stringify({ 
-          intranets: [
-            { name: "CORNER_BAKERY" },
-            { name: "NEW_BANK", is_public: false }
-          ] 
-        }), { status: 200 });
-      }
-      return new Response("", { status: 404 });
-    });
-
-    renderLobbyWithAuth(<HiderSeekerLobbyPage />, true);
-    
-    // Wait for the dropdown to be populated
-    await waitFor(() => {
-      expect(screen.getByText("Corner Bakery")).toBeInTheDocument();
-      expect(screen.getByText("New Bank (test)")).toBeInTheDocument();
-    });
+  it("FE-1105: a refused join shows the server's message", async () => {
+    stubApi(["m1"]);
+    renderLobby(<LobbyPage />, true);
+    fireEvent.click(await screen.findByRole("button", { name: /Join/ }));
+    expect(await screen.findByText(REFUSAL)).toBeTruthy();
   });
 });

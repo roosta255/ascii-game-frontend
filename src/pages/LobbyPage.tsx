@@ -21,6 +21,7 @@ interface MatchSummary {
 export default function LobbyPage() {
   const [matches, setMatches] = useState<MatchSummary[] | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
 
   const { account: currentAccount, showTestContent } = useAuth();
@@ -89,7 +90,10 @@ export default function LobbyPage() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ account: currentAccount }),
-    }).then(() => reload());
+    }).then(async res => {
+      setError(res.ok ? null : (await res.text()) || `Join failed (${res.status})`);
+      reload();
+    });
   }
 
   function leaveMatch(matchId: string) {
@@ -127,7 +131,8 @@ export default function LobbyPage() {
     <div style={{ padding: "1rem" }}>
       <h1>Puzzle-Dungeon</h1>
 
-      <CreateMatchForm onCreate={reload} showTestContent={showTestContent} />
+      <CreateMatchForm onCreate={reload} onError={setError} showTestContent={showTestContent} />
+      {error && <p style={{ color: "red" }}>{error}</p>}
 
       <h2>Your Matches</h2>
       {joinedMatches.length > 0 ? (
@@ -240,10 +245,15 @@ export default function LobbyPage() {
   );
 }
 
-function CreateMatchForm({ onCreate, showTestContent }: { onCreate: () => void; showTestContent: boolean }) {
+function CreateMatchForm({ onCreate, onError, showTestContent }: {
+  onCreate: () => void;
+  onError: (message: string | null) => void;
+  showTestContent: boolean;
+}) {
   const [name, setName] = useState("");
   const [generator, setGenerator] = useState("");
   const [generators, setGenerators] = useState<string[]>([]);
+  const [testGenerators, setTestGenerators] = useState<string[]>([]);
 
   const { account: currentAccount } = useAuth();
   const isMobile = useIsMobile();
@@ -255,7 +265,10 @@ function CreateMatchForm({ onCreate, showTestContent }: { onCreate: () => void; 
     const url = showTestContent ? `${API_BASE}/api/generators?include_test=true` : `${API_BASE}/api/generators`;
     fetch(url)
       .then(res => res.json())
-      .then(data => setGenerators(data.generators || []))
+      .then(data => {
+        setGenerators(data.generators || []);
+        setTestGenerators(data.test_generators || []);
+      })
       .catch(err => console.error("Failed to load generators", err));
   }, [showTestContent]);
 
@@ -270,13 +283,17 @@ function CreateMatchForm({ onCreate, showTestContent }: { onCreate: () => void; 
         host: currentAccount,
       }),
     })
-      .then(res => res.ok ? res.json() : res.text().then(t => { throw new Error(t); }))
+      .then(res => res.ok ? res.json() : res.text().then(t => { throw new Error(t || `Create failed (${res.status})`); }))
       .then(() => {
         setName("");
         setGenerator("");
+        onError(null);
         onCreate(); // refresh the match list
       })
-      .catch(err => console.error("Failed to create match", err));
+      .catch(err => {
+        console.error("Failed to create match", err);
+        onError(err.message);
+      });
   }
 
   return (
@@ -300,7 +317,7 @@ function CreateMatchForm({ onCreate, showTestContent }: { onCreate: () => void; 
           <option value="">-- Select a generator --</option>
           {generators.map(g => (
             <option key={g} value={g}>
-              {g}
+              {testGenerators.includes(g) ? `${g} (test)` : g}
             </option>
           ))}
         </select>

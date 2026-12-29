@@ -1,6 +1,6 @@
 // AuthContext.tsx
 import { createContext, useContext, useEffect, useState } from "react";
-import { authClient, type AuthClient } from "./authApi";
+import { authClient, type AuthClient, type AuthReply } from "./authApi";
 
 // Milestone 57c: "session" (production builds): the account is the server
 // session's (/api/auth/me); a new player presses Play for a generated name.
@@ -55,6 +55,7 @@ export function AuthProvider({
   function forget() {
     setAccount(null);
     localStorage.removeItem("currentAccount");
+    setShowTestContentState(false);
   }
 
   // In session mode the server decides who this is; the saved name only

@@ -26,7 +26,7 @@ export interface BzClient {
   leaveMatch(matchId: string, account: string, expectedRevision: number): Promise<BzResponse>;
   startMatch(matchId: string, account: string, expectedRevision: number): Promise<BzResponse>;
   getMatch(matchId: string, account: string): Promise<BzResponse>;
-  getRuleset(): Promise<BzResponse>;
+  getRuleset(includeTest?: boolean): Promise<BzResponse>;
   submitCommand(matchId: string, account: string, command: Record<string, unknown>, expectedRevision: number): Promise<BzResponse>;
   autoTurn(matchId: string, account: string, options: { auto: boolean; veto: boolean; skipAllIdle?: boolean; skipAnyIdle?: boolean }): Promise<BzResponse>;
 }

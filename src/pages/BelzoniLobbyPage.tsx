@@ -15,7 +15,7 @@ export default function BelzoniLobbyPage() {
   const [matches, setMatches] = useState<BzMatchRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Milestone 6g: the biomes from the ruleset; the first is chosen by default.
-  const [biomes, setBiomes] = useState<{ name: string; title: string }[]>([]);
+  const [biomes, setBiomes] = useState<{ name: string; title: string; is_public?: boolean }[]>([]);
   const [biome, setBiome] = useState<string>("");
   const navigate = useNavigate();
   const { account, showTestContent } = useAuth();
@@ -119,7 +119,7 @@ export default function BelzoniLobbyPage() {
         <select id="create-biome" value={biome} onChange={(e) => setBiome(e.target.value)} disabled={biomes.length === 0}>
           {biomes.length === 0 && <option value="">Default</option>}
           {biomes.map((b) => (
-            <option key={b.name} value={b.name}>{b.title || formatEnumName(b.name)}</option>
+            <option key={b.name} value={b.name}>{(b.title || formatEnumName(b.name)) + (b.is_public === false ? " (test)" : "")}</option>
           ))}
         </select>{" "}
         <button onClick={handleCreate}>Create</button>

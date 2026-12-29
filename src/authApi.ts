@@ -1,6 +1,6 @@
 // Milestone 57c: the backend's /api/auth endpoints (57a).
 
-export type Me = { user_id: string; name: string; has_recovery_code: boolean; show_test_content?: boolean };
+export type Me = { user_id: string; name: string; has_recovery_code: boolean; show_test_content: boolean };
 export type AuthReply = { status: number; body: any };
 type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
 

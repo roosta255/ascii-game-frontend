@@ -39,7 +39,9 @@ export default function AccountPage() {
 
   async function toggleTestContent() {
     const reply = await setShowTestContent(!showTestContent);
-    if (reply.status !== 200) {
+    if (reply.status === 200) {
+      setError(null);
+    } else {
       setError(reply.body?.message ?? `Could not update test content setting (${reply.status})`);
     }
   }
