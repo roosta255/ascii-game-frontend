@@ -58,6 +58,7 @@ function fakeClient(overrides: Partial<Record<keyof AuthClient, () => Promise<Au
     recoveryCode: vi.fn(overrides.recoveryCode ?? ok({ code: "ABCD-EFGH-JKLM-NPQR" })),
     recover: vi.fn(overrides.recover ?? ok(ME)) as unknown as AuthClient["recover"],
     logout: vi.fn(overrides.logout ?? ok({ signed_out: true })),
+    setTestContent: vi.fn(overrides.setTestContent ?? ok({ show_test_content: true })),
   };
 }
 
@@ -179,5 +180,71 @@ describe("57c: account page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Log out" }));
     expect(await screen.findByText("Login page")).toBeTruthy();
     expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it("FE-1101: checkbox reflects showTestContent and toggles via setShowTestContent", async () => {
+    // Test when show_test_content is false
+    const client = fakeClient({ me: async () => ({ status: 200, body: { ...ME, show_test_content: false } }) });
+    renderAccount(client);
+    
+    // Checkbox should be unchecked (by default)
+    const checkbox = screen.getByLabelText("Show test content");
+    expect(checkbox.checked).toBe(false);
+    
+    // Click to check it
+    await act(async () => {
+      fireEvent.click(checkbox);
+    });
+    
+    // setTestContent should have been called with true
+    await waitFor(() => {
+      expect(client.setTestContent).toHaveBeenCalledWith(true);
+    });
+    
+    // Checkbox should now be checked
+    expect(checkbox.checked).toBe(true);
+  });
+
+  it("FE-1101: checkbox retains state on failure and shows error message", async () => {
+    const client = fakeClient({ 
+      me: async () => ({ status: 200, body: { ...ME, show_test_content: false } }),
+      setTestContent: async () => ({ status: 500, body: { message: "Could not save" } })
+    });
+    renderAccount(client);
+    
+    // Checkbox should be unchecked
+    const checkbox = screen.getByLabelText("Show test content");
+    expect(checkbox.checked).toBe(false);
+    
+    // Click to check it - this should fail
+    await act(async () => {
+      fireEvent.click(checkbox);
+    });
+    
+    // setTestContent should have been called with true
+    await waitFor(() => {
+      expect(client.setTestContent).toHaveBeenCalledWith(true);
+    });
+    
+    // Checkbox should still be unchecked (failure case)
+    expect(checkbox.checked).toBe(false);
+    
+    // Error message should be shown
+    expect(await screen.findByText("Could not save")).toBeTruthy();
+  });
+
+  it("FE-1101: in dev account mode there is no checkbox", async () => {
+    // Test dev mode - no checkbox should appear
+    render(
+      <AuthProvider mode="dev">
+        <MemoryRouter initialEntries={["/account"]}>
+          <AccountPage />
+        </MemoryRouter>
+      </AuthProvider>
+    );
+    
+    // Check for the development account text (the actual text is "Development account: requests act as it through X-Dev-Account.")
+    expect(await screen.findByText(/Development account/)).toBeTruthy();
+    expect(screen.queryByLabelText("Show test content")).toBeNull();
   });
 });
