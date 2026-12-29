@@ -27,7 +27,7 @@ export interface HsClient {
   leaveMatch(matchId: string, account: string, expectedRevision: number): Promise<HsResponse>;
   autoTick(matchId: string, account: string): Promise<HsResponse>;
   listModifierPresets(): Promise<HsResponse>;
-  listIntranets(): Promise<HsResponse>; // Added for FE-493
+  listIntranets(includeTest?: boolean): Promise<HsResponse>; // Added for FE-493
   setMatchIntranet(matchId: string, account: string, expectedRevision: number, intranet: string): Promise<HsResponse>; // Added for FE-493
 }
 
@@ -198,8 +198,9 @@ export function createHsClient(apiBase: string, fetchFn: FetchFn, newKey: () => 
     },
 
     // Fetch the intranet catalog: { intranets: [{ name }] }
-    async listIntranets() {
-      return toHsResponse(await fetchFn(`${apiBase}/api/v1/intranets`));
+    async listIntranets(includeTest?: boolean) {
+      const url = includeTest ? `${apiBase}/api/v1/intranets?include_test=true` : `${apiBase}/api/v1/intranets`;
+      return toHsResponse(await fetchFn(url));
     },
 
     // Set the match's intranet

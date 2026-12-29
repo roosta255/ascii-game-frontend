@@ -48,7 +48,7 @@ if (typeof window !== 'undefined') {
   };
 }
 
-const ME = { user_id: "u1", name: "Player_123456", has_recovery_code: false };
+const ME = { user_id: "u1", name: "Player_123456", has_recovery_code: false, show_test_content: false };
 
 function fakeClient(overrides: Partial<Record<keyof AuthClient, () => Promise<AuthReply>>> = {}): AuthClient {
   const ok = (body: unknown, status = 200) => async () => ({ status, body });
@@ -58,6 +58,7 @@ function fakeClient(overrides: Partial<Record<keyof AuthClient, () => Promise<Au
     recoveryCode: vi.fn(overrides.recoveryCode ?? ok({ code: "ABCD-EFGH-JKLM-NPQR" })),
     recover: vi.fn(overrides.recover ?? ok(ME)) as unknown as AuthClient["recover"],
     logout: vi.fn(overrides.logout ?? ok({ signed_out: true })),
+    setTestContent: vi.fn(overrides.setTestContent ?? ok({ ...ME, show_test_content: true })) as unknown as AuthClient["setTestContent"],
   };
 }
 
@@ -179,5 +180,38 @@ describe("57c: account page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Log out" }));
     expect(await screen.findByText("Login page")).toBeTruthy();
     expect(confirm).not.toHaveBeenCalled();
+  });
+
+  const checkbox = () => screen.getByLabelText("Show test content") as HTMLInputElement;
+
+  it("FE-1101: the checkbox shows the opt-in, and a click saves the new value", async () => {
+    const client = fakeClient({ me: async () => ({ status: 200, body: { ...ME, show_test_content: false } }) });
+    renderAccount(client);
+    await screen.findByText(/Save a recovery code: it is the only way back/);
+    expect(checkbox().checked).toBe(false);
+    fireEvent.click(checkbox());
+    await waitFor(() => expect(checkbox().checked).toBe(true));
+    expect(client.setTestContent).toHaveBeenCalledWith(true);
+  });
+
+  it("FE-1101: a failed save keeps the old value and shows the message", async () => {
+    const client = fakeClient({ setTestContent: async () => ({ status: 500, body: { message: "Could not save" } }) });
+    renderAccount(client);
+    await screen.findByText(/Save a recovery code: it is the only way back/);
+    fireEvent.click(checkbox());
+    expect(await screen.findByText("Could not save")).toBeTruthy();
+    expect(checkbox().checked).toBe(false);
+  });
+
+  it("FE-1101: the dev account mode has no checkbox", async () => {
+    render(
+      <AuthProvider mode="dev">
+        <MemoryRouter initialEntries={["/account"]}>
+          <AccountPage />
+        </MemoryRouter>
+      </AuthProvider>
+    );
+    expect(await screen.findByText(/Development account/)).toBeTruthy();
+    expect(screen.queryByLabelText("Show test content")).toBeNull();
   });
 });

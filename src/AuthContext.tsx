@@ -1,6 +1,6 @@
 // AuthContext.tsx
 import { createContext, useContext, useEffect, useState } from "react";
-import { authClient, type AuthClient } from "./authApi";
+import { authClient, type AuthClient, type AuthReply } from "./authApi";
 
 // Milestone 57c: "session" (production builds): the account is the server
 // session's (/api/auth/me); a new player presses Play for a generated name.
@@ -15,6 +15,8 @@ type AuthValue = {
   logout: () => Promise<void>;
   mode: AuthMode;
   client: AuthClient;
+  showTestContent: boolean;
+  setShowTestContent: (on: boolean) => Promise<AuthReply>;
 };
 
 const AuthContext = createContext<AuthValue>({
@@ -23,6 +25,8 @@ const AuthContext = createContext<AuthValue>({
   logout: async () => {},
   mode: AUTH_MODE,
   client: authClient,
+  showTestContent: false,
+  setShowTestContent: async () => ({ status: 0, body: null }),
 });
 
 // The account saved by the last login, or null. Read before the first render,
@@ -41,6 +45,7 @@ export function AuthProvider({
   client?: AuthClient;
 }) {
   const [account, setAccount] = useState<string | null>(() => savedAccount(localStorage));
+  const [showTestContent, setShowTestContentState] = useState<boolean>(false);
 
   function login(account: string) {
     setAccount(account);
@@ -50,6 +55,7 @@ export function AuthProvider({
   function forget() {
     setAccount(null);
     localStorage.removeItem("currentAccount");
+    setShowTestContentState(false);
   }
 
   // In session mode the server decides who this is; the saved name only
@@ -57,8 +63,12 @@ export function AuthProvider({
   useEffect(() => {
     if (mode !== "session") return;
     client.me().then((reply) => {
-      if (reply.status === 200) login(reply.body.name);
-      else if (reply.status === 401) forget();
+      if (reply.status === 200) {
+        login(reply.body.name);
+        setShowTestContentState(reply.body.show_test_content ?? false);
+      } else if (reply.status === 401) {
+        forget();
+      }
     });
   }, [mode, client]);
 
@@ -67,8 +77,16 @@ export function AuthProvider({
     forget();
   }
 
+  async function setShowTestContent(on: boolean): Promise<AuthReply> {
+    const reply = await client.setTestContent(on);
+    if (reply.status === 200) {
+      setShowTestContentState(reply.body.show_test_content ?? false);
+    }
+    return reply;
+  }
+
   return (
-    <AuthContext.Provider value={{ account, login, logout, mode, client }}>
+    <AuthContext.Provider value={{ account, login, logout, mode, client, showTestContent: mode === "dev" ? true : showTestContent, setShowTestContent }}>
       {children}
     </AuthContext.Provider>
   );
