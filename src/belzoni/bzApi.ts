@@ -66,8 +66,9 @@ export function createBzClient(apiBase: string, fetchFn: FetchFn): BzClient {
       return toBzResponse(await fetchFn(`${base}/${encodeURIComponent(matchId)}?account=${encodeURIComponent(account)}`));
     },
     // Milestone 6d: titles and costs of work orders, object kinds and traits.
-    async getRuleset() {
-      return toBzResponse(await fetchFn(`${apiBase}/api/v1/belzoni/ruleset`));
+    async getRuleset(includeTest?: boolean) {
+      const url = includeTest ? `${apiBase}/api/v1/belzoni/ruleset?include_test=true` : `${apiBase}/api/v1/belzoni/ruleset`;
+      return toBzResponse(await fetchFn(url));
     },
     // Milestone 9d: one player command (POST .../commands), e.g. start_event.
     submitCommand(matchId, account, command, expectedRevision) {

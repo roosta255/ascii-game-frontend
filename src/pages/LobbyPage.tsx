@@ -23,7 +23,7 @@ export default function LobbyPage() {
   const [refreshKey, setRefreshKey] = useState(0);
   const navigate = useNavigate();
 
-  const { account: currentAccount } = useAuth();
+  const { account: currentAccount, showTestContent } = useAuth();
   const isMobile = useIsMobile();
 
   useEffect(() => {
@@ -127,7 +127,7 @@ export default function LobbyPage() {
     <div style={{ padding: "1rem" }}>
       <h1>Puzzle-Dungeon</h1>
 
-      <CreateMatchForm onCreate={reload} />
+      <CreateMatchForm onCreate={reload} showTestContent={showTestContent} />
 
       <h2>Your Matches</h2>
       {joinedMatches.length > 0 ? (
@@ -240,7 +240,7 @@ export default function LobbyPage() {
   );
 }
 
-function CreateMatchForm({ onCreate }: { onCreate: () => void }) {
+function CreateMatchForm({ onCreate, showTestContent }: { onCreate: () => void; showTestContent: boolean }) {
   const [name, setName] = useState("");
   const [generator, setGenerator] = useState("");
   const [generators, setGenerators] = useState<string[]>([]);
@@ -252,11 +252,12 @@ function CreateMatchForm({ onCreate }: { onCreate: () => void }) {
   console.log("API_BASE =", API_BASE);
 
   useEffect(() => {
-    fetch(`${API_BASE}/api/generators`)
+    const url = showTestContent ? `${API_BASE}/api/generators?include_test=true` : `${API_BASE}/api/generators`;
+    fetch(url)
       .then(res => res.json())
       .then(data => setGenerators(data.generators || []))
       .catch(err => console.error("Failed to load generators", err));
-  }, []);
+  }, [showTestContent]);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();

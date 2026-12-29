@@ -4,7 +4,7 @@ import { useAuth } from "../AuthContext";
 
 // Milestone 57c: the signed-in account: save a recovery code, log out.
 export default function AccountPage() {
-  const { account, logout, mode, client } = useAuth();
+  const { account, logout, mode, client, showTestContent, setShowTestContent } = useAuth();
   const navigate = useNavigate();
   const [hasCode, setHasCode] = useState<boolean | null>(null);
   const [code, setCode] = useState<string | null>(null);
@@ -37,6 +37,13 @@ export default function AccountPage() {
     navigate("/login");
   }
 
+  async function toggleTestContent() {
+    const reply = await setShowTestContent(!showTestContent);
+    if (reply.status !== 200) {
+      setError(reply.body?.message ?? `Could not update test content setting (${reply.status})`);
+    }
+  }
+
   return (
     <div style={{ padding: "1rem" }}>
       <p>Signed in as {account}</p>
@@ -55,6 +62,20 @@ export default function AccountPage() {
               Your recovery code: <strong data-testid="recovery-code">{code}</strong>. Write it down now; it is shown once.
             </p>
           )}
+          <div style={{ marginTop: "1rem" }}>
+            <label>
+              <input
+                type="checkbox"
+                checked={showTestContent}
+                onChange={toggleTestContent}
+              />
+              {" "}
+              Show test content
+            </label>
+            <p style={{ fontSize: "0.85em", color: "#666" }}>
+              Unfinished levels, dig sites and intranets appear when you create a match.
+            </p>
+          </div>
         </>
       )}
       {error && <p style={{ color: "red" }}>{error}</p>}

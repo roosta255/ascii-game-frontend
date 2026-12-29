@@ -18,7 +18,7 @@ export default function BelzoniLobbyPage() {
   const [biomes, setBiomes] = useState<{ name: string; title: string }[]>([]);
   const [biome, setBiome] = useState<string>("");
   const navigate = useNavigate();
-  const { account } = useAuth();
+  const { account, showTestContent } = useAuth();
 
   const loadMatches = useCallback(async () => {
     const response = await client.listMatches(account!);
@@ -34,12 +34,12 @@ export default function BelzoniLobbyPage() {
   }, [account, loadMatches]);
 
   useEffect(() => {
-    client.getRuleset().then((response) => {
+    client.getRuleset(showTestContent).then((response) => {
       const list = response.status === 200 ? response.body?.biomes ?? [] : [];
       setBiomes(list);
       if (list.length > 0) setBiome((current) => current || list[0].name);
     }).catch(() => setBiomes([]));
-  }, []);
+  }, [showTestContent]);
 
   const afterMove = (response: { status: number; body: any }, what: string) => {
     if (response.status === 200) {

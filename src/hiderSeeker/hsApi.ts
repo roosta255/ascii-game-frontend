@@ -198,8 +198,9 @@ export function createHsClient(apiBase: string, fetchFn: FetchFn, newKey: () => 
     },
 
     // Fetch the intranet catalog: { intranets: [{ name }] }
-    async listIntranets() {
-      return toHsResponse(await fetchFn(`${apiBase}/api/v1/intranets`));
+    async listIntranets(includeTest?: boolean) {
+      const url = includeTest ? `${apiBase}/api/v1/intranets?include_test=true` : `${apiBase}/api/v1/intranets`;
+      return toHsResponse(await fetchFn(url));
     },
 
     // Set the match's intranet

@@ -24,7 +24,7 @@ export default function HiderSeekerLobbyPage() {
   const [intranets, setIntranets] = useState<{ name: string }[]>([]);
   const [selectedIntranet, setSelectedIntranet] = useState<string>("RANDOM");
   const navigate = useNavigate();
-  const { account } = useAuth();
+  const { account, showTestContent } = useAuth();
 
   const loadMatches = useCallback(async (accountName: string) => {
     const response = await client.listMatches(accountName);
@@ -45,7 +45,7 @@ export default function HiderSeekerLobbyPage() {
   useEffect(() => {
     const fetchIntranets = async () => {
       try {
-        const response = await client.listIntranets();
+        const response = await client.listIntranets(showTestContent);
         if (response.status === 200) {
           setIntranets(response.body?.intranets ?? []);
         } else {
@@ -59,7 +59,7 @@ export default function HiderSeekerLobbyPage() {
     };
     
     fetchIntranets();
-  }, []);
+  }, [showTestContent]);
 
   const handleCreate = async () => {
     const seed = Math.floor(Math.random() * 1000000);
